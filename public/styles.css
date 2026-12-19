@@ -202,12 +202,12 @@ body {
     height: 4em;
     aspect-ratio: 50 / 72;
     flex-shrink: 0; /* la tira de cuadros no se puede angostar sin deformarse */
-    background: url("./assets/icons/logo-wing-navy.png?v=1800000200") 0 0 / 3600% 100% no-repeat;
+    background: url("./assets/icons/logo-wing-navy.png?v=1800000300") 0 0 / 3600% 100% no-repeat;
     image-rendering: pixelated;
     filter: drop-shadow(0.06em 0.06em 0 rgba(0, 0, 0, 0.7));
     animation: logo-wing-flap 2s steps(36) infinite;
 }
-.game-logo .logo-wing--right { background-image: url("./assets/icons/logo-wing-crimson.png?v=1800000200"); }
+.game-logo .logo-wing--right { background-image: url("./assets/icons/logo-wing-crimson.png?v=1800000300"); }
 /* 36 cuadros: de 0% a 100% x 36/35, así cada paso cae justo en un cuadro */
 @keyframes logo-wing-flap {
     from { background-position-x: 0%; }
@@ -3266,17 +3266,16 @@ body { font-weight: 700; } /* la máquina de escribir en negrita se lee mejor so
 }
 /* títulos de pantalla: con filetes dorados finos a los lados, como en la portada */
 .game-title--sm {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.6em;
     animation: none;
     letter-spacing: 0.08em;
 }
 .game-title--sm::before, .game-title--sm::after {
     content: '';
-    flex: 0 1 4em;
+    display: inline-block;
+    width: 2.4em;
     height: 1px;
+    margin: 0 0.5em;
+    vertical-align: 0.3em;
     background: linear-gradient(90deg, transparent, var(--rule));
 }
 .game-title--sm::after { background: linear-gradient(90deg, var(--rule), transparent); }
