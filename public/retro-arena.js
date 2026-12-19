@@ -4911,7 +4911,7 @@ function mapIntroArt(name, px, tw, pad, cfg, t, store = introArt) {
     const hc = half.getContext('2d')
     hc.font = fontHalf
     if ('letterSpacing' in hc) hc.letterSpacing = '0.5px'
-    const line = Math.max(2, Math.round(hp * 0.22)) // borde de ~2 px a media resolución = 4-5 px en la portada
+    const line = Math.max(1, Math.round(hp * 0.065)) // borde de ~2 px a media resolución = 4-5 px en la portada
     const tw2 = Math.ceil(hc.measureText(name).width)
     const hw = tw2 + line * 2 + 4
     const hh = Math.ceil(hp * 1.35) + line * 2 + 2
