@@ -2566,3 +2566,14 @@ test('v0.34 (Andres): la estética del kit en todo el juego', () => {
   // el alto de la barra de XP no cambia (Andres: no correr el mapa)
   assert.match(css, /\.xp-bar \{\n    position: relative;\n    width: 100%;\n    max-width: calc\(100vw - 24px\);\n    height: 16px;/);
 });
+
+test('v0.34 (Andres: "al recibir daño a veces no"): tu número rojo de daño recibido no lo borran los golpes a los enemigos', () => {
+  const src = CLIENT.slice(CLIENT.indexOf('function trimFloaters()'), CLIENT.indexOf('\n}\n', CLIENT.indexOf('function trimFloaters()')) + 3);
+  const state = { floaters: [] };
+  const trimFloaters = new Function('state', `${src}; return trimFloaters`)(state);
+  state.floaters.push({ hurt: true, damage: 3 });
+  for (let i = 0; i < 100; i++) { state.floaters.push({ damage: i }); trimFloaters(); }
+  assert.equal(state.floaters.length, 60, 'the cap still holds');
+  assert.ok(state.floaters.some((f) => f.hurt), 'your hurt number stays');
+  assert.doesNotMatch(CLIENT, /state\.floaters\.shift\(\)/, 'nothing drops the oldest number blindly');
+});

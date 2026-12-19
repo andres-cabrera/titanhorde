@@ -6931,7 +6931,16 @@ function addDamageNumber(target, damage, mult, excellent = false) {
         excellent, // golpe excelente: verde y más grande
         at: clock(),
     })
-    if (state.floaters.length > 60) state.floaters.shift()
+    // v0.34 (Andres: "al recibir daño a veces no"): con muchos golpes por segundo esto sacaba el número más viejo,
+    // que muchas veces era el "-N" rojo de tu daño recibido, y desaparecía enseguida. Ahora se saca el número de daño a
+    // un enemigo más viejo; los tuyos (hurt) se quedan su tiempo (HURT.ms) y tienen su propio tope (HURT.max)
+    trimFloaters()
+}
+/** Tope de números en pantalla: saca el más viejo que no sea tu daño recibido (ver addDamageNumber). */
+function trimFloaters() {
+    if (state.floaters.length <= 60) return
+    const i = state.floaters.findIndex((f) => !f.hurt)
+    if (i >= 0) state.floaters.splice(i, 1)
 }
 
 /**
@@ -7077,7 +7086,7 @@ function drawHurtNumbers({ world, camX, camY, time }) {
 function addHealNumber(target, healed, now) {
     const head = target.y + target.size - target.size * (target.scale || 1) * SPRITE_ZOOM * 0.9
     state.floaters.push({ x: target.x + target.size / 2, y: head, damage: `+${healed}`, mult: 1, heal: true, at: now })
-    if (state.floaters.length > 60) state.floaters.shift()
+    trimFloaters()
 }
 
 // Colores al estilo de los MMO clásicos: el daño que hacés es naranja dorado, el excelente verde lima y el que
