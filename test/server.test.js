@@ -1356,7 +1356,7 @@ test('versión del juego en el menú y en la partida', () => {
   const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
   assert.match(CLIENT, /const GAME_VERSION = '0\.34'/);
   assert.equal((HTML.match(/data-version/g) || []).length, 3, 'entry logo, menu and map');
-  assert.match(HTML, /<span class="game-version game-version--boot" data-version>v0\.34 alpha<\/span><\/span><span class="logo-wing logo-wing--right"/, 'v0.29 (Andres): the entry screen logo shows the version too');
+  assert.match(HTML, /<\/span><span class="game-version game-version--boot" data-version>v0\.34 alpha<\/span><\/div>/, 'v0.29 (Andres): the entry screen logo shows the version too');
 });
 
 test('inventario: master level desbloquea armaduras, espadas, escudos y las Wings of Paladin, con bonos chicos y tope', () => {
@@ -1468,33 +1468,25 @@ test('el juego se llama Titan Horde (antes RetroArena) y lo guardado en el naveg
   const vm = require('vm');
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.match(html, /<title>TITAN HORDE<\/title>/);
-  assert.match(html, /<h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-wing logo-wing--left" aria-hidden="true"><\/span><span class="logo-words"><img class="logo-word logo-titan" src="\.\/assets\/icons\/logo-titan\.png/);
-  assert.match(html, /draggable="false">(<span class="game-version[^<]*<\/span>)?<\/span><span class="logo-wing logo-wing--right" aria-hidden="true"><\/span><\/(h1|div)>/, 'wings on both sides: navy left, crimson right');
+  // v0.34 (Andres): el logo de su portada de la música, en las cuatro piezas de su kit, con las coordenadas de su guía
+  assert.match(html, /<h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="\.\/assets\/ui\/logo-ala-izq\.png/);
+  assert.match(html, /logo-ala-der\.png[^"]*" width="212" height="283" alt="" draggable="false"><\/span><span class="game-version/, 'wings on both sides');
   const cssL = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
-  assert.match(cssL, /animation: logo-wing-flap 2s steps\(36\) infinite;/, 'the wings flap like the paladin wings, at 18 frames per second (Andres: 12 too choppy, smooth too fluid)');
-  assert.match(cssL, /logo-wing--right \{ background-image: url\("\.\/assets\/icons\/logo-wing-crimson\.png/);
-  assert.match(cssL, /to \{ background-position-x: 102\.8571%; \}/, '36/35: each step lands on a frame');
-  assert.doesNotMatch(cssL, /logo-wing-left|logo-wing-right \{|logo-wing-feathers/, 'no smooth CSS turn');
-  const size = (f) => { const b = fs.readFileSync(path.join(__dirname, '../public/assets/icons', f)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
-  for (const f of ['logo-wing-navy.png', 'logo-wing-crimson.png']) assert.deepStrictEqual(size(f), [50 * 36, 72], f + ' is a strip of 36 frames of 50x72');
-  assert.match(cssL, /aspect-ratio: 50 \/ 72;/);
-  // v0.34 (Andres, imagen de referencia): letras gruesas propias con degradé y alas levantadas de filos finos
-  assert.deepStrictEqual(size('logo-titan.png'), [50, 13]);
-  // v0.34b (Andres): tema de su portada de la música, con fuentes libres servidas desde el repo y con crédito
-  for (const f of ['cinzel-700-latin.woff2', 'courier-prime-400-latin.woff2', 'courier-prime-700-latin.woff2', 'OFL-Cinzel.txt', 'OFL-CourierPrime.txt']) assert.ok(fs.existsSync(path.join(__dirname, '../public/assets/fonts', f)), f);
+  assert.match(cssL, /\.game-logo \.logo-wing--left \{ left: 0; top: 0; width: 24\.53%; transform-origin: 94% 79%;/, 'left wing flaps from its root (guide pivot)');
+  assert.match(cssL, /\.game-logo \.logo-wing--right \{ left: 76\.57%; top: 0\.35%; width: 23\.43%; transform-origin: 6% 79%;/);
+  assert.match(cssL, /\.game-logo \.logo-titan \{ left: 25\.52%; top: 26\.57%; width: 49\.72%; \}/);
+  assert.match(cssL, /prefers-reduced-motion: reduce\) \{\n    \.game-logo \.logo-wing \{ animation: none; \}/, 'still with reduced motion');
+  const size = (f) => { const b = fs.readFileSync(path.join(__dirname, '../public/assets/ui', f)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+  assert.deepStrictEqual(size('logo-ala-izq.png'), [222, 286]);
+  assert.deepStrictEqual(size('logo-titan.png'), [450, 89]);
+  assert.deepStrictEqual(size('logo-horde.png'), [455, 95]);
+  assert.deepStrictEqual(size('logo-ala-der.png'), [212, 283]);
+  assert.deepStrictEqual(size('marco-9slice.png'), [169, 147], 'kit frame at half size (borders 61)');
+  for (const f of ['arvo-700-latin.woff2', 'jost-400-latin.woff2', 'courier-prime-400-latin.woff2', 'OFL-Arvo.txt', 'OFL-Jost.txt', 'OFL-CourierPrime.txt']) assert.ok(fs.existsSync(path.join(__dirname, '../public/assets/fonts', f)), f);
   assert.match(cssL, /--font-pixel: "Press Start 2P"/);
   assert.match(cssL, /\.match-hud, \.gear-bar, \.map-tag, \.fps-meter/, 'the match numbers stay in the pixel font');
-  assert.match(html, /fonts\.google\.com\/specimen\/Cinzel/);
+  assert.match(html, /fonts\.google\.com\/specimen\/Arvo/);
   assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic/, 'no font requests to other sites');
-  assert.deepStrictEqual(size('logo-horde.png'), [51, 13]);
-  assert.match(fs.readFileSync(path.join(__dirname, '../scripts/build-logo.py'), 'utf8'), /'titan': \[\(255, 236, 196\)/);
-  const wingPy = fs.readFileSync(path.join(__dirname, '../scripts/build-logo-wing.py'), 'utf8');
-  assert.match(wingPy, /flap=math\.sin\(phase\)\*0\.09/, 'same flap as wingSprite in the game');
-  assert.match(wingPy, /STEPS=36\nROTATE=True/, 'the turn is drawn in the frames');
-  assert.match(cssL, /prefers-reduced-motion: reduce\) \{\n    \.game-logo \.logo-wing \{ animation: none; \}/, 'still with reduced motion');
-  assert.doesNotMatch(cssL, /logo-wing--right \{ transform: scaleX\(-1\)/);
-  assert.ok(!fs.existsSync(path.join(__dirname, '../public/assets/icons/logo-wing-gold.png')) && !fs.existsSync(path.join(__dirname, '../public/assets/icons/logo-wing-red.png')), 'the old wings are gone');
-  assert.match(html, /<img class="logo-word logo-horde" src="\.\/assets\/icons\/logo-horde\.png/);
   assert.match(html, /apple-mobile-web-app-title" content="Titan Horde"/);
   const man = JSON.parse(fs.readFileSync(path.join(__dirname, '../public/manifest.webmanifest'), 'utf8'));
   assert.equal(man.name, 'Titan Horde');
