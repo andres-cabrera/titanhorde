@@ -3607,3 +3607,25 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 .boot-title { font-family: var(--font-title); font-weight: 700; color: var(--th-gold-title); text-shadow: 1px 1px 0 var(--th-title-ink), 0 2px 0 var(--th-title-shade); }
 .boot-hint, .boot-info { font-family: var(--font-sub); text-transform: uppercase; letter-spacing: 0.25em; color: var(--th-ivory); }
 .boot-footer { color: var(--th-ivory); text-shadow: 1px 1px 0 var(--th-title-ink); }
+
+/* botones sueltos de las ventanas (Seguir, Jugar otra vez…): el botón rojo del kit con letra de oro, como el principal */
+.gear-pick-box .btn:not(.btn-ghost):not(.btn-sm):not(.btn-primary),
+.nick-box .btn:not(.btn-ghost):not(.btn-sm):not(.btn-primary),
+.howto-box .btn:not(.btn-ghost):not(.btn-sm):not(.btn-primary) {
+    color: var(--th-gold-title);
+    background: none;
+    border: 14px solid transparent;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001200') 30 fill / 14px stretch;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 4px 14px;
+    image-rendering: pixelated;
+    text-shadow: 0.07em 0 0 var(--th-title-ink), -0.07em 0 0 var(--th-title-ink), 0 0.07em 0 var(--th-title-ink), 0 -0.07em 0 var(--th-title-ink), 0 0.14em 0 var(--th-title-shade);
+}
+.gear-pick-box .btn:not(.btn-ghost):not(.btn-sm):not(.btn-primary):hover,
+.nick-box .btn:not(.btn-ghost):not(.btn-sm):not(.btn-primary):hover,
+.howto-box .btn:not(.btn-ghost):not(.btn-sm):not(.btn-primary):hover { filter: brightness(1.15); }
+.gear-pick-title { font-size: 16px; }
+/* la gema de la barra de XP entra entera en la pantalla y el relleno arranca después de ella */
+.xp-bar { padding-left: 14px; }
+.xp-bar::before { left: -4px; }
