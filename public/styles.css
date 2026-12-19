@@ -3380,16 +3380,16 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 .game-logo .logo-art::before {
     content: '';
     position: absolute;
-    left: 12%;
-    right: 12%;
-    top: 10%;
-    bottom: -6%;
+    left: 4%;
+    right: 4%;
+    top: -4%;
+    bottom: -14%;
     z-index: -1;
-    background: radial-gradient(closest-side, rgba(11, 6, 18, 0.82), rgba(11, 6, 18, 0.55) 55%, rgba(11, 6, 18, 0) 100%);
+    background: radial-gradient(closest-side, rgba(11, 6, 18, 0.88), rgba(11, 6, 18, 0.7) 50%, rgba(11, 6, 18, 0) 100%);
     pointer-events: none;
 }
 .game-logo .logo-art { isolation: isolate; }
-.game-logo .logo-word { filter: brightness(1.22) saturate(1.08) drop-shadow(0 0.04em 0 #0b0612); }
+.game-logo .logo-word { filter: brightness(1.22) saturate(1.08) drop-shadow(0 0.04em 0 #0b0612) drop-shadow(0 0 0.12em rgba(11, 6, 18, 0.9)); }
 .game-logo .logo-wing { filter: brightness(1.25) saturate(1.1); }
 
 /* cartel de Navidad: el botón rojo del kit, título en oro como los del kit y el texto chico espaciado */
@@ -3397,17 +3397,18 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     gap: 8px;
     padding: 0 6px;
     background: none;
-    border: 12px solid transparent;
-    border-image: url('./assets/ui/boton-presionado.png?v=1800001200') 30 fill / 12px stretch;
+    border: 9px solid transparent;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001200') 30 fill / 9px stretch;
     border-radius: 0;
     box-shadow: none;
     image-rendering: pixelated;
 }
-.xmas-banner .pix-icon.xmas-tree { width: 24px; height: 24px; }
+.xmas-banner .pix-icon.xmas-tree { width: 22px; height: 22px; }
 .xmas-banner span { gap: 2px; }
 .xmas-banner small {
     font-family: var(--font-sub);
-    font-size: 9px;
+    font-size: 8px;
+    line-height: 1.1;
     letter-spacing: 0.3em;
     text-transform: uppercase;
     color: var(--th-ivory);
@@ -3415,7 +3416,8 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 .xmas-banner strong {
     font-family: var(--font-title);
     font-weight: 700;
-    font-size: 16px;
+    font-size: 14px;
+    line-height: 1.1;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--th-gold-title);
@@ -3582,3 +3584,26 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     #gear-pick .gear-card { min-height: 56px; padding-top: 6px; padding-bottom: 6px; }
     #gear-pick .gear-pick-title { font-size: 16px; margin-bottom: 8px; }
 }
+
+/* pantalla de entrada: el botón "Conectar al servidor" con el botón rojo del kit y la letra de títulos en oro
+   (antes amarillo liso); el título "Conectando…" en oro de título; la barra de carga con marco de bronce */
+.boot-connect {
+    padding: 8px 20px 6px;
+    color: var(--th-gold-title);
+    font-family: var(--font-title);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    background: none;
+    border: 14px solid transparent;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001200') 30 fill / 14px stretch;
+    box-shadow: none;
+    image-rendering: pixelated;
+    text-shadow: 0.07em 0 0 var(--th-title-ink), -0.07em 0 0 var(--th-title-ink), 0 0.07em 0 var(--th-title-ink), 0 -0.07em 0 var(--th-title-ink), 0 0.14em 0 var(--th-title-shade);
+    animation: none;
+}
+.boot-connect::after { opacity: 0.35; }
+.boot-connect:hover, .boot-connect:focus-visible { filter: brightness(1.15); outline: 2px solid var(--th-gold-title); outline-offset: 2px; }
+.boot-connect:active { transform: translateY(1px); box-shadow: none; }
+.boot-title { font-family: var(--font-title); font-weight: 700; color: var(--th-gold-title); text-shadow: 1px 1px 0 var(--th-title-ink), 0 2px 0 var(--th-title-shade); }
+.boot-hint, .boot-info { font-family: var(--font-sub); text-transform: uppercase; letter-spacing: 0.25em; color: var(--th-ivory); }
+.boot-footer { color: var(--th-ivory); text-shadow: 1px 1px 0 var(--th-title-ink); }
