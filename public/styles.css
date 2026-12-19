@@ -196,18 +196,18 @@ body {
 .game-logo .logo-words { display: block; }
 /* alas propias a los costados, levantadas (scripts/build-logo-wing.py ... raised): plumas oscuras con los filos finos y
    claros, la izquierda azul noche con filos dorados, la derecha carmesí con filos blancos. Cada archivo es una tira de 36
-   cuadros (58x79) que se mueve como las alas del paladín en el juego, un aleteo cada 2 s, a 18 cuadros por segundo. */
+   cuadros (50x72) que se mueve como las alas del paladín en el juego, un aleteo cada 2 s, a 18 cuadros por segundo. */
 .game-logo .logo-wing {
     display: block;
     height: 4em;
-    aspect-ratio: 58 / 79;
+    aspect-ratio: 50 / 72;
     flex-shrink: 0; /* la tira de cuadros no se puede angostar sin deformarse */
-    background: url("./assets/icons/logo-wing-navy.png?v=1800000100") 0 0 / 3600% 100% no-repeat;
+    background: url("./assets/icons/logo-wing-navy.png?v=1800000200") 0 0 / 3600% 100% no-repeat;
     image-rendering: pixelated;
     filter: drop-shadow(0.06em 0.06em 0 rgba(0, 0, 0, 0.7));
     animation: logo-wing-flap 2s steps(36) infinite;
 }
-.game-logo .logo-wing--right { background-image: url("./assets/icons/logo-wing-crimson.png?v=1800000100"); }
+.game-logo .logo-wing--right { background-image: url("./assets/icons/logo-wing-crimson.png?v=1800000200"); }
 /* 36 cuadros: de 0% a 100% x 36/35, así cada paso cae justo en un cuadro */
 @keyframes logo-wing-flap {
     from { background-position-x: 0%; }
@@ -3206,3 +3206,110 @@ body:not(.in-game):has(#select-mode.is-active) .tc-pill {
 html.q-low .map-tag .skill-icon { filter: none; text-shadow: 0 0 1px #000, 0 0 1px #000; }
 html.q-low .ult-bar.is-ready .skill-track > div,
 html.q-low .xp-bar.is-max .xp-fill { animation: none; }
+
+/* ================= v0.34 (Andres): tema de la portada de la música =================
+   "Nuestro juego actual se ve básico en cuanto a eso y diseño": los textos y los paneles toman el estilo de su portada.
+   Títulos en serif dorada con borde oscuro (Cinzel Bold, de The Cinzel Project Authors, SIL OFL 1.1, licencia en
+   assets/fonts/OFL-Cinzel.txt), textos en letra de máquina de escribir (Courier Prime, de The Courier Prime Project
+   Authors, SIL OFL 1.1, assets/fonts/OFL-CourierPrime.txt), paneles violeta casi negro con filetes dorados finos.
+   Ambas servidas desde el repo (latín: incluye tildes y ñ). Los números de la partida (reloj, contador, equipo, FPS,
+   nombre y vida sobre el caballero) siguen en Press Start 2P: Andres dijo que se leen bien, y son los más chicos. */
+@font-face {
+    font-family: 'TH Serif';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    size-adjust: 112%;
+    src: url('./assets/fonts/cinzel-700-latin.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'TH Mono';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    size-adjust: 132%; /* Courier es más chica que Press Start 2P al mismo tamaño: así los textos entran igual */
+    src: url('./assets/fonts/courier-prime-400-latin.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'TH Mono';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    size-adjust: 132%;
+    src: url('./assets/fonts/courier-prime-700-latin.woff2') format('woff2');
+}
+:root {
+    --font: "TH Mono", "TH Japanese", ui-monospace, monospace;
+    --font-title: "TH Serif", "TH Japanese", Georgia, serif;
+    --font-pixel: "Press Start 2P", "TH Japanese", monospace;
+    --title-gold: #f2c77c;
+    --rule: rgba(214, 168, 96, 0.6);
+    --panel: rgba(18, 12, 28, 0.9);
+    --panel-border: rgba(214, 168, 96, 0.5);
+    --ink: #2c1406; /* borde oscuro de los títulos */
+    --radius: 8px;
+}
+body { font-weight: 700; } /* la máquina de escribir en negrita se lee mejor sobre fondos oscuros */
+/* la partida sigue en pixel: reloj, contador, equipo, cartel AFK/DEMO, nombre y barras sobre el caballero, botones */
+.match-hud, .gear-bar, .map-tag, .fps-meter, .afk-badge, #afk-badge, .xp-bar, .dpad-btn, .game-version, .tc-line {
+    font-family: var(--font-pixel);
+    font-weight: 400;
+}
+/* títulos: serif dorada con borde oscuro (sombras planas: es en los menús, no en la partida) */
+.game-title--sm, .mode-name, .level-name, .nick-title, .nick-card-title, .howto-heading, .gear-pick-title,
+.inv-slot-title, .demo-badge-title, .rank-name, .wiki-page h3, .wiki-page h4, .howto-panel h3 {
+    font-family: var(--font-title);
+    font-weight: 700;
+    color: var(--title-gold);
+    letter-spacing: 0.05em;
+    text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink), 0 3px 0 rgba(0, 0, 0, 0.55);
+}
+/* títulos de pantalla: con filetes dorados finos a los lados, como en la portada */
+.game-title--sm {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6em;
+    animation: none;
+    letter-spacing: 0.08em;
+}
+.game-title--sm::before, .game-title--sm::after {
+    content: '';
+    flex: 0 1 4em;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--rule));
+}
+.game-title--sm::after { background: linear-gradient(90deg, var(--rule), transparent); }
+/* botones: oscuros con filete dorado; el principal sigue dorado */
+.btn { font-family: var(--font); font-weight: 700; letter-spacing: 0.12em; border-radius: 6px; border-width: 1px; }
+.btn-ghost {
+    color: #f3e4c8;
+    background: linear-gradient(180deg, rgba(40, 26, 52, 0.92), rgba(16, 10, 24, 0.95));
+    border-color: var(--rule);
+    box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.45), 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+.btn-ghost:hover { border-color: var(--title-gold); }
+.btn-primary { border-width: 1px; border-color: #7a4a14; }
+/* tarjetas (modos, mapas y clases, mejoras): violeta casi negro, filete dorado fino y doble borde, esquinas marcadas */
+.mode-card, .level-card, .gear-card, .howto-panel {
+    background:
+        linear-gradient(var(--title-gold), var(--title-gold)) top left / 10px 1px no-repeat,
+        linear-gradient(var(--title-gold), var(--title-gold)) top left / 1px 10px no-repeat,
+        linear-gradient(var(--title-gold), var(--title-gold)) top right / 10px 1px no-repeat,
+        linear-gradient(var(--title-gold), var(--title-gold)) top right / 1px 10px no-repeat,
+        linear-gradient(var(--title-gold), var(--title-gold)) bottom left / 10px 1px no-repeat,
+        linear-gradient(var(--title-gold), var(--title-gold)) bottom left / 1px 10px no-repeat,
+        linear-gradient(var(--title-gold), var(--title-gold)) bottom right / 10px 1px no-repeat,
+        linear-gradient(var(--title-gold), var(--title-gold)) bottom right / 1px 10px no-repeat,
+        radial-gradient(ellipse at 50% 0%, rgba(255, 140, 60, 0.12), transparent 60%),
+        linear-gradient(180deg, rgba(34, 22, 46, 0.94), rgba(12, 8, 18, 0.97));
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.5), inset 0 0 0 4px rgba(214, 168, 96, 0.18), var(--shadow);
+}
+.mode-card:hover, .level-card:hover, .level-card:focus-visible, .gear-card:hover {
+    border-color: var(--title-gold);
+    box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.5), inset 0 0 0 4px rgba(214, 168, 96, 0.3), 0 0 24px rgba(255, 140, 60, 0.3), var(--shadow);
+}
+.level-card.is-locked:hover, .level-card.is-locked:focus-visible { border-color: var(--panel-border); }
+.mode-desc, .level-desc { color: #d8c6ae; font-weight: 400; }

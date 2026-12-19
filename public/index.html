@@ -31,15 +31,15 @@
     </script>
     <!-- v0.32: Press Start 2P sale del propio sitio (styles.css), no de Google Fonts; se pide antes para que el logo y la barra la tengan -->
     <link rel="preload" href="./assets/fonts/press-start-2p-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=1800000100" />
-    <script src="./i18n-ja.js?v=1800000100" defer></script>
-    <script src="./i18n.js?v=1800000100" defer></script>
-    <script src="./terrain.js?v=1800000100" defer></script>
-    <script src="./arena-art.js?v=1800000100" defer></script>
-    <script src="./village-art.js?v=1800000100" defer></script>
-    <script src="./audio.js?v=1800000100" defer></script>
-    <script src="./combat.js?v=1800000100" defer></script>
-    <script src="./retro-arena.js?v=1800000100" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=1800000200" />
+    <script src="./i18n-ja.js?v=1800000200" defer></script>
+    <script src="./i18n.js?v=1800000200" defer></script>
+    <script src="./terrain.js?v=1800000200" defer></script>
+    <script src="./arena-art.js?v=1800000200" defer></script>
+    <script src="./village-art.js?v=1800000200" defer></script>
+    <script src="./audio.js?v=1800000200" defer></script>
+    <script src="./combat.js?v=1800000200" defer></script>
+    <script src="./retro-arena.js?v=1800000200" defer></script>
 </head>
 <body>
     <!-- Al abrir: pantalla de entrada (Andres: que parezca un juego online). Primero muestra el botón "CONECTAR AL
@@ -49,7 +49,7 @@
          el sonido desde el principio. El texto sale en el idioma guardado (o el del navegador). -->
     <div id="boot-screen" class="boot-screen is-waiting" role="status" aria-live="polite">
         <div class="boot-box">
-            <div class="game-title game-logo boot-logo" aria-label="TITAN HORDE"><span class="logo-wing logo-wing--left" aria-hidden="true"></span><span class="logo-words"><img class="logo-word logo-titan" src="./assets/icons/logo-titan.png?v=1800000100" width="50" height="13" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/icons/logo-horde.png?v=1800000100" width="51" height="13" alt="" draggable="false"><span class="game-version game-version--boot" data-version>v0.34 alpha</span></span><span class="logo-wing logo-wing--right" aria-hidden="true"></span></div>
+            <div class="game-title game-logo boot-logo" aria-label="TITAN HORDE"><span class="logo-wing logo-wing--left" aria-hidden="true"></span><span class="logo-words"><img class="logo-word logo-titan" src="./assets/icons/logo-titan.png?v=1800000200" width="50" height="13" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/icons/logo-horde.png?v=1800000200" width="51" height="13" alt="" draggable="false"><span class="game-version game-version--boot" data-version>v0.34 alpha</span></span><span class="logo-wing logo-wing--right" aria-hidden="true"></span></div>
             <button class="boot-connect" type="button" data-boot-connect>CONNECT TO SERVER</button>
             <p class="boot-hint" data-boot-hint>Click or press Enter</p>
             <p class="boot-title"><span data-boot-title>CONNECTING TO SERVER</span><span class="boot-dots" aria-hidden="true"></span></p>
@@ -287,9 +287,9 @@
                  v0.34 (Andres, con su imagen de referencia): letras gruesas con degradé y borde oscuro (scripts/build-logo.py) y
                  alas levantadas de plumas oscuras con filos finos: azul noche con filos dorados y carmesí con filos blancos -->
             <!-- versión del juego (Andres): etiqueta chica y tenue pegada abajo a la derecha de HORDE; 15 toques = modo admin -->
-            <h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-wing logo-wing--left" aria-hidden="true"></span><span class="logo-words"><img class="logo-word logo-titan" src="./assets/icons/logo-titan.png?v=1800000100" width="50" height="13" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/icons/logo-horde.png?v=1800000100" width="51" height="13" alt="" draggable="false"><span class="game-version game-version--logo" data-version>v0.34 alpha</span></span><span class="logo-wing logo-wing--right" aria-hidden="true"></span></h1>
+            <h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-wing logo-wing--left" aria-hidden="true"></span><span class="logo-words"><img class="logo-word logo-titan" src="./assets/icons/logo-titan.png?v=1800000200" width="50" height="13" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/icons/logo-horde.png?v=1800000200" width="51" height="13" alt="" draggable="false"><span class="game-version game-version--logo" data-version>v0.34 alpha</span></span><span class="logo-wing logo-wing--right" aria-hidden="true"></span></h1>
             <!-- Navidad: cartel chico bajo el título y nieve suave en el menú; se ve solo en fecha (ver XMAS) -->
-            <p class="xmas-banner" data-xmas hidden><img class="pix-icon" alt="" src="./assets/icons/xmas-tree.svg?v=1800000100"><span><small data-xmas-sub>Prueba especial por fiestas</small><strong data-xmas-title>¡Feliz Navidad!</strong></span><img class="pix-icon" alt="" src="./assets/icons/xmas-tree.svg?v=1800000100"></p>
+            <p class="xmas-banner" data-xmas hidden><img class="pix-icon" alt="" src="./assets/icons/xmas-tree.svg?v=1800000200"><span><small data-xmas-sub>Prueba especial por fiestas</small><strong data-xmas-title>¡Feliz Navidad!</strong></span><img class="pix-icon" alt="" src="./assets/icons/xmas-tree.svg?v=1800000200"></p>
             <!-- tu personaje con el set que tenés puesto en el Inventario (v0.27) -->
             <canvas id="hero-knight" class="hero-knight" aria-label="Tu paladín con el equipo que tenés puesto" data-i18n-aria="hero.aria"></canvas>
             <!-- tu clase (Andres v0.27): se elige la primera vez y se cambia acá, debajo de tu personaje -->
@@ -301,7 +301,7 @@
                     <span class="mode-desc" data-i18n="mode.single.desc">Sobreviví 15 minutos a la horda y vencé al jefe</span>
                 </button>
                 <button class="mode-card" data-mode="demo" type="button">
-                    <span class="mode-icon" aria-hidden="true"><img class="pix-icon" alt="" src="./assets/icons/demo.svg?v=1800000100"></span>
+                    <span class="mode-icon" aria-hidden="true"><img class="pix-icon" alt="" src="./assets/icons/demo.svg?v=1800000200"></span>
                     <span class="mode-name" data-i18n="mode.demo.name">Demo</span>
                     <span class="mode-desc" data-i18n="mode.demo.desc">Mirá al paladín jugar solo con su build máxima</span>
                 </button>
@@ -380,7 +380,7 @@
                 <div class="credits-roll">
                 <div class="credits-track">
                 <p id="credits-heading" class="howto-heading" data-i18n="credits.title">🎖️ Créditos</p>
-                <ul data-i18n-html="credits.list"><li><b>Titan Horde, un juego de</b> Andresoft Games.</li><li><b>Paladín y Titán:</b> sprites del pack "2D HD Character Knight" de Small Scale Interactive (licencia comercial), modificados y recoloreados para el juego.</li><li><b>Bichos:</b> ratas, murciélagos, slimes y mímicos del pack "Monsters Creatures Fantasy 2" de <a href="https://luizmelo.itch.io/" target="_blank" rel="noopener">luizmelo</a> (CC0).</li><li><b>Música:</b> "<a href="https://peritune.com/blog/2018/01/26/prairie3/" target="_blank" rel="noopener">Prairie3</a>" de PeriTune, con licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (pasada a 128 kbps). "Epic", "Epic Battle", "BattleField4", "Crisis" y "Gothic Dark" de <a href="https://peritune.com/" target="_blank" rel="noopener">PeriTune</a>, del pack "<a href="https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection" target="_blank" rel="noopener">Battle Tracks - JRPG Battle Music Collection</a>".</li><li><b>Sonidos:</b> espada, armas, golpes, materiales y gemas de experiencia del "<a href="https://ci.itch.io/400-sounds-pack" target="_blank" rel="noopener">400 Sounds Pack</a>" de ci (CC0). "Level Up 08" de Universfield, en <a href="https://pixabay.com/" target="_blank" rel="noopener">Pixabay</a> (licencia de contenido de Pixabay).</li><li><b>Voz de los titanes y del guardián divino:</b> Andrés Cabrera.</li><li><b>Letra del juego:</b> fuente <a href="https://fonts.google.com/specimen/Press+Start+2P" target="_blank" rel="noopener">Press Start 2P</a>, de The Press Start 2P Project Authors (SIL Open Font License 1.1).</li><li><b>Números de daño:</b> fuente <a href="https://fonts.google.com/specimen/Oswald" target="_blank" rel="noopener">Oswald</a>, de The Oswald Project Authors (SIL Open Font License 1.1).</li><li><b>Letra en japonés:</b> <a href="https://fonts.google.com/specimen/DotGothic16" target="_blank" rel="noopener">DotGothic16</a>, de The DotGothic16 Project Authors (SIL Open Font License 1.1), recortada a los caracteres del juego.</li><li>¡Gracias a todos por compartir su trabajo!</li></ul>
+                <ul data-i18n-html="credits.list"><li><b>Titan Horde, un juego de</b> Andresoft Games.</li><li><b>Paladín y Titán:</b> sprites del pack "2D HD Character Knight" de Small Scale Interactive (licencia comercial), modificados y recoloreados para el juego.</li><li><b>Bichos:</b> ratas, murciélagos, slimes y mímicos del pack "Monsters Creatures Fantasy 2" de <a href="https://luizmelo.itch.io/" target="_blank" rel="noopener">luizmelo</a> (CC0).</li><li><b>Música:</b> "<a href="https://peritune.com/blog/2018/01/26/prairie3/" target="_blank" rel="noopener">Prairie3</a>" de PeriTune, con licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (pasada a 128 kbps). "Epic", "Epic Battle", "BattleField4", "Crisis" y "Gothic Dark" de <a href="https://peritune.com/" target="_blank" rel="noopener">PeriTune</a>, del pack "<a href="https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection" target="_blank" rel="noopener">Battle Tracks - JRPG Battle Music Collection</a>".</li><li><b>Sonidos:</b> espada, armas, golpes, materiales y gemas de experiencia del "<a href="https://ci.itch.io/400-sounds-pack" target="_blank" rel="noopener">400 Sounds Pack</a>" de ci (CC0). "Level Up 08" de Universfield, en <a href="https://pixabay.com/" target="_blank" rel="noopener">Pixabay</a> (licencia de contenido de Pixabay).</li><li><b>Voz de los titanes y del guardián divino:</b> Andrés Cabrera.</li><li><b>Letra del juego:</b> fuente <a href="https://fonts.google.com/specimen/Press+Start+2P" target="_blank" rel="noopener">Press Start 2P</a>, de The Press Start 2P Project Authors (SIL Open Font License 1.1).</li><li><b>Títulos y textos:</b> fuentes <a href="https://fonts.google.com/specimen/Cinzel" target="_blank" rel="noopener">Cinzel</a>, de The Cinzel Project Authors, y <a href="https://fonts.google.com/specimen/Courier+Prime" target="_blank" rel="noopener">Courier Prime</a>, de The Courier Prime Project Authors (SIL Open Font License 1.1).</li><li><b>Números de daño:</b> fuente <a href="https://fonts.google.com/specimen/Oswald" target="_blank" rel="noopener">Oswald</a>, de The Oswald Project Authors (SIL Open Font License 1.1).</li><li><b>Letra en japonés:</b> <a href="https://fonts.google.com/specimen/DotGothic16" target="_blank" rel="noopener">DotGothic16</a>, de The DotGothic16 Project Authors (SIL Open Font License 1.1), recortada a los caracteres del juego.</li><li>¡Gracias a todos por compartir su trabajo!</li></ul>
                 </div>
                 </div>
                 <button class="btn btn-sm howto-close" type="button" data-i18n="howto.close">✕ Cerrar</button>

@@ -18,10 +18,15 @@ PALETTES = {
     # con filos dorados (como las del Paladín), derecha carmesí oscuro con filos blancos (como las de la armadura clásica)
     'navy': dict(FILL=[(16,14,44),(22,20,58),(30,26,74),(38,32,90),(48,38,108)], EDGE=(246,196,84), OUTLINE=(206,150,52), GAP=(222,166,62), BONED=(10,8,26), BONE=(255,214,110), LINES=True),
     'crimson': dict(FILL=[(40,4,12),(56,8,18),(72,10,22),(90,14,28),(108,18,34)], EDGE=(255,236,236), OUTLINE=(214,184,190), GAP=(232,206,210), BONED=(26,2,8), BONE=(255,244,244), LINES=True),
+    # v0.34b (Andres, el logo de su portada de la música): plumas finas y separadas en abanico, oscuras con un filo
+    # claro arriba de cada una
+    'fan-navy': dict(FILL=[(20,18,50),(26,24,64),(34,30,80),(42,36,96),(52,42,112)], EDGE=(236,178,92), OUTLINE=(10,8,24), GAP=(10,8,24), BONED=(10,8,24), BONE=(246,196,110)),
+    'fan-crimson': dict(FILL=[(56,10,16),(74,14,22),(92,18,28),(112,24,34),(132,30,40)], EDGE=(250,236,236), OUTLINE=(24,4,8), GAP=(24,4,8), BONED=(24,4,8), BONE=(255,244,244)),
 }
 LINES=False
 globals().update(PALETTES[sys.argv[3] if len(sys.argv) > 3 else 'night'])
-RAISED = len(sys.argv) > 5 and sys.argv[5] == 'raised'  # v0.34: el ala levantada hacia arriba y afuera, como en la referencia de Andres
+RAISED = len(sys.argv) > 5 and sys.argv[5] == 'raised'
+FAN = len(sys.argv) > 5 and sys.argv[5] == 'fan'  # v0.34b: abanico de plumas finas separadas (portada de la música)  # v0.34: el ala levantada hacia arriba y afuera, como en la referencia de Andres
 L=float(sys.argv[1]) if len(sys.argv)>1 else 60
 def curve(p0,p1,p2,out):
     for i in range(11):
@@ -38,6 +43,26 @@ def frame(step):
   cs,sn=math.cos(-rot),math.sin(-rot)
   T=lambda p:(p[0]*cs-p[1]*sn,p[0]*sn+p[1]*cs)
   feathers=[]
+  if FAN:
+      # brazo corto que sube desde el hombro; de él salen 7 plumas largas y finas, separadas, de casi horizontales
+      # (abajo, más cortas) a levantadas (arriba, la más larga), que se abren y cierran con el aleteo
+      ax,ay=L*0.22,-L*0.34
+      N=7
+      for i in range(N):
+          k=i/(N-1)
+          rx,ry=ax*(0.15+0.85*k),ay*(0.15+0.85*k)
+          ang=0.42-k*1.4+flap*(1.2-k)
+          ln=L*(0.62+0.38*k)*(0.93 if i%2 else 1)
+          half=max(ln*0.085,2)
+          ca,sa=math.cos(ang),math.sin(ang)
+          pts=[]
+          curve((rx-sa*half,ry+ca*half),(rx+ca*ln*0.6-sa*half*1.2,ry+sa*ln*0.6+ca*half*1.2),(rx+ca*ln,ry+sa*ln),pts)
+          curve((rx+ca*ln,ry+sa*ln),(rx+ca*ln*0.5+sa*half*0.9,ry+sa*ln*0.5-ca*half*0.9),(rx+sa*half,ry-ca*half),pts)
+          feathers.append(dict(pts=[T(q) for q in pts],root=T((rx,ry)),tip=T((rx+ca*ln,ry+sa*ln)),order=i))
+      top=feathers[-1]
+      bone=[T((0,0)),T((ax,ay)),top['tip']]
+      feathers.sort(key=lambda f:-f['order'])
+      return feathers,bone,bright
   wx,wy=(L*0.42,-L*0.62) if RAISED else (L*0.6,-L*0.3)   # muñeca: lejos hacia el costado y apenas más arriba que el hombro (levantada: arriba)
   N=9
   for i in range(N):

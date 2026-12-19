@@ -1476,12 +1476,18 @@ test('el juego se llama Titan Horde (antes RetroArena) y lo guardado en el naveg
   assert.match(cssL, /to \{ background-position-x: 102\.8571%; \}/, '36/35: each step lands on a frame');
   assert.doesNotMatch(cssL, /logo-wing-left|logo-wing-right \{|logo-wing-feathers/, 'no smooth CSS turn');
   const size = (f) => { const b = fs.readFileSync(path.join(__dirname, '../public/assets/icons', f)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
-  for (const f of ['logo-wing-navy.png', 'logo-wing-crimson.png']) assert.deepStrictEqual(size(f), [58 * 36, 79], f + ' is a strip of 36 frames of 58x79');
-  assert.match(cssL, /aspect-ratio: 58 \/ 79;/);
+  for (const f of ['logo-wing-navy.png', 'logo-wing-crimson.png']) assert.deepStrictEqual(size(f), [50 * 36, 72], f + ' is a strip of 36 frames of 50x72');
+  assert.match(cssL, /aspect-ratio: 50 \/ 72;/);
   // v0.34 (Andres, imagen de referencia): letras gruesas propias con degradé y alas levantadas de filos finos
   assert.deepStrictEqual(size('logo-titan.png'), [50, 13]);
+  // v0.34b (Andres): tema de su portada de la música, con fuentes libres servidas desde el repo y con crédito
+  for (const f of ['cinzel-700-latin.woff2', 'courier-prime-400-latin.woff2', 'courier-prime-700-latin.woff2', 'OFL-Cinzel.txt', 'OFL-CourierPrime.txt']) assert.ok(fs.existsSync(path.join(__dirname, '../public/assets/fonts', f)), f);
+  assert.match(cssL, /--font-pixel: "Press Start 2P"/);
+  assert.match(cssL, /\.match-hud, \.gear-bar, \.map-tag, \.fps-meter/, 'the match numbers stay in the pixel font');
+  assert.match(html, /fonts\.google\.com\/specimen\/Cinzel/);
+  assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic/, 'no font requests to other sites');
   assert.deepStrictEqual(size('logo-horde.png'), [51, 13]);
-  assert.match(fs.readFileSync(path.join(__dirname, '../scripts/build-logo.py'), 'utf8'), /'titan': \[\(255, 246, 170\)/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../scripts/build-logo.py'), 'utf8'), /'titan': \[\(255, 236, 196\)/);
   const wingPy = fs.readFileSync(path.join(__dirname, '../scripts/build-logo-wing.py'), 'utf8');
   assert.match(wingPy, /flap=math\.sin\(phase\)\*0\.09/, 'same flap as wingSprite in the game');
   assert.match(wingPy, /STEPS=36\nROTATE=True/, 'the turn is drawn in the frames');
