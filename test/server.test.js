@@ -1203,7 +1203,8 @@ test('efectos en archivo: muertes, espada, golpes y el Titán, con más cuerpo y
 test('menú: ícono propio de la demo, fondo que pasea y cambio de armadura sin recargar', () => {
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   const svg = fs.readFileSync(path.join(__dirname, '../public/assets/icons/demo.svg'), 'utf8');
-  assert.match(html, /<img class="pix-icon" alt="" src="\.\/assets\/icons\/demo\.svg\?v=\d+">/);
+  // v0.34: el yelmo de la demo pasó a los íconos al estilo del kit (assets/ui/icono-yelmo.png); el svg viejo queda
+  assert.match(html, /<img class="pix-icon mode-art" alt="" src="\.\/assets\/ui\/icono-yelmo\.png\?v=\d+"/);
   assert.ok(!html.includes('🤖'));
   assert.match(svg, /^<svg [^>]*viewBox="0 0 16 16"/);
   assert.equal(I18n.t('mode.demo.desc'), 'Mirá al paladín jugar solo con su build máxima');
@@ -1338,8 +1339,8 @@ test('modo AFK: juega torpe toda la partida, XP de partida completa y 33% de mas
 
 test('cartel de entrada del mapa: Praderas, Mapa 1', () => {
   assert.match(CLIENT, /MEADOW: \{ icon: '🌳', get label\(\) \{ return L\('Meadows', 'Praderas'\) \} \}/);
-  assert.match(CLIENT, /MEADOW: \{ get sub\(\) \{ return L\('Map 1', 'Mapa 1'\) \}, top: '#e9ffb0'/, 'map colors (Andres)');
-  assert.match(CLIENT, /DARK: \{ sub: '', top: '#f1dcff'/, 'Abismo: only the map name (Andres v0.27)');
+  assert.match(CLIENT, /MEADOW: \{ get sub\(\) \{ return L\('Map 1', 'Mapa 1'\) \}, top: '#fff1d5', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#6b2016'/, 'v0.34: gold like the kit titles');
+  assert.match(CLIENT, /DARK: \{ sub: '', top: '#fff1d5', mid: '#c897f1'/, 'Abismo: only the map name (Andres v0.27)');
   assert.match(CLIENT, /const slide = \(k\) => -\(\(1 - k\) \*\* 3\) \* width \* 0\.6 \+ outK \*\* 2 \* width \* 0\.35/, 'slides in from the left (Andres)');
   assert.match(CLIENT, /function mapIntroArt\(name, px, tw, pad, cfg, t, store = introArt\)/);
   assert.match(CLIENT, /state\.mapIntro = \{ at: performance\.now\(\) \+ MAP_INTRO\.delayMs, map: state\.mapId \}/);
@@ -1962,8 +1963,9 @@ test('lobby knight: nickname alone above the head, crown + master level under th
   assert.match(js, /const WIDE_HERO = window\.matchMedia\?\.\('\(min-width: 1600px\) and \(min-height: 600px\)'\)/);
   assert.match(js, /if \(NICK && d >= 45\) nickTag\(cx, feet - lift - d \* \(wings \? 1\.2 : 0\.9\), d\)/);
   assert.match(js, /if \(showMl\) mlBadge\(cx, Math\.round\(feet \+ d \* 0\.07 \+ 4\), d, W\)/);
-  assert.match(js, /const ml = `Master Lv\.\$\{master\.lv\}`/, 'the badge reads Master Lv.N');
-  assert.match(js, /if \(tw > room && room > 0\) \{ fs2 = Math\.max\(7/, 'long levels shrink to fit');
+  assert.match(js, /const label = 'Master Lv\.'\n\s+const num = String\(master\.lv\)/, 'the badge reads Master Lv.N');
+  assert.match(js, /if \(w1 \+ sp \+ w2 > room && room > 0\) \{/, 'long levels shrink to fit');
+  assert.match(js, /700 \$\{fn\}px "TH Title"/, 'v0.34: kit title font, digits big');
   const tag = js.slice(js.indexOf('function nickTag('), js.indexOf('function mlBadge('));
   assert.doesNotMatch(tag, /NICK_CROWN|master\.lv/, 'no crown above the head');
   const block = css.slice(css.indexOf('@media (min-width: 1600px) and (min-height: 600px)'));
@@ -2530,4 +2532,27 @@ test('v0.33 (Andres, celular): ritmo parejo, calidad por escalones y menos traba
   assert.match(js, /el\._frame !== view\.frame/);
   assert.match(js, /r = this\.rd = \{ f: view\.frame/);
   assert.match(js, /const n = quality\.low \? 24 : 48/);
+});
+
+test('v0.34 (Andres): la estética del kit en todo el juego', () => {
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
+  const ui = path.join(__dirname, '../public/assets/ui');
+  // íconos propios del menú (scripts/build-ui-icons.py), sin emojis en las tarjetas
+  for (const n of ['espadas', 'yelmo', 'afk', 'carrito', 'candado', 'arbol']) assert.ok(fs.existsSync(path.join(ui, `icono-${n}.png`)), n);
+  for (const n of ['xp-cuerpo', 'xp-gema', 'vida-cuerpo']) assert.ok(fs.existsSync(path.join(ui, `barra-${n}.png`)), n);
+  assert.doesNotMatch(html, /class="mode-icon" aria-hidden="true">(?:⚔️|💤|🔒|🛒)/);
+  assert.match(html, /class="pix-icon xmas-tree" alt="" src="\.\/assets\/ui\/icono-arbol\.png/);
+  assert.match(CLIENT, /const MODE_ICONS = \{ '🔒': 'candado', '⚔️': 'espadas' \}/);
+  // carteles del lienzo con la letra de títulos del kit y sus filetes
+  assert.match(CLIENT, /const PIXEL_FONT = \(px\) => `700 \$\{Math\.round\(px \* 1\.3\)\}px "TH Title"/);
+  assert.match(CLIENT, /function drawKitLines\(c, cx, cy, tw, len, gap\)/);
+  // ventanas con el marco del kit, mejoras más grandes, barras del kit, logo con fondo oscuro
+  assert.match(css, /\.gear-pick-box, \.nick-box, \.howto-box \{[^}]*marco-9slice/);
+  assert.match(css, /#gear-pick \.gear-card \.gear-name \{ flex: 1; font-size: 15px;/);
+  assert.match(css, /\.xp-bar::before \{[^}]*barra-xp-gema/);
+  assert.match(css, /\.game-logo \.logo-art::before \{[^}]*radial-gradient/);
+  // el alto de la barra de XP no cambia (Andres: no correr el mapa)
+  assert.match(css, /\.xp-bar \{\n    position: relative;\n    width: 100%;\n    max-width: calc\(100vw - 24px\);\n    height: 16px;/);
 });

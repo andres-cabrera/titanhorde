@@ -3283,10 +3283,10 @@ body { background-color: var(--th-black); color: var(--th-ivory); }
     height: 5px;
     margin: 0 0.5em;
     vertical-align: 0.25em;
-    background: url('./assets/ui/linea-superior-izquierda.png?v=1800001100') right center / contain no-repeat;
+    background: url('./assets/ui/linea-superior-izquierda.png?v=1800001200') right center / contain no-repeat;
     image-rendering: pixelated;
 }
-.game-title--sm::after { background-image: url('./assets/ui/linea-superior-derecha.png?v=1800001100'); background-position: left center; }
+.game-title--sm::after { background-image: url('./assets/ui/linea-superior-derecha.png?v=1800001200'); background-position: left center; }
 /* subtítulos como "ORIGINAL SOUNDTRACK": sans clara, mayúsculas muy espaciadas, marfil */
 .game-subtitle, .level-num, .map-header p, .gear-pick-legend {
     font-family: var(--font-sub);
@@ -3310,14 +3310,14 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     color: var(--th-ivory);
     background: none;
     border: 12px solid transparent;
-    border-image: url('./assets/ui/boton.png?v=1800001100') 30 fill / 12px stretch;
+    border-image: url('./assets/ui/boton.png?v=1800001200') 30 fill / 12px stretch;
     box-shadow: none;
     text-shadow: 1px 0 0 var(--th-shadow), -1px 0 0 var(--th-shadow), 0 1px 0 var(--th-shadow), 0 -1px 0 var(--th-shadow);
     image-rendering: pixelated;
     padding: 4px 10px;
 }
 .btn-ghost:active, .btn-sm:not(.btn-primary):active, .btn-ghost.is-active, .menu-settings .howto[open] summary {
-    border-image-source: url('./assets/ui/boton-presionado.png?v=1800001100');
+    border-image-source: url('./assets/ui/boton-presionado.png?v=1800001200');
     transform: none;
     padding-top: 6px;
     padding-bottom: 2px;
@@ -3328,7 +3328,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     color: var(--th-gold-title);
     background: none;
     border: 14px solid transparent;
-    border-image: url('./assets/ui/boton-presionado.png?v=1800001100') 30 fill / 14px stretch;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001200') 30 fill / 14px stretch;
     border-radius: 0;
     box-shadow: none;
     image-rendering: pixelated;
@@ -3341,7 +3341,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 .mode-card, .gear-card, .howto-panel {
     background: rgba(26, 20, 37, 0.94);
     border: 12px solid transparent;
-    border-image: url('./assets/ui/marco-9slice.png?v=1800001100') 61 / 28px / 14px repeat;
+    border-image: url('./assets/ui/marco-9slice.png?v=1800001200') 61 / 28px / 14px repeat;
     border-radius: 0;
     box-shadow: none;
     image-rendering: pixelated;
@@ -3350,7 +3350,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 .mode-card:hover, .gear-card:hover { border-color: transparent; box-shadow: none; filter: brightness(1.15); }
 /* mapas y clases: la tarjeta de opción del kit (con su remate de alas arriba) */
 .level-card {
-    background: url('./assets/ui/tarjeta.png?v=1800001100') center / 100% 100% no-repeat;
+    background: url('./assets/ui/tarjeta.png?v=1800001200') center / 100% 100% no-repeat;
     border: 0;
     border-radius: 0;
     box-shadow: none;
@@ -3359,3 +3359,226 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 }
 .level-card:hover, .level-card:focus-visible { border-color: transparent; box-shadow: none; filter: brightness(1.15); }
 .level-card.is-locked:hover, .level-card.is-locked:focus-visible { filter: grayscale(0.85); }
+
+/* ================= v0.34, segunda tanda (Andres): la estética del kit en todo el juego =================
+   Íconos del menú dibujados al estilo del kit (scripts/build-ui-icons.py), cartel de Navidad, logo más claro con un
+   fondo oscuro detrás, ventanas y avisos con el marco del kit, barras con las piezas de sus barras de vida y XP.
+   En la partida solo imágenes y bordes quietos: nada de filtros ni sombras animadas en lo que se mueve cada cuadro. */
+
+/* íconos de las tarjetas del menú: pixel art propio de 32 px, sin suavizar */
+.mode-icon .mode-art {
+    display: block;
+    width: 1.35em;
+    height: 1.35em;
+    margin: 0 auto;
+    vertical-align: middle;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 2px 0 rgba(11, 6, 18, 0.8));
+}
+
+/* logo: un poco más claro y con un fondo oscuro suave detrás, para que se lea sobre el pasto */
+.game-logo .logo-art::before {
+    content: '';
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    top: 10%;
+    bottom: -6%;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgba(11, 6, 18, 0.82), rgba(11, 6, 18, 0.55) 55%, rgba(11, 6, 18, 0) 100%);
+    pointer-events: none;
+}
+.game-logo .logo-art { isolation: isolate; }
+.game-logo .logo-word { filter: brightness(1.22) saturate(1.08) drop-shadow(0 0.04em 0 #0b0612); }
+.game-logo .logo-wing { filter: brightness(1.25) saturate(1.1); }
+
+/* cartel de Navidad: el botón rojo del kit, título en oro como los del kit y el texto chico espaciado */
+.xmas-banner {
+    gap: 8px;
+    padding: 0 6px;
+    background: none;
+    border: 12px solid transparent;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001200') 30 fill / 12px stretch;
+    border-radius: 0;
+    box-shadow: none;
+    image-rendering: pixelated;
+}
+.xmas-banner .pix-icon.xmas-tree { width: 24px; height: 24px; }
+.xmas-banner span { gap: 2px; }
+.xmas-banner small {
+    font-family: var(--font-sub);
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--th-ivory);
+}
+.xmas-banner strong {
+    font-family: var(--font-title);
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--th-gold-title);
+    text-shadow:
+        1px 0 0 var(--th-title-ink), -1px 0 0 var(--th-title-ink), 0 1px 0 var(--th-title-ink), 0 -1px 0 var(--th-title-ink),
+        1px 1px 0 var(--th-title-ink), -1px 1px 0 var(--th-title-ink), 1px -1px 0 var(--th-title-ink), -1px -1px 0 var(--th-title-ink),
+        0 2px 0 var(--th-title-shade);
+}
+.xmas-banner:focus-visible { outline-color: var(--th-gold-title); }
+@media (max-height: 560px) { .xmas-banner { padding: 0 4px; border-width: 8px; border-image-width: 8px; } .xmas-banner .pix-icon.xmas-tree { width: 18px; height: 18px; } }
+
+/* ventanas: mejoras al subir de nivel, pausa, fin de partida, inventario, opciones, cómo jugar, créditos...
+   el marco modular del kit con el interior violeta noche (antes pergamino rojo con borde dorado) */
+.gear-pick { background: rgba(11, 6, 18, 0.74); }
+.gear-pick-box, .nick-box, .howto-box {
+    background: rgba(26, 20, 37, 0.97) padding-box;
+    border: 14px solid transparent;
+    border-image: url('./assets/ui/marco-9slice.png?v=1800001200') 61 / 28px / 0 repeat;
+    border-radius: 0;
+    box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 10px 30px rgba(0, 0, 0, 0.55);
+    image-rendering: pixelated;
+}
+.gear-pick-box { padding: 8px 10px 10px; }
+.howto-box.credits-box { background: rgba(11, 6, 18, 0.98) padding-box; }
+.howto-panel { background: rgba(11, 6, 18, 0.8); border: 0; border-image: none; }
+.nick-dialog { background: rgba(11, 6, 18, 0.86); }
+/* las 3 piezas al subir de nivel: marco de bronce del kit con el color de su elemento arriba */
+.gear-card {
+    background: linear-gradient(180deg, rgba(var(--el-rgb), 0.3), rgba(26, 20, 37, 0.96) 62%);
+    border: 3px solid var(--th-gold-old);
+    border-image: none;
+    box-shadow: 0 0 0 1px var(--th-title-ink), inset 0 0 0 1px var(--th-title-ink), inset 0 3px 0 rgb(var(--el-rgb)), 0 4px 0 var(--th-title-ink);
+}
+.gear-card:hover, .gear-card:focus-visible { border-color: var(--th-gold-title); box-shadow: 0 0 0 1px var(--th-title-ink), inset 0 0 0 1px var(--th-title-ink), inset 0 3px 0 rgb(var(--el-rgb)), 0 4px 0 var(--th-title-ink); }
+.gear-name { font-family: var(--font); font-weight: 700; color: var(--th-ivory); }
+.gear-note { color: var(--th-ivory); }
+.gear-key { color: var(--th-gold-title); }
+/* tarjetas y campos de las ventanas */
+.nick-card {
+    background: rgba(15, 12, 20, 0.6);
+    border: 2px solid var(--th-bronze);
+    border-radius: 0;
+    box-shadow: inset 0 1px 0 rgba(255, 186, 100, 0.25);
+}
+.nick-input {
+    background: rgba(11, 6, 18, 0.7);
+    border: 2px solid var(--th-bronze);
+    border-radius: 0;
+    color: var(--th-ivory);
+}
+.nick-input:focus { border-color: var(--th-gold-title); }
+.nick-hint, .nick-note, .match-end-text p { color: var(--th-ivory); }
+.howto-box a { color: var(--th-gold-title); }
+.tc-alert {
+    color: var(--th-ivory);
+    background: rgba(11, 6, 18, 0.55);
+    border: 1px solid var(--th-bronze);
+    border-radius: 0;
+}
+
+/* carteles fijos de la partida (DEMO, AFK) y avisos chicos: violeta noche con filo de bronce y oro, quietos */
+.afk-badge, .admin-toast {
+    color: var(--th-ivory);
+    background: rgba(26, 20, 37, 0.88);
+    border: 2px solid var(--th-gold-old);
+    border-radius: 0;
+    box-shadow: 0 0 0 1px var(--th-title-ink), inset 0 1px 0 rgba(255, 186, 100, 0.35);
+}
+.afk-badge--demo { box-shadow: 0 0 0 1px var(--th-title-ink), inset 0 1px 0 rgba(255, 186, 100, 0.35); }
+.afk-badge--demo.is-bottom, .afk-badge--demo.is-left { background: rgba(26, 20, 37, 0.7); box-shadow: 0 0 0 1px var(--th-title-ink); }
+.demo-badge-title { font-size: 16px; letter-spacing: 0.2em; }
+.demo-badge-sub { color: var(--th-ivory); }
+.afk-badge--demo.is-bottom .demo-badge-title { font-size: 13px; }
+
+/* barra de XP: el cuerpo de la barra de experiencia del kit (marco de bronce) y su gema violeta a la izquierda.
+   El marco se dibuja hacia afuera (outset), así la barra sigue midiendo 16 px y no corre nada. */
+.xp-bar {
+    overflow: visible;
+    background: none;
+    border: 2px solid transparent;
+    border-radius: 0;
+    border-image: url('./assets/ui/barra-xp-cuerpo.png?v=1800001200') 5 10 fill / 5px 10px / 3px 4px 3px 4px stretch;
+    box-shadow: none;
+    image-rendering: pixelated;
+}
+.xp-bar::before {
+    content: '';
+    position: absolute;
+    left: -16px;
+    top: 50%;
+    width: 26px;
+    height: 28px;
+    transform: translateY(-50%);
+    background: url('./assets/ui/barra-xp-gema.png?v=1800001200') center / 100% 100% no-repeat;
+    image-rendering: pixelated;
+    z-index: 2;
+    pointer-events: none;
+}
+.xp-fill { border-radius: 0; box-shadow: none; }
+.xp-text { font-size: 8px; color: var(--th-ivory); text-shadow: -1px 0 var(--th-title-ink), 1px 0 var(--th-title-ink), 0 -1px var(--th-title-ink), 0 1px var(--th-title-ink); }
+/* vida sobre el caballero: el cuerpo de la barra de vida del kit, las puntas a los dos lados */
+.hp-bar {
+    padding: 0;
+    background: none;
+    border: 3px solid transparent;
+    border-radius: 0;
+    border-image: url('./assets/ui/barra-vida-cuerpo.png?v=1800001200') 5 10 fill / 3px 5px / 1px 2px stretch;
+    image-rendering: pixelated;
+}
+.hp-bar > div { border-radius: 0; }
+
+/* elegir mejora al subir de nivel (y Nivel Dios): antes un pergamino; ahora la ventana del kit, que se sigue abriendo
+   desde el medio con la brisa de poder alrededor. Andres: más grande, para leerla mejor (ventana, letra e íconos). */
+#gear-pick { background: radial-gradient(ellipse at 50% 50%, rgba(var(--breeze), 0.16), rgba(var(--breeze), 0) 55%), rgba(11, 6, 18, 0.74); }
+@keyframes pick-glow {
+    0%, 100% { background-color: rgba(11, 6, 18, 0.74); }
+    50% { background-color: rgba(26, 14, 30, 0.68); }
+}
+#gear-pick .gear-pick-box {
+    width: min(620px, 100%);
+    padding: 10px 14px 12px;
+    color: var(--th-ivory);
+    background: rgba(26, 20, 37, 0.97) padding-box;
+    border: 14px solid transparent;
+    border-image: url('./assets/ui/marco-9slice.png?v=1800001200') 61 / 28px / 0 repeat;
+    box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 40px rgba(var(--breeze), 0.22);
+}
+#gear-pick.is-god .gear-pick-box { box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 60px rgba(255, 186, 100, 0.45); }
+#gear-pick .gear-pick-box::before, #gear-pick .gear-pick-box::after { display: none; }
+#gear-pick .gear-pick-title { margin: 2px 0 12px; font-size: 20px; color: var(--th-gold-title); }
+#gear-pick.is-god .gear-pick-title { color: var(--th-gold-title); }
+#gear-pick .gear-pick-legend { color: var(--th-ivory); font-size: 10px; opacity: 0.85; }
+#gear-pick .gear-pick-cards { gap: 10px; }
+#gear-pick .gear-card {
+    gap: 16px;
+    min-height: 78px;
+    padding: 10px 14px 10px 30px;
+    color: var(--th-ivory);
+    background: linear-gradient(90deg, rgba(var(--el-rgb), 0.3), rgba(var(--el-rgb), 0.06) 55%, rgba(15, 12, 20, 0.6));
+    border: 2px solid var(--th-bronze);
+    border-left: 6px solid rgb(var(--el-rgb));
+    box-shadow: 0 0 0 1px var(--th-title-ink), inset 0 1px 0 rgba(255, 186, 100, 0.25), 0 3px 0 var(--th-title-ink);
+}
+#gear-pick .gear-card .gear-name { flex: 1; font-size: 15px; line-height: 1.3; color: var(--th-gold-title); }
+#gear-pick .gear-card .gear-note { flex: 2; font-size: 12.5px; line-height: 1.45; opacity: 1; color: var(--th-ivory); }
+#gear-pick .gear-card .gear-icon { font-size: 38px; filter: drop-shadow(0 2px 0 rgba(11, 6, 18, 0.8)); }
+#gear-pick .gear-key { font-size: 12px; color: var(--th-gold-title); }
+#gear-pick .gear-card:hover,
+#gear-pick .gear-card:focus-visible {
+    background: linear-gradient(90deg, rgba(var(--el-rgb), 0.5), rgba(var(--el-rgb), 0.14) 55%, rgba(15, 12, 20, 0.6));
+    border-color: var(--th-gold-title);
+    border-left-color: rgb(var(--el-rgb));
+    box-shadow: 0 0 0 1px var(--th-title-ink), inset 0 1px 0 rgba(255, 186, 100, 0.35), 0 3px 0 var(--th-title-ink), 0 0 14px rgba(var(--el-rgb), 0.55);
+}
+#gear-pick.is-god .gear-card { border-color: var(--th-gold-old); border-left-color: var(--th-gold-title); }
+@media (max-width: 520px) {
+    #gear-pick .gear-card { grid-template-columns: 44px 1fr; min-height: 70px; padding-left: 24px; }
+    #gear-pick .gear-card .gear-icon { font-size: 32px; }
+    #gear-pick .gear-card .gear-name { font-size: 14px; }
+    #gear-pick .gear-card .gear-note { font-size: 12px; }
+    #gear-pick .gear-pick-title { font-size: 17px; }
+}
+@media (max-height: 520px) {
+    #gear-pick .gear-card { min-height: 56px; padding-top: 6px; padding-bottom: 6px; }
+    #gear-pick .gear-pick-title { font-size: 16px; margin-bottom: 8px; }
+}
