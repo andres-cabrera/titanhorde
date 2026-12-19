@@ -3645,3 +3645,90 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 /* la gema de la barra de XP entra entera en la pantalla y el relleno arranca después de ella */
 .xp-bar { padding-left: 14px; }
 .xp-bar::before { left: -4px; }
+
+/* ===== v0.34 (Andres): reloj y contadores de arriba, botones del mapa y contador de FPS con la estética del kit =====
+   Paneles violeta noche con filo de oro envejecido y contorno oscuro; nada animado ni con filtros (siguen en su capa,
+   y el texto del reloj se cambia 5 veces por segundo como en la v0.33). */
+.match-hud {
+    background: rgba(26, 20, 37, 0.74);
+    border: 1px solid var(--th-gold-old);
+    outline: 1px solid var(--th-title-ink);
+    box-shadow: inset 0 1px 0 rgba(255, 186, 100, 0.3), 0 2px 0 rgba(11, 6, 18, 0.5);
+}
+/* el reloj como los títulos del kit: Arvo en oro con contorno fino y sombra cobriza; cifras de ancho fijo */
+.match-hud .match-timer {
+    font-family: var(--font-title);
+    font-weight: 700;
+    font-size: clamp(15px, 2.1vw, 20px);
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--th-gold-title);
+    text-shadow:
+        1px 0 0 var(--th-title-ink), -1px 0 0 var(--th-title-ink), 0 1px 0 var(--th-title-ink), 0 -1px 0 var(--th-title-ink),
+        0 2px 0 var(--th-title-shade);
+}
+/* ratas y DPS · daño · XP: la letra de máquina de escribir del kit (de ancho fijo: el cartel no salta), marfil */
+.match-hud .kill-count, .match-hud .run-stats {
+    font-family: var(--font);
+    font-weight: 700;
+    color: var(--th-ivory);
+    text-shadow: 1px 0 0 var(--th-title-ink), -1px 0 0 var(--th-title-ink), 0 1px 0 var(--th-title-ink), 0 -1px 0 var(--th-title-ink);
+}
+.match-hud .kill-count { font-size: 11px; }
+.match-hud .run-stats { font-size: 10px; color: #ffd39a; }
+@media (max-width: 640px) { .match-hud .run-stats { font-size: 9px; } .match-hud .kill-count { font-size: 10px; } }
+
+/* botones del mapa (flechas, rodada, habilidad de clase): cuadraditos del kit, interior violeta, filo de bronce */
+.map-wrap .dpad-btn, .dpad-btn {
+    color: var(--th-ivory);
+    background: rgba(26, 20, 37, 0.82);
+    border: 1px solid var(--th-gold-old);
+    border-radius: 2px;
+    box-shadow: inset 0 1px 0 rgba(255, 186, 100, 0.3), 0 0 0 1px var(--th-title-ink), 0 3px 0 var(--th-title-ink);
+    text-shadow: 0 1px 0 var(--th-title-ink);
+}
+.map-wrap .dpad-btn.dpad-ult, .dpad-btn.dpad-ult {
+    background:
+        linear-gradient(to top, rgba(117, 74, 156, 0.7) var(--charge, 0%), transparent var(--charge, 0%)),
+        rgba(26, 20, 37, 0.82);
+}
+.map-wrap .dpad-btn.dpad-ult.is-ready, .dpad-btn.dpad-ult.is-ready {
+    background: rgba(255, 186, 100, 0.4);
+    border-color: var(--th-gold-title);
+    box-shadow: inset 0 1px 0 rgba(255, 241, 213, 0.5), 0 0 0 1px var(--th-title-ink), 0 3px 0 var(--th-title-ink);
+}
+.map-wrap .dpad-btn.dpad-roll {
+    background:
+        linear-gradient(to top, rgba(231, 203, 178, 0.3) var(--charge, 100%), transparent var(--charge, 100%)),
+        rgba(26, 20, 37, 0.82);
+}
+.map-wrap .dpad-btn.is-pressed, .map-wrap .dpad-btn:active, .dpad-btn.is-pressed, .dpad-btn:active {
+    background-color: rgba(11, 6, 18, 0.9);
+    border-color: var(--th-gold-title);
+    box-shadow: 0 0 0 1px var(--th-title-ink), 0 1px 0 var(--th-title-ink);
+}
+
+/* contador de FPS: panelcito del kit, texto marfil (oro si va justo, rojo de la vida si va mal) */
+.fps-meter {
+    color: var(--th-ivory);
+    font-family: var(--font);
+    font-weight: 700;
+    font-size: 10px;
+    background: rgba(26, 20, 37, 0.85);
+    border: 1px solid var(--th-gold-old);
+    border-radius: 0;
+    outline: 1px solid var(--th-title-ink);
+    text-shadow: 0 1px 0 var(--th-title-ink);
+}
+.fps-meter.is-mid { color: var(--th-gold-title); }
+.fps-meter.is-low { color: #e37665; }
+
+/* v0.34 (Andres: subir de nivel "dopamínico"): al abrirse la ventana de mejoras, un destello dorado corto que se apaga
+   (una sola vez, junto con el sonido nuevo) */
+#gear-pick .gear-pick-box { animation: scroll-open 0.6s cubic-bezier(0.22, 0.9, 0.3, 1) both, scroll-sway 4s ease-in-out 0.6s infinite, pick-flash 0.7s ease-out both; }
+@keyframes pick-flash {
+    0% { box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 0 0 0 rgba(255, 211, 154, 0.95), 0 0 80px rgba(255, 186, 100, 0.9); }
+    100% { box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 40px rgba(var(--breeze), 0.22); }
+}
+@media (prefers-reduced-motion: reduce) { #gear-pick .gear-pick-box { animation: none; } }

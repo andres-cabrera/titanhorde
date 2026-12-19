@@ -763,6 +763,10 @@ function markToLobby() {
 }
 // la página se abrió con ?demo=1 (el link de la Demo)
 const demoLink = () => new URLSearchParams(location.search).has('demo')
+// v0.34: ?sfx=levelup para escuchar el sonido de subir de nivel: en el menú, cada toque lo hace sonar
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('sfx') === 'levelup') {
+    document.addEventListener('pointerup', () => { if (!document.body.classList.contains('in-game')) sound?.levelUp?.() })
+}
 // volver al menú principal: sin el ?demo=1, si no la Demo arrancaba de nuevo (v0.31: también desde Opciones)
 function goToMenu() {
     markToLobby()
@@ -7058,12 +7062,12 @@ function drawHurtNumbers({ world, camX, camY, time }) {
         const x = Math.round(f.x * world - camX)
         const y = Math.round((f.y - HURT.rise * t) * world - camY)
         c.globalAlpha = t < 0.5 ? 1 : 1 - (t - 0.5) / 0.5
-        c.font = `700 ${size}px ${DAMAGE_FONT}`
+        c.font = `700 ${Math.round(size * DAMAGE_K)}px ${DAMAGE_FONT}`
         const text = `-${Math.round(f.damage).toLocaleString('en-US')}`
         c.lineWidth = Math.max(2, size * 0.18)
-        c.strokeStyle = 'rgba(0, 0, 0, 0.9)'
+        c.strokeStyle = '#0b0612'
         c.strokeText(text, x, y)
-        c.fillStyle = '#ff3b30'
+        c.fillStyle = '#e37665' // rojo de la vida del kit
         c.fillText(text, x, y)
     }
     c.restore()
@@ -7078,21 +7082,25 @@ function addHealNumber(target, healed, now) {
 
 // Colores al estilo de los MMO clásicos: el daño que hacés es naranja dorado, el excelente verde lima y el que
 // recibís rojo. Ventaja: un poco más grande y brillante. Desventaja: más chico y apagado.
+// v0.34 (Andres: "adapta el nuevo estilo en el número de los daños"): colores de las rampas de oro de su guía y
+// contorno fino #0B0612; el excelente sigue verde (así lo explica Cómo jugar), en un verde más apagado que combina.
 const DAMAGE_STYLE = {
-    advantage: { size: 1.2, top: '#ffbc3a', bottom: '#ffa82a' },
-    neutral: { size: 1, top: '#ffaa2a', bottom: '#ff9a1a' }, // naranja dorado, casi plano
-    disadvantage: { size: 0.85, top: '#d49a50', bottom: '#c88a40' },
-    hurt: { size: 1, top: '#ff7a5a', bottom: '#d81e1e' },
-    excellent: { size: 1.3, top: '#6dff45', bottom: '#14cc1e' }, // daño excelente: verde lima fuerte
+    advantage: { size: 1.2, top: '#fff1d5', bottom: '#ffba64' },
+    neutral: { size: 1, top: '#ffd39a', bottom: '#ffba64' }, // oro de título
+    disadvantage: { size: 0.85, top: '#e7cbb2', bottom: '#cc9770' },
+    hurt: { size: 1, top: '#e37665', bottom: '#b34e4b' },
+    excellent: { size: 1.3, top: '#c8f59a', bottom: '#5fbf45' }, // daño excelente: verde
 }
 const FLOAT_MS = 1000
 // Fuente de los números de daño: Oswald Bold (propia del repo, SIL OFL). Hasta que cargue no se dibujan números,
 // para que no salgan con otra letra; si tarda más de 3 s, se usa la de reserva.
-const DAMAGE_FONT = '"Oswald", Impact, "Arial Narrow", sans-serif'
+// v0.34: la letra de títulos del kit (Arvo Bold), un poco más chica porque es más ancha que Oswald
+const DAMAGE_FONT = '"TH Title", "Oswald", Impact, "Arial Narrow", sans-serif'
+const DAMAGE_K = 0.82
 const damageFont = { ready: false }
 try {
     if (document.fonts && document.fonts.load) {
-        document.fonts.load('700 20px "Oswald"').then(() => { damageFont.ready = true }, () => { damageFont.ready = true })
+        document.fonts.load('700 20px "TH Title"').then(() => { damageFont.ready = true }, () => { damageFont.ready = true })
         setTimeout(() => { damageFont.ready = true }, 3000)
     } else damageFont.ready = true
 } catch { damageFont.ready = true }
@@ -7117,7 +7125,7 @@ function damageCached(f, style, size) {
 }
 function damageBitmap(f, style, size) {
     const text = typeof f.damage === 'number' ? f.damage.toLocaleString('en-US') : String(f.damage) // 13,488
-    const lw = Math.max(2, size * 0.15) // borde negro fino
+    const lw = Math.max(2, size * 0.16) // borde oscuro fino #0B0612
     const small = Math.max(8, Math.round(size * 0.42))
     const label = f.excellent ? L('EXCELLENT', 'EXCELENTE') : ''
     const cv = dmgCanvas()
@@ -7136,7 +7144,9 @@ function damageBitmap(f, style, size) {
     g.lineJoin = 'round'
     g.font = `700 ${size}px ${DAMAGE_FONT}`
     g.lineWidth = lw
-    g.strokeStyle = 'rgba(0, 0, 0, 0.9)'
+    g.strokeStyle = '#0b0612'
+    g.fillStyle = 'rgba(107, 32, 22, 0.85)' // sombra cobriza 0,+1 como los títulos del kit
+    g.fillText(text, x, y + Math.max(1, Math.round(size * 0.07)))
     g.strokeText(text, x, y)
     if (f.heal) g.fillStyle = '#7fe6ff' // curación: celeste
     else {
@@ -7150,7 +7160,7 @@ function damageBitmap(f, style, size) {
         g.font = `700 ${small}px ${DAMAGE_FONT}`
         g.lineWidth = Math.max(2, small * 0.25)
         g.strokeText(label, x, y - size * 0.95)
-        g.fillStyle = '#9dff7a'
+        g.fillStyle = '#c8f59a'
         g.fillText(label, x, y - size * 0.95)
     }
     return { cv, size, ax: x, ay: y }
@@ -7163,7 +7173,7 @@ function drawDamageNumbers({ world, camX, camY, time }) {
     }
     state.floaters = keep
     if (!state.floaters.length || !damageFont.ready) return
-    const base = Math.max(10, world * 0.0166) // Oswald es angosta y alta; un 17% más chicos que antes (Andres: "solo un poco"), el excelente sigue más grande
+    const base = Math.max(10, world * 0.0166 * DAMAGE_K) // Oswald es angosta y alta; un 17% más chicos que antes (Andres: "solo un poco"), el excelente sigue más grande
     ctx.save()
     ctx.imageSmoothingEnabled = true
     for (const f of state.floaters) {

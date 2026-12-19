@@ -589,7 +589,7 @@ test('food: the only way to heal in Play, rare, a little more likely with low li
   assert.match(css, /font-family: 'Oswald';[\s\S]*src: url\('\.\/assets\/fonts\/oswald-700\.woff2'\)/, 'damage numbers use a self-hosted Oswald Bold');
   assert.ok(fs.existsSync(path.join(__dirname, '../public/assets/fonts/OFL.txt')), 'the Oswald license ships with the font');
   assert.doesNotMatch(css + CLIENT, /fonts\.googleapis\.com|fonts\.gstatic\.com/, 'nothing is loaded from Google');
-  assert.match(CLIENT, /neutral: \{ size: 1, top: '#ffaa2a', bottom: '#ff9a1a' \}/, 'normal damage is a flat golden orange');
+  assert.match(CLIENT, /neutral: \{ size: 1, top: '#ffd39a', bottom: '#ffba64' \}/, 'v0.34: normal damage in the kit title gold');
   assert.match(CLIENT, /if \(state\.waves && !p\.dead\) p\.hp = Math\.max\(1, Math\.round\(p\.maxHp \* ratio\)\)/, 'leveling up does not heal in Play');
   assert.match(CLIENT, /boosted\(c, now, \[Combat\.fire\(armed\(c, now\)/);
   assert.match(CLIENT, /state\.waves && !state\.demo && this === state\.player\) \? 0/, 'no aura in Play (the demo keeps it)');
@@ -619,7 +619,7 @@ test('sound: an original epic theme and effects made with Web Audio, starting on
   assert.match(audio, /crisis: \{ src: '\.\/assets\/music\/crisis\.mp3'/, 'low-HP song: Crisis by PeriTune');
   assert.deepEqual(fs.readdirSync(path.join(__dirname, '../public/assets/music')).sort(), ['battlefield4.mp3', 'crisis.mp3', 'epic-battle-loop.ogg', 'epic-battle.mp3', 'epic.mp3', 'gothic-dark-intro.ogg', 'gothic-dark-loop.ogg', 'gothic-dark.mp3', 'prairie3-loop.ogg', 'prairie3.mp3'], 'only the licensed songs');
   // efectos: level-up (Universfield, Pixabay), los del 400 Sounds Pack (CC0) y los propios de scripts/build-sfx.py
-  const sfxFiles = ['bite.mp3', 'clone-death.mp3', 'curse.mp3', 'dash.mp3', 'death-bat.mp3', 'death-boss.mp3', 'death-mimic.mp3', 'death-rat-1.mp3', 'death-rat-2.mp3', 'death-rat-3.mp3', 'death-rat-big-1.mp3', 'death-rat-big-2.mp3', 'death-slime.mp3', 'gem-soft.mp3', 'gem.mp3', 'harsh-thud.mp3', 'hit-1.mp3', 'hit-2.mp3', 'hit-3.mp3', 'level-up.mp3', 'roll.mp3', 'sword-clash-1.mp3', 'sword-clash-2.mp3', 'sword-light.mp3', 'sword-slice.mp3', 'sword-unsheath.mp3', 'titan-charge.mp3', 'titan-cry.mp3', 'titan-slash.mp3', 'titan-voice.mp3', 'titan-warning.mp3', 'titan-wave.mp3', 'ult-spin.mp3', 'ultimate.mp3', 'weapon-equip.mp3', 'weapon-upgrade.mp3'];
+  const sfxFiles = ['bite.mp3', 'clone-death.mp3', 'curse.mp3', 'dash.mp3', 'death-bat.mp3', 'death-boss.mp3', 'death-mimic.mp3', 'death-rat-1.mp3', 'death-rat-2.mp3', 'death-rat-3.mp3', 'death-rat-big-1.mp3', 'death-rat-big-2.mp3', 'death-slime.mp3', 'gem-soft.mp3', 'gem.mp3', 'harsh-thud.mp3', 'hit-1.mp3', 'hit-2.mp3', 'hit-3.mp3', 'level-up-sting.mp3', 'level-up.mp3', 'roll.mp3', 'sword-clash-1.mp3', 'sword-clash-2.mp3', 'sword-light.mp3', 'sword-slice.mp3', 'sword-unsheath.mp3', 'titan-charge.mp3', 'titan-cry.mp3', 'titan-slash.mp3', 'titan-voice.mp3', 'titan-warning.mp3', 'titan-wave.mp3', 'ult-spin.mp3', 'ultimate.mp3', 'weapon-equip.mp3', 'weapon-upgrade.mp3'];
   const songFiles = ['battlefield4.mp3', 'crisis.mp3', 'epic-battle-loop.ogg', 'epic-battle.mp3', 'epic.mp3', 'gothic-dark-intro.ogg', 'gothic-dark-loop.ogg', 'gothic-dark.mp3', 'prairie3-loop.ogg', 'prairie3.mp3', ...sfxFiles];
   assert.deepEqual(fs.readdirSync(path.join(__dirname, '../public/assets/sfx')).sort(), sfxFiles, 'only the licensed or self-made sound effects');
   for (const [, file] of audio.matchAll(/'[^']*?([\w-]+\.(?:mp3|ogg|wav|m4a))'/g)) assert.ok(songFiles.includes(file), `no other audio files (${file})`);
@@ -710,7 +710,7 @@ test('excellent damage: a small base chance, raised by the Excellent set that dr
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.match(CLIENT, /chance: 0\.04, \/\/ 4% de base/);
   assert.match(CLIENT, /const excellent = Math\.random\(\) < excChance\(p\)/, 'every sword hit rolls for excellent damage');
-  assert.match(CLIENT, /excellent: \{ size: 1\.3, top: '#6dff45', bottom: '#14cc1e' \}/, 'excellent damage is green');
+  assert.match(CLIENT, /excellent: \{ size: 1\.3, top: '#c8f59a', bottom: '#5fbf45' \}/, 'excellent damage is green');
   assert.match(CLIENT, /if \(f\.heal\) g\.fillStyle = '#7fe6ff'/, 'healing is light blue so it does not look like excellent damage');
   for (const name of ['Excellent Helm', 'Excellent Armor', 'Excellent Gloves', 'Excellent Pants', 'Excellent Boots']) assert.match(CLIENT, new RegExp(`'${name}'`));
   assert.match(CLIENT, /cooldownMs: 90000,/, 'never two pieces back to back');
@@ -1045,7 +1045,11 @@ test('subir de nivel suena con "Level Up 08" de Universfield, por el bus de efec
   assert.ok(fs.existsSync(path.join(__dirname, '../public/assets/sfx/level-up.mp3')), 'the processed level-up sound is in the repo');
   assert.match(audio, /levelUp: \{ src: '\.\/assets\/sfx\/level-up\.mp3'/, 'the level-up sound file');
   assert.match(audio, /g\.connect\(sfxBus\)/, 'it goes through the effects bus, so the effects volume and mute apply');
-  assert.match(audio, /if \(!playSample\('levelUp', t\)\) sfx\.fanfare\(true\)/, 'falls back to the synthesized fanfare');
+  assert.match(audio, /if \(!playSample\('levelUp', t \+ \(sting \? 0\.3 : 0\), \{ vol: sting \? 0\.7 : 1 \}\) && !sting\) sfx\.fanfare\(true\)/, 'falls back to the synthesized fanfare');
+  // v0.34 (Andres): golpe fuerte propio al subir de nivel, antes del Level Up, y la música baja un momento
+  assert.match(audio, /levelUpSting: \{ src: '\.\/assets\/sfx\/level-up-sting\.mp3'/);
+  assert.match(audio, /const sting = playSample\('levelUpSting', t\)/);
+  assert.match(audio, /if \(sting\) duckMusic\(t, 1\.4\)/);
   assert.equal((client.match(/sound\?\.levelUp\(/g) || []).length, 1, 'only a real level up plays it');
   assert.match(client, /if \(gained > 0\) sound\?\.levelUp\(\)/, 'played whenever the player gains a level');
   assert.match(readme, /"Level Up 08" de Universfield.*Pixabay/, 'credited in the README with its license');
@@ -1296,7 +1300,7 @@ test('play: la copia oscura invade a mitad del mapa con aviso', () => {
   assert.match(CLIENT, /if \(minimapTap\(e\)\) return/, 'tapping the minimap opens it on phones');
   assert.match(CLIENT, /function clearInput\(\) \{\n\s*state\.bigMap = false/);
   assert.doesNotMatch(CLIENT, /bigMap[^\n]*pausedMs/, 'the game does not pause');
-  assert.match(CLIENT, /const base = Math\.max\(10, world \* 0\.0166\)/, 'damage numbers a bit smaller (Andres)');
+  assert.match(CLIENT, /const base = Math\.max\(10, world \* 0\.0166 \* DAMAGE_K\)/, 'damage numbers a bit smaller (Andres)');
   assert.match(CLIENT, /placeTopBadge\(view\.time\)/, 'the DEMO banner moves down if the gear strip or minimap sit above it');
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
   assert.match(css, /\.gear-slot \{[^}]*width: 30px;\s*height: 30px;\s*font-size: 18px;/, 'bigger gear strip (Andres)');

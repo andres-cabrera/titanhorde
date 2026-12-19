@@ -758,6 +758,20 @@
 
     // ---------- efectos ----------
     /** Llama a fn(t) solo si el audio está listo, con sonido y no sonó hace menos de gapMs. */
+    /** Baja la música un momento (para que se luzca un efecto) y la vuelve a subir sola. */
+    function duckMusic(t, secs, k = 0.35) {
+        if (!musicBus) return
+        const g = musicBus.gain
+        const v = VOL.music
+        try {
+            g.cancelScheduledValues(t)
+            g.setValueAtTime(v, t)
+            g.linearRampToValueAtTime(v * k, t + 0.06)
+            g.setValueAtTime(v * k, t + secs * 0.55)
+            g.linearRampToValueAtTime(v, t + secs)
+        } catch (e) { /* nada */ }
+    }
+
     function play(name, gapMs, fn) {
         if (!ac || muted || ac.state !== 'running') return false
         const now = ac.currentTime
@@ -780,6 +794,8 @@
     const SFX = './assets/sfx/'
     const SAMPLES = {
         levelUp: { src: './assets/sfx/level-up.mp3', vol: 0.5 },
+        // v0.34 (Andres: "un ruido fuerte al principio" al subir de nivel): golpe de diseño propio (scripts/build-sfx.py)
+        levelUpSting: { src: './assets/sfx/level-up-sting.mp3', vol: 1 },
         deathRat: { src: ['death-rat-1.mp3', 'death-rat-2.mp3', 'death-rat-3.mp3'], vol: 0.42 },
         deathRatBig: { src: ['death-rat-big-1.mp3', 'death-rat-big-2.mp3'], vol: 0.5 },
         deathBat: { src: ['death-bat.mp3'], vol: 0.4 },
@@ -1209,7 +1225,11 @@
         },
         levelUp() {
             return play('levelUp', 1500, (t) => {
-                if (!playSample('levelUp', t)) sfx.fanfare(true)
+                // v0.34: primero el golpe fuerte (barrido que sube, golpe grave y campanas) y encima, un poco después,
+                // el "Level Up" de siempre más bajito; la música baja un momento para que se luzca
+                const sting = playSample('levelUpSting', t)
+                if (!playSample('levelUp', t + (sting ? 0.3 : 0), { vol: sting ? 0.7 : 1 }) && !sting) sfx.fanfare(true)
+                if (sting) duckMusic(t, 1.4)
             })
         },
         /** Fanfarria de cinco notas (alas, fin de la prueba, partida ganada, secretos). */
