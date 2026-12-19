@@ -3306,7 +3306,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     letter-spacing: 0.12em;
     border-radius: 0;
 }
-.btn-ghost, .btn-sm:not(.btn-primary) {
+.btn-ghost, .btn-sm:not(.btn-primary), .menu-settings .howto summary {
     color: var(--th-ivory);
     background: none;
     border: 12px solid transparent;
@@ -3316,25 +3316,37 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     image-rendering: pixelated;
     padding: 4px 10px;
 }
-.btn-ghost:active, .btn-sm:not(.btn-primary):active, .btn-ghost.is-active {
+.btn-ghost:active, .btn-sm:not(.btn-primary):active, .btn-ghost.is-active, .menu-settings .howto[open] summary {
     border-image-source: url('./assets/ui/boton-presionado.png?v=1800001000');
     transform: none;
     padding-top: 6px;
     padding-bottom: 2px;
 }
 .btn-ghost:hover { filter: brightness(1.12); }
-.btn-primary { border-radius: 4px; border-width: 1px; border-color: var(--th-bronze); color: #2a1206; }
+/* el botón principal (Conectar, Jugar…): el botón presionado del kit, rojo más vivo, con la letra en oro de título */
+.btn-primary {
+    color: var(--th-gold-title);
+    background: none;
+    border: 14px solid transparent;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001000') 30 fill / 14px stretch;
+    border-radius: 0;
+    box-shadow: none;
+    image-rendering: pixelated;
+    text-shadow: 0.07em 0 0 var(--th-title-ink), -0.07em 0 0 var(--th-title-ink), 0 0.07em 0 var(--th-title-ink), 0 -0.07em 0 var(--th-title-ink), 0 0.14em 0 var(--th-title-shade);
+}
+.btn-primary:hover { filter: brightness(1.15); }
+.btn-primary:active { box-shadow: none; transform: translateY(1px); }
 /* tarjetas de modo y paneles: el marco modular del kit (esquinas de oro, sin estirarlas), interior violeta noche */
+/* el marco se dibuja 14 px hacia afuera de la tarjeta (outset), así no le quita lugar al texto; debajo, el violeta noche */
 .mode-card, .gear-card, .howto-panel {
     background: rgba(26, 20, 37, 0.94);
-    background-clip: padding-box;
-    border: 22px solid transparent;
-    border-image: url('./assets/ui/marco-9slice.png?v=1800001000') 61 / 22px repeat;
+    border: 12px solid transparent;
+    border-image: url('./assets/ui/marco-9slice.png?v=1800001000') 61 / 28px / 14px repeat;
     border-radius: 0;
     box-shadow: none;
     image-rendering: pixelated;
 }
-.mode-card { padding: 6px 8px 10px; }
+.mode-card { padding: 14px 8px 16px; }
 .mode-card:hover, .gear-card:hover { border-color: transparent; box-shadow: none; filter: brightness(1.15); }
 /* mapas y clases: la tarjeta de opción del kit (con su remate de alas arriba) */
 .level-card {
