@@ -108,7 +108,7 @@ const MAP_INTRO = {
     // v0.34: los nombres en oro de título como "HERE THEY COME" (contorno #0B0612, sombra cobriza); el tinte del mapa queda en la banda
     MEADOW: { get sub() { return L('Map 1', 'Mapa 1') }, top: '#fff1d5', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#6b2016', glow: '64, 150, 52', subColor: '#e7cbb2' },
     // Andres v0.27: al iniciar la Demo solo el nombre del mapa, sin la línea "Demo" abajo (el cartel DEMO ya lo dice)
-    DARK: { sub: '', top: '#fff1d5', mid: '#c897f1', low: '#754a9c', edge: '#0b0612', shade: '#1a1425', glow: '117, 74, 156', subColor: '#e7cbb2' },
+    DARK: { sub: '', top: '#ffd39a', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#6b2016', glow: '117, 74, 156', subColor: '#e7cbb2' },
     // Nivel Dios (Demo automática): dorado
     GOD: { get sub() { return L('Beyond level 60', 'Más allá del nivel 60') }, top: '#fff1d5', mid: '#ffd39a', low: '#ffba64', edge: '#0b0612', shade: '#6b2016', glow: '255, 186, 100', subColor: '#fff1d5' },
     inMs: 600,
@@ -4857,19 +4857,14 @@ function drawMapIntro(key = 'mapIntro') {
     ic.fillRect(0, bandTop, width, hair)
     ic.fillRect(0, bandTop + bandH - hair, width, hair)
     // el nombre se arma aparte (degradé, brillo) y se pega con su borde y su sombra
-    const px = Math.round(big * pop)
+    const px = Math.round(big * pop * 0.78) // v0.34: más chico, como el título de la portada
     ic.font = font(px)
     const tw = Math.ceil(ic.measureText(name).width)
     const pad = Math.ceil(px * 0.3)
     const art = mapIntroArt(name, px, tw, pad, cfg, t)
     const x0 = Math.round(width / 2 - art.width / 2 + slide(inK))
     const y0 = Math.round(y - art.height / 2)
-    const sh = Math.max(3, Math.round(px * 0.14)) // sombra dura cobriza, abajo (como los títulos del kit)
-    ic.save()
-    ic.globalAlpha *= 0.9
-    ic.drawImage(art.shadow, x0, y0 + sh)
-    ic.restore()
-    ic.drawImage(art.canvas, x0, y0)
+    ic.drawImage(art.canvas, x0, y0) // la sombra ya viene dibujada en el título
     // texto chico con rayitas a los costados, en el tono del mapa
     if (!hasSub) { ic.restore(); return }
     const small = Math.max(10, Math.round(big * 0.32))
@@ -4878,15 +4873,18 @@ function drawMapIntro(key = 'mapIntro') {
     // como "ORIGINAL SOUNDTRACK": Jost marfil en mayúsculas muy espaciadas, con los filetes dorados del kit
     const sub = cfg.sub.toUpperCase()
     ic.font = SUB_FONT(small)
-    if ('letterSpacing' in ic) ic.letterSpacing = `${Math.round(small * 0.35)}px`
+    if ('letterSpacing' in ic) ic.letterSpacing = `${Math.round(small * 0.45)}px`
     ic.textAlign = 'center'
     ic.textBaseline = 'middle'
     const sw = ic.measureText(sub).width
-    ic.lineWidth = Math.max(2, small * 0.22)
+    // guía: marfil #E7CBB2, borde oscuro de 1 px y sombra 0,+1 al 50%, sin brillo
+    ic.lineWidth = 2
     ic.lineJoin = 'round'
-    ic.strokeStyle = 'rgba(11, 6, 18, .9)'
-    ic.fillStyle = cfg.subColor
+    ic.fillStyle = 'rgba(11, 8, 12, .5)'
+    ic.fillText(sub, width / 2, sy + 1)
+    ic.strokeStyle = 'rgba(15, 12, 20, .85)'
     ic.strokeText(sub, width / 2, sy)
+    ic.fillStyle = cfg.subColor
     ic.fillText(sub, width / 2, sy)
     if ('letterSpacing' in ic) ic.letterSpacing = '0px'
     drawKitLines(ic, width / 2, sy, sw, Math.round(small * 3.4 * subIn), Math.round(small * 0.6))
@@ -4896,72 +4894,86 @@ function drawMapIntro(key = 'mapIntro') {
 // lienzo aparte para el nombre del mapa: degradé en franjas, borde y un brillo que lo cruza una vez
 const introArt = { canvas: null, shadow: null }
 function mapIntroArt(name, px, tw, pad, cfg, t, store = introArt) {
-    const w = tw + pad * 2
-    const h = Math.ceil(px * 1.3) + pad * 2
-    for (const k of ['canvas', 'shadow']) {
-        if (!store[k]) store[k] = document.createElement('canvas')
-        if (store[k].width !== w || store[k].height !== h) { store[k].width = w; store[k].height = h }
-    }
-    const c = store.canvas.getContext('2d')
-    const cx = w / 2
-    const cy = h / 2
-    const top = cy - px / 2
-    c.clearRect(0, 0, w, h)
-    c.font = PIXEL_FONT(px)
+    // v0.34 (Andres: "no me logra convencer"): igual que "HERE THEY COME" de su portada, según su guía de estilo:
+    // letra de títulos en mayúsculas dibujada a media resolución y agrandada 2x sin suavizar (pixelada como la
+    // portada), relleno de color pleno, borde fino #0B0612, sombra cobriza 0,+2 y un brillo suave solo en la cara de
+    // la letra (sin halo). Tracking 0-1 px. Se arma una sola vez por texto y tamaño, no en cada cuadro.
+    const key = `${name}|${px}|${cfg.mid}`
+    if (store.key === key && store.canvas) return { canvas: store.canvas, shadow: null, width: store.canvas.width, height: store.canvas.height }
+    const hp = Math.max(6, Math.round(px / 2)) // tamaño a media resolución
+    const fontHalf = `700 ${hp}px "TH Title", "TH Japanese", Georgia, serif`
+    if (!store.half) store.half = document.createElement('canvas')
+    const half = store.half
+    const hc = half.getContext('2d')
+    hc.font = fontHalf
+    if ('letterSpacing' in hc) hc.letterSpacing = '0.5px'
+    const line = Math.max(2, Math.round(hp * 0.22)) // borde de ~2 px a media resolución = 4-5 px en la portada
+    const tw2 = Math.ceil(hc.measureText(name).width)
+    const hw = tw2 + line * 2 + 4
+    const hh = Math.ceil(hp * 1.35) + line * 2 + 2
+    half.width = hw
+    half.height = hh
+    const c = half.getContext('2d')
+    c.font = fontHalf
+    if ('letterSpacing' in c) c.letterSpacing = '0.5px'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    // letra: tres franjas duras de arriba abajo (claro, medio, oscuro), como el pixel art
-    const fill = c.createLinearGradient(0, top, 0, top + px)
-    fill.addColorStop(0, cfg.top)
-    fill.addColorStop(0.34, cfg.top)
-    fill.addColorStop(0.34, cfg.mid)
-    fill.addColorStop(0.68, cfg.mid)
-    fill.addColorStop(0.68, cfg.low)
-    fill.addColorStop(1, cfg.low)
-    c.fillStyle = fill
-    c.fillText(name, cx, cy)
-    // brillo: una franja clara en diagonal cruza las letras una vez, apenas terminan de entrar
-    const sweepMs = 900
-    const st = (t - MAP_INTRO.inMs * 0.6) / sweepMs
-    if (st > 0 && st < 1) {
-        const bx = -w * 0.3 + st * w * 1.6
-        const shine = c.createLinearGradient(bx - px, 0, bx + px, px * 0.6)
-        shine.addColorStop(0, 'rgba(255,255,255,0)')
-        shine.addColorStop(0.5, 'rgba(255,255,255,.85)')
-        shine.addColorStop(1, 'rgba(255,255,255,0)')
-        c.globalCompositeOperation = 'source-atop'
-        c.fillStyle = shine
-        c.fillRect(0, 0, w, h)
-        c.globalCompositeOperation = 'source-over'
-    }
-    // borde: uno oscuro del tono del mapa por detrás de la letra
-    c.globalCompositeOperation = 'destination-over'
-    c.lineJoin = 'miter'
-    c.lineWidth = Math.max(4, px * 0.2)
-    c.strokeStyle = cfg.edge
+    c.lineJoin = 'round'
+    const cx = hw / 2
+    const cy = Math.round(hh / 2) - 1
+    // sombra cobriza 0,+1 a media resolución (0,+2 ya agrandado), con su propio borde para que se vea entera
+    c.fillStyle = cfg.shade || '#6b2016'
+    c.strokeStyle = cfg.shade || '#6b2016'
+    c.lineWidth = line * 2
+    c.strokeText(name, cx, cy + 1)
+    c.fillText(name, cx, cy + 1)
+    // borde fino oscuro
+    c.strokeStyle = cfg.edge || '#0b0612'
     c.strokeText(name, cx, cy)
-    c.globalCompositeOperation = 'source-over'
-    // sombra: la misma silueta, toda del color del borde
-    const s = store.shadow.getContext('2d')
-    s.clearRect(0, 0, w, h)
-    s.drawImage(store.canvas, 0, 0)
-    s.globalCompositeOperation = 'source-in'
-    s.fillStyle = cfg.shade || cfg.edge
-    s.fillRect(0, 0, w, h)
-    s.globalCompositeOperation = 'source-over'
-    return { canvas: store.canvas, shadow: store.shadow, width: w, height: h }
+    // cara de la letra: color pleno con un brillo suave arriba (#FFD39A al ~15%), sin halo afuera
+    c.fillStyle = cfg.mid
+    c.fillText(name, cx, cy)
+    const face = document.createElement('canvas')
+    face.width = hw
+    face.height = hh
+    const f = face.getContext('2d')
+    f.font = fontHalf
+    if ('letterSpacing' in f) f.letterSpacing = '0.5px'
+    f.textAlign = 'center'
+    f.textBaseline = 'middle'
+    f.fillStyle = '#000'
+    f.fillText(name, cx, cy)
+    f.globalCompositeOperation = 'source-in'
+    const g = f.createLinearGradient(0, cy - hp / 2, 0, cy + hp / 2)
+    g.addColorStop(0, cfg.top)
+    g.addColorStop(0.45, 'rgba(255, 211, 154, 0)')
+    g.addColorStop(1, 'rgba(255, 211, 154, 0)')
+    f.fillStyle = g
+    f.fillRect(0, 0, hw, hh)
+    c.globalAlpha = 0.35
+    c.drawImage(face, 0, 0)
+    c.globalAlpha = 1
+    // agrandar 2x sin suavizar
+    if (!store.canvas) store.canvas = document.createElement('canvas')
+    store.canvas.width = hw * 2
+    store.canvas.height = hh * 2
+    const big = store.canvas.getContext('2d')
+    big.imageSmoothingEnabled = false
+    big.drawImage(half, 0, 0, hw * 2, hh * 2)
+    store.key = key
+    return { canvas: store.canvas, shadow: null, width: store.canvas.width, height: store.canvas.height }
 }
 
 // v0.29 (Andres: "que sigan con la estética del juego"): los avisos de titanes usan la misma letra que el cartel
 // del mapa, con sus franjas de color, borde y sombra dura (antes Oswald liso). Colores propios de cada aviso.
 // v0.34 (Andres: "la nueva estética en todo el juego"): la letra de títulos de su kit (Arvo Bold, mayúsculas) con
 // contorno #0B0612 y sombra cobriza abajo, como "HERE THEY COME"; los colores, de las rampas de su guía.
-const PIXEL_FONT = (px) => `700 ${Math.round(px * 1.3)}px "TH Title", "TH Japanese", Georgia, serif`
+const PIXEL_FONT = (px) => `700 ${Math.round(px)}px "TH Title", "TH Japanese", Georgia, serif`
 const SUB_FONT = (px) => `400 ${Math.round(px * 1.25)}px "TH Sub", "TH Japanese", system-ui, sans-serif`
 const ALERT_TITLE = {
     WARN: { top: '#ffd39a', mid: '#e37665', low: '#ad3839', edge: '#0b0612', shade: '#2d0a0c', glow: '173, 56, 57' }, // ¡Vienen titanes!
-    INVASION: { top: '#fff1d5', mid: '#c897f1', low: '#754a9c', edge: '#0b0612', shade: '#1a1425', glow: '117, 74, 156', subColor: '#ffba64', subEdge: '#0b0612' }, // entrada de titanes
-    DARK: { top: '#fff1d5', mid: '#c897f1', low: '#754a9c', edge: '#0b0612', shade: '#1a1425', glow: '117, 74, 156' }, // copia oscura
+    INVASION: { top: '#ffd39a', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#6b2016', glow: '117, 74, 156', subColor: '#e7cbb2', subEdge: '#0b0612' }, // entrada de titanes: como "HERE THEY COME"
+    DARK: { top: '#fff1d5', mid: '#c897f1', low: '#754a9c', edge: '#0b0612', shade: '#2a1638', glow: '117, 74, 156' }, // copia oscura
 }
 // los filetes dorados del kit (los mismos de los títulos de pantalla), para los costados de los textos chicos
 const KIT_LINES = (() => {
@@ -4994,11 +5006,6 @@ function drawPixelTitle(c, text, cx, cy, px, cfg, store) {
     const art = mapIntroArt(text, px, tw, Math.ceil(px * 0.3), cfg, -1, store)
     const x0 = Math.round(cx - art.width / 2)
     const y0 = Math.round(cy - art.height / 2)
-    const sh = Math.max(3, Math.round(px * 0.14))
-    c.save()
-    c.globalAlpha *= 0.9
-    c.drawImage(art.shadow, x0, y0 + sh)
-    c.restore()
     c.drawImage(art.canvas, x0, y0)
     return art.width
 }
@@ -5068,23 +5075,28 @@ function drawBossIntro() {
     const name = intro.name.toUpperCase()
     const title = intro.title.toUpperCase()
     // v0.29: letra pixel con franjas violetas, borde y sombra, como el cartel del mapa
-    const px = pixelFit(c, name, Math.round(big * 0.62), width * 0.86)
-    const small = pixelFit(c, title, Math.max(9, Math.round(big * 0.24)), width * 0.8)
+    const px = pixelFit(c, name, Math.round(big * 0.5), width * 0.8)
+    const small = Math.max(9, Math.round(big * 0.2))
     const top = height * 0.34
     const bandH = px * 1.5 + small * 2.4
     drawAlertBand(c, width, top, bandH, cfg.glow, px)
     drawPixelTitle(c, name, width / 2, top + px * 1.0, px, cfg, bossArt)
     c.font = SUB_FONT(small)
-    if ('letterSpacing' in c) c.letterSpacing = `${Math.round(small * 0.3)}px`
+    if ('letterSpacing' in c) c.letterSpacing = `${Math.round(small * 0.45)}px`
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.lineJoin = 'round'
-    c.lineWidth = Math.max(3, small * 0.3)
-    c.strokeStyle = cfg.subEdge
-    c.fillStyle = cfg.subColor
+    // como "ORIGINAL SOUNDTRACK": marfil, borde de 1 px, sombra 0,+1 al 50% y los filetes dorados del kit
     const sy = top + px * 1.55 + small * 1.0
+    const sw = c.measureText(title).width
+    c.fillStyle = 'rgba(11, 8, 12, .5)'
+    c.fillText(title, width / 2, sy + 1)
+    c.lineWidth = 2
+    c.strokeStyle = 'rgba(15, 12, 20, .85)'
     c.strokeText(title, width / 2, sy)
+    c.fillStyle = cfg.subColor
     c.fillText(title, width / 2, sy)
+    drawKitLines(c, width / 2, sy, sw, Math.round(small * 3.4), Math.round(small * 0.6))
     c.restore()
 }
 
@@ -5548,6 +5560,7 @@ function revivePlayer() {
     updateMapStatus()
 }
 
+const SHOW_TC_PILL = false // Andres v0.34: esconder la tarjeta de Titan Coins hasta que tenga su estilo nuevo
 /** Íconos de las tarjetas del menú en pixel art propio al estilo del kit (v0.35, scripts/build-ui-icons.py). */
 const MODE_ICONS = { '🔒': 'candado', '⚔️': 'espadas' }
 function setModeIcon(el, v) {
@@ -9754,6 +9767,8 @@ const tcDialog = (() => {
     function close() { if (wrap) wrap.hidden = true }
     function init() {
         wrap = $('tc-dialog')
+        // v0.34 (Andres): la tarjeta "0 TC +" escondida por ahora (también en la web); el resto de Titan Coins sigue igual
+        if (SHOW_TC_PILL) document.documentElement.classList.add('show-tc')
         document.querySelectorAll('[data-tc-open]').forEach((b) => b.addEventListener('click', () => open(b.dataset.tcOpen)))
         if (androidApp()) document.querySelectorAll('[data-tc-open]').forEach((b) => { b.tabIndex = -1; b.setAttribute('aria-disabled', 'true') })
         if (!wrap) return

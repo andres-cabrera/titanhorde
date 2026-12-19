@@ -1340,7 +1340,7 @@ test('modo AFK: juega torpe toda la partida, XP de partida completa y 33% de mas
 test('cartel de entrada del mapa: Praderas, Mapa 1', () => {
   assert.match(CLIENT, /MEADOW: \{ icon: '🌳', get label\(\) \{ return L\('Meadows', 'Praderas'\) \} \}/);
   assert.match(CLIENT, /MEADOW: \{ get sub\(\) \{ return L\('Map 1', 'Mapa 1'\) \}, top: '#fff1d5', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#6b2016'/, 'v0.34: gold like the kit titles');
-  assert.match(CLIENT, /DARK: \{ sub: '', top: '#fff1d5', mid: '#c897f1'/, 'Abismo: only the map name (Andres v0.27)');
+  assert.match(CLIENT, /DARK: \{ sub: '', top: '#ffd39a', mid: '#ffba64'/, 'Abismo: only the map name (Andres v0.27)');
   assert.match(CLIENT, /const slide = \(k\) => -\(\(1 - k\) \*\* 3\) \* width \* 0\.6 \+ outK \*\* 2 \* width \* 0\.35/, 'slides in from the left (Andres)');
   assert.match(CLIENT, /function mapIntroArt\(name, px, tw, pad, cfg, t, store = introArt\)/);
   assert.match(CLIENT, /state\.mapIntro = \{ at: performance\.now\(\) \+ MAP_INTRO\.delayMs, map: state\.mapId \}/);
@@ -2546,7 +2546,13 @@ test('v0.34 (Andres): la estética del kit en todo el juego', () => {
   assert.match(html, /class="pix-icon xmas-tree" alt="" src="\.\/assets\/ui\/icono-arbol\.png/);
   assert.match(CLIENT, /const MODE_ICONS = \{ '🔒': 'candado', '⚔️': 'espadas' \}/);
   // carteles del lienzo con la letra de títulos del kit y sus filetes
-  assert.match(CLIENT, /const PIXEL_FONT = \(px\) => `700 \$\{Math\.round\(px \* 1\.3\)\}px "TH Title"/);
+  assert.match(CLIENT, /const PIXEL_FONT = \(px\) => `700 \$\{Math\.round\(px\)\}px "TH Title"/);
+  // carteles como "HERE THEY COME": media resolución agrandada 2x sin suavizar, armados una vez por texto
+  assert.match(CLIENT, /big\.imageSmoothingEnabled = false\n\s+big\.drawImage\(half, 0, 0, hw \* 2, hh \* 2\)/);
+  assert.match(CLIENT, /if \(store\.key === key && store\.canvas\) return/);
+  // Titan Coins escondido por ahora (Andres), con el código guardado
+  assert.match(CLIENT, /const SHOW_TC_PILL = false/);
+  assert.match(css, /html:not\(\.show-tc\) \.tc-pill \{ display: none !important; \}/);
   assert.match(CLIENT, /function drawKitLines\(c, cx, cy, tw, len, gap\)/);
   // ventanas con el marco del kit, mejoras más grandes, barras del kit, logo con fondo oscuro
   assert.match(css, /\.gear-pick-box, \.nick-box, \.howto-box \{[^}]*marco-9slice/);
