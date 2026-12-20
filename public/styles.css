@@ -3286,10 +3286,10 @@ body { background-color: var(--th-black); color: var(--th-ivory); }
     height: 5px;
     margin: 0 0.5em;
     vertical-align: 0.25em;
-    background: url('./assets/ui/linea-superior-izquierda.png?v=1800001200') right center / contain no-repeat;
+    background: url('./assets/ui/linea-superior-izquierda.png?v=1800001300') right center / contain no-repeat;
     image-rendering: pixelated;
 }
-.game-title--sm::after { background-image: url('./assets/ui/linea-superior-derecha.png?v=1800001200'); background-position: left center; }
+.game-title--sm::after { background-image: url('./assets/ui/linea-superior-derecha.png?v=1800001300'); background-position: left center; }
 /* subtítulos como "ORIGINAL SOUNDTRACK": sans clara, mayúsculas muy espaciadas, marfil */
 .game-subtitle, .level-num, .map-header p, .gear-pick-legend {
     font-family: var(--font-sub);
@@ -3313,14 +3313,14 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     color: var(--th-ivory);
     background: none;
     border: 12px solid transparent;
-    border-image: url('./assets/ui/boton.png?v=1800001200') 30 fill / 12px stretch;
+    border-image: url('./assets/ui/boton.png?v=1800001300') 30 fill / 12px stretch;
     box-shadow: none;
     text-shadow: 1px 0 0 var(--th-shadow), -1px 0 0 var(--th-shadow), 0 1px 0 var(--th-shadow), 0 -1px 0 var(--th-shadow);
     image-rendering: pixelated;
     padding: 4px 10px;
 }
 .btn-ghost:active, .btn-sm:not(.btn-primary):active, .btn-ghost.is-active, .menu-settings .howto[open] summary {
-    border-image-source: url('./assets/ui/boton-presionado.png?v=1800001200');
+    border-image-source: url('./assets/ui/boton-presionado.png?v=1800001300');
     transform: none;
     padding-top: 6px;
     padding-bottom: 2px;
@@ -3331,7 +3331,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     color: var(--th-gold-title);
     background: none;
     border: 14px solid transparent;
-    border-image: url('./assets/ui/boton-presionado.png?v=1800001200') 30 fill / 14px stretch;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001300') 30 fill / 14px stretch;
     border-radius: 0;
     box-shadow: none;
     image-rendering: pixelated;
@@ -3344,7 +3344,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 .mode-card, .gear-card, .howto-panel {
     background: rgba(26, 20, 37, 0.94);
     border: 12px solid transparent;
-    border-image: url('./assets/ui/marco-9slice.png?v=1800001200') 61 / 28px / 14px repeat;
+    border-image: url('./assets/ui/marco-9slice.png?v=1800001300') 61 / 28px / 14px repeat;
     border-radius: 0;
     box-shadow: none;
     image-rendering: pixelated;
@@ -3353,7 +3353,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 .mode-card:hover, .gear-card:hover { border-color: transparent; box-shadow: none; filter: brightness(1.15); }
 /* mapas y clases: la tarjeta de opción del kit (con su remate de alas arriba) */
 .level-card {
-    background: url('./assets/ui/tarjeta.png?v=1800001200') center / 100% 100% no-repeat;
+    background: url('./assets/ui/tarjeta.png?v=1800001300') center / 100% 100% no-repeat;
     border: 0;
     border-radius: 0;
     box-shadow: none;
@@ -3401,7 +3401,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     padding: 0 6px;
     background: none;
     border: 9px solid transparent;
-    border-image: url('./assets/ui/boton-presionado.png?v=1800001200') 30 fill / 9px stretch;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001300') 30 fill / 9px stretch;
     border-radius: 0;
     box-shadow: none;
     image-rendering: pixelated;
@@ -3438,7 +3438,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 .gear-pick-box, .nick-box, .howto-box {
     background: rgba(26, 20, 37, 0.97) padding-box;
     border: 14px solid transparent;
-    border-image: url('./assets/ui/marco-9slice.png?v=1800001200') 61 / 28px / 0 repeat;
+    border-image: url('./assets/ui/marco-9slice.png?v=1800001300') 61 / 28px / 0 repeat;
     border-radius: 0;
     box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 10px 30px rgba(0, 0, 0, 0.55);
     image-rendering: pixelated;
@@ -3502,7 +3502,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     background: none;
     border: 2px solid transparent;
     border-radius: 0;
-    border-image: url('./assets/ui/barra-xp-cuerpo.png?v=1800001200') 5 10 fill / 5px 10px / 3px 4px 3px 4px stretch;
+    border-image: url('./assets/ui/barra-xp-cuerpo.png?v=1800001300') 5 10 fill / 5px 10px / 3px 4px 3px 4px stretch;
     box-shadow: none;
     image-rendering: pixelated;
 }
@@ -3514,16 +3514,16 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     width: 26px;
     height: 28px;
     transform: translateY(-50%);
-    background: url('./assets/ui/barra-xp-gema.png?v=1800001200') center / 100% 100% no-repeat;
+    background: url('./assets/ui/barra-xp-gema.png?v=1800001300') center / 100% 100% no-repeat;
     image-rendering: pixelated;
     z-index: 2;
     pointer-events: none;
 }
 .xp-fill { border-radius: 0; box-shadow: none; }
 .xp-text { font-size: 8px; color: var(--th-ivory); text-shadow: -1px 0 var(--th-title-ink), 1px 0 var(--th-title-ink), 0 -1px var(--th-title-ink), 0 1px var(--th-title-ink); }
-/* vida sobre el caballero (Andres: "usar nuevo estilo en el texto de cantidad de vida"): colores de vida de su guía
-   (#712729 → #AD3839 → #E37665) en franjas duras como el pixel art, marco fino de oro envejecido con contorno oscuro,
-   y el número en marfil con borde oscuro (sigue en letra pixel: a ese tamaño es la que mejor se lee). Solo bordes y
+/* vida sobre el caballero (Andres: "usar nuevo estilo en el texto de cantidad de vida"): franjas duras como el pixel
+   art, marco fino de oro envejecido con contorno oscuro y el número en marfil con borde oscuro. Colores: Andres "Vuelve
+   a la verde" (roja todo el tiempo no avisaba): verde, amarilla bajo la mitad, roja bajo un cuarto (sigue en letra pixel: a ese tamaño es la que mejor se lee). Solo bordes y
    colores quietos: se mueve con el caballero sin redibujar nada caro. */
 .hp-bar {
     padding: 1px;
@@ -3536,10 +3536,10 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 }
 .hp-bar > div {
     border-radius: 0;
-    background: linear-gradient(180deg, #e37665 0 22%, #ad3839 22% 68%, #712729 68%);
+    background: linear-gradient(180deg, #a8f0a0 0 22%, #4fbf48 22% 68%, #2f7d32 68%);
 }
-.hp-bar[data-level="mid"] > div { background: linear-gradient(180deg, #e37665 0 22%, #ad3839 22% 68%, #712729 68%); }
-.hp-bar[data-level="low"] > div { background: linear-gradient(180deg, #b34e4b 0 22%, #8e3435 22% 68%, #5b2223 68%); }
+.hp-bar[data-level="mid"] > div { background: linear-gradient(180deg, #ffe58a 0 22%, #e8b62c 22% 68%, #a8741a 68%); }
+.hp-bar[data-level="low"] > div { background: linear-gradient(180deg, #ff9a86 0 22%, #d33a2c 22% 68%, #8e1f1a 68%); }
 .map-tag .hp-bar .hp-text {
     color: var(--th-ivory);
     text-shadow: -1px 0 var(--th-title-ink), 1px 0 var(--th-title-ink), 0 -1px var(--th-title-ink), 0 1px var(--th-title-ink), 1px 1px var(--th-title-ink);
@@ -3558,7 +3558,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     color: var(--th-ivory);
     background: rgba(26, 20, 37, 0.97) padding-box;
     border: 14px solid transparent;
-    border-image: url('./assets/ui/marco-9slice.png?v=1800001200') 61 / 28px / 0 repeat;
+    border-image: url('./assets/ui/marco-9slice.png?v=1800001300') 61 / 28px / 0 repeat;
     box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 40px rgba(var(--breeze), 0.22);
 }
 #gear-pick.is-god .gear-pick-box { box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 60px rgba(255, 186, 100, 0.45); }
@@ -3611,7 +3611,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     letter-spacing: 0.1em;
     background: none;
     border: 14px solid transparent;
-    border-image: url('./assets/ui/boton-presionado.png?v=1800001200') 30 fill / 14px stretch;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001300') 30 fill / 14px stretch;
     box-shadow: none;
     image-rendering: pixelated;
     text-shadow: 0.07em 0 0 var(--th-title-ink), -0.07em 0 0 var(--th-title-ink), 0 0.07em 0 var(--th-title-ink), 0 -0.07em 0 var(--th-title-ink), 0 0.14em 0 var(--th-title-shade);
@@ -3631,7 +3631,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     color: var(--th-gold-title);
     background: none;
     border: 14px solid transparent;
-    border-image: url('./assets/ui/boton-presionado.png?v=1800001200') 30 fill / 14px stretch;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001300') 30 fill / 14px stretch;
     border-radius: 0;
     box-shadow: none;
     padding: 4px 14px;

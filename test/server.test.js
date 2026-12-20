@@ -2562,6 +2562,11 @@ test('v0.34 (Andres): la estética del kit en todo el juego', () => {
   assert.match(css, /\.gear-pick-box, \.nick-box, \.howto-box \{[^}]*marco-9slice/);
   assert.match(css, /#gear-pick \.gear-card \.gear-name \{ flex: 1; font-size: 15px;/);
   assert.match(css, /\.xp-bar::before \{[^}]*barra-xp-gema/);
+  // barra de vida: Andres "Vuelve a la verde": verde llena, amarilla bajo la mitad, roja bajo un cuarto (la última regla gana)
+  const hpFill = (lvl) => [...css.matchAll(new RegExp(`\\.hp-bar${lvl} > div \\{[^}]*background: linear-gradient\\(180deg, (#[0-9a-f]{6})`, 'g'))].pop()?.[1]
+  assert.equal(hpFill(''), '#a8f0a0')
+  assert.equal(hpFill('\\[data-level="mid"\\]'), '#ffe58a')
+  assert.equal(hpFill('\\[data-level="low"\\]'), '#ff9a86')
   assert.match(css, /\.game-logo \.logo-art::before \{[^}]*radial-gradient/);
   // el alto de la barra de XP no cambia (Andres: no correr el mapa)
   assert.match(css, /\.xp-bar \{\n    position: relative;\n    width: 100%;\n    max-width: calc\(100vw - 24px\);\n    height: 16px;/);
