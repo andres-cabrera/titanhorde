@@ -3748,7 +3748,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
    Un mismo panel para el reloj, el cartel DEMO/AFK y el contador de FPS: violeta noche, filo de oro envejecido y
    contorno oscuro. Adentro: títulos en la romana de los carteles (TH Banner), números en Arvo y nombres chiquitos en
    Jost espaciado. Sin filtros ni animaciones (el texto sigue cambiando 5 veces por segundo). */
-.match-hud, .afk-badge--demo {
+.match-hud, .afk-badge--demo, .gear-bar {
     background: linear-gradient(180deg, rgba(38, 26, 47, 0.86), rgba(15, 12, 20, 0.82));
     border: 1px solid var(--th-gold-old);
     outline: 1px solid var(--th-title-ink);

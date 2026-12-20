@@ -2622,7 +2622,7 @@ test('v0.34 (Andres: "modernizar el reloj y timer/kills/dps"): tiempo grande, to
   assert.match(CLIENT, /function setHudCell\(cell, value, label\)/)
   assert.match(CLIENT, /if \(cell\._v\.textContent !== value\) cell\._v\.textContent = value/, 'only touches the text when it changes')
   // un mismo panel para el reloj y el cartel DEMO; DEMO en la romana de los carteles
-  assert.match(css, /\.match-hud, \.afk-badge--demo \{\n    background: linear-gradient/)
+  assert.match(css, /\.match-hud, \.afk-badge--demo, \.gear-bar \{\n    background: linear-gradient/)
   assert.match(css, /\.demo-badge-title \{\n    font-family: var\(--font-banner\);/)
   assert.match(css, /\.match-hud \.run-stats \{ display: contents; \}/)
 })
