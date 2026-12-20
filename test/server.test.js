@@ -1430,7 +1430,7 @@ test('navidad: cartel y nieve en el menú, por fecha y con interruptor', () => {
 test('espadazo y bolas de luz: crecen con el equipo, remate al máximo y destello que corta', () => {
   assert.match(CLIENT, /const swordK = \(c\) => 1 \+ gearLv\(c, 'weapon'\) \* MELEE\.perLv/);
   assert.match(CLIENT, /fxR: 1\.25, perLv: 0\.05, minK/);
-  assert.match(CLIENT, /const reach = \(e\) => MELEE\.reach \* slashK\(p\) \+ e\.size \* 0\.35/, 'hit reach follows the drawn slash');
+  assert.match(CLIENT, /const reach = \(e\) => MELEE\.reach \* slashK\(p\) \* SLASH\.reachK \+ e\.size \* 0\.35/, 'hit reach follows the drawn slash');
   assert.match(CLIENT, /minK: 0\.75, curve: 1\.3, slow: 0\.4 \}/, 'slash is half size without a sword and grows to the same max');
   assert.match(CLIENT, /const power = MELEE\.power \* slow \* powerOf\(p, now, 'sword'\)/, 'slower swings hit harder: same damage per second');
   assert.match(CLIENT, /if \(sl\.max\) drawSlashSpikes/);
@@ -2581,4 +2581,28 @@ test('v0.34 (Andres: "al recibir daño a veces no"): tu número rojo de daño re
   assert.equal(state.floaters.length, 60, 'the cap still holds');
   assert.ok(state.floaters.some((f) => f.hurt), 'your hurt number stays');
   assert.doesNotMatch(CLIENT, /state\.floaters\.shift\(\)/, 'nothing drops the oldest number blindly');
+});
+
+test('v0.34 (Andres): la habilidad de Espacio atraviesa enemigos y el tajo es un abanico', () => {
+  // las bolas de la habilidad de clase del caballero siguen de largo y le pegan una vez a cada uno, con su daño de siempre
+  assert.match(CLIENT, /if \(kind === 'ult'\) for \(const b of balls\) b\.pierce = true/);
+  assert.match(CLIENT, /state\.projectiles\.push\(\.\.\.boosted\(c, now, balls, 'ult'\)\)/);
+  const me = champ('me', 'LIGHT', 0.5, 0.3, { nextUltimateAt: 0 });
+  const a = champ('a', 'FIRE', 0.6, 0.3), b = champ('b', 'FIRE', 0.7, 0.3);
+  const ball = Combat.fire(me, 0, 1, true); ball.pierce = true;
+  const plain = Combat.fire(me, 0, 2, true);
+  let list = [ball], hits = [];
+  for (let i = 0; i < 60 && list.length; i++) { const r = Combat.step(list, [me, a, b], 0.05, 0, Terrain.MAP_H); list = r.projectiles; hits.push(...r.hits); }
+  assert.deepEqual(hits.map((h) => h.target.id).sort(), ['a', 'b'], 'passes through the first rat and hits the second');
+  assert.equal(hits[0].damage, hits[1].damage, 'same damage on each');
+  const a2 = champ('a2', 'FIRE', 0.6, 0.3), b2 = champ('b2', 'FIRE', 0.7, 0.3);
+  list = [plain]; hits = [];
+  for (let i = 0; i < 60 && list.length; i++) { const r = Combat.step(list, [me, a2, b2], 0.05, 0, Terrain.MAP_H); list = r.projectiles; hits.push(...r.hits); }
+  assert.deepEqual(hits.map((h) => h.target.id), ['a2'], 'without pierce it stops at the first one');
+  // tajo: abanico relleno del tamaño de lo que corta (corta igual que antes); el triángulo y la media luna vieja con ?slash=
+  assert.match(CLIENT, /fan: \{ arc: MELEE\.arc, reachK: 1 \}/);
+  assert.match(CLIENT, /tri: \{ arc: 1\.25, reachK: 1\.3 \}/);
+  assert.match(CLIENT, /if \(d > reach\(e\) \|\| \(da > SLASH\.arc \/ 2 && d > e\.size \* 0\.5\)\) continue/);
+  assert.match(CLIENT, /const r = MELEE\.reach \* \(sl\.k \|\| 1\) \* MELEE\.fxR \* SLASH\.reachK \* view\.world/);
+  assert.match(CLIENT, /function drawSlashFan\(x, y, r, a0, sweep, fade, pale\)/);
 });

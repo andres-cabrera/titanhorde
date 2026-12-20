@@ -225,6 +225,18 @@ const MELEE = { reach: 0.095, arc: 2.1, everyMs: 950, power: 1.3, fxMs: 260, fxR
 // cualquier nivel y lo que cambia es el tamaño de los números: decenas en el nivel 1, unos cien en el 15 y miles en
 // el máximo (la Demo automática).
 const POWER = { grow: 1.1, maxLevel: 40 }
+// Forma del tajo (Andres v0.34: "lo noto como una línea delgada"): abanico relleno desde el caballero hasta el borde,
+// del mismo tamaño que lo que corta. fan = abanico de 120° (corta lo mismo que antes); tri = triángulo más filoso y
+// largo; old = la media luna de antes. ?slash=tri o ?slash=old para comparar.
+const SLASH_SHAPES = {
+    fan: { arc: MELEE.arc, reachK: 1 },
+    tri: { arc: 1.25, reachK: 1.3 },
+    old: { arc: MELEE.arc, reachK: 1 },
+}
+const SLASH_STYLE = (() => {
+    try { const v = new URLSearchParams(location.search).get('slash'); return SLASH_SHAPES[v] ? v : 'fan' } catch (e) { return 'fan' }
+})()
+const SLASH = SLASH_SHAPES[SLASH_STYLE]
 const powerScale = (level) => POWER.grow ** (clamp(Math.floor(level || 1), 1, POWER.maxLevel) - 1)
 /** Vida en la barra: tal cual hasta 9999; desde ahí en miles (12.3k), para que entre en la barra. */
 // cuánto sube el cartel (nombre y barras) sobre los pies, en altos del sprite: un poco menos que el alto entero, más cerca de la cabeza (Andres)
@@ -1756,7 +1768,7 @@ function landHit(target, damage, killed, ownerId, mult, now, excellent = false) 
 function swordRules(p, now) {
     if (p.dead || now < (p.nextSwingAt || 0) || hexed(p, 'WATER', now)) return // congelado: no ataca
     const pc = { x: p.x + p.size / 2, y: p.y + p.size / 2 }
-    const reach = (e) => MELEE.reach * slashK(p) + e.size * 0.35
+    const reach = (e) => MELEE.reach * slashK(p) * SLASH.reachK + e.size * 0.35
     let best = null
     let bestD = Infinity
     for (const e of state.enemies) {
@@ -1784,7 +1796,7 @@ function swordRules(p, now) {
         const d = Math.hypot(dx, dy)
         let da = Math.abs(Math.atan2(dy, dx) - angle)
         if (da > Math.PI) da = Math.PI * 2 - da
-        if (d > reach(e) || (da > MELEE.arc / 2 && d > e.size * 0.5)) continue
+        if (d > reach(e) || (da > SLASH.arc / 2 && d > e.size * 0.5)) continue
         const excellent = Math.random() < excChance(p)
         const dmg = Combat.damage(p.element, e.element, p.level, power * powerScale(p.level) * (excellent ? EXC.power : 1))
         e.hp = Math.max(0, e.hp - dmg)
@@ -2631,14 +2643,20 @@ function drawSlashArc(view, sl, pale = false) {
     if (t < 0 || t >= 1) return t >= 1
     const x = sl.x * view.world - view.camX
     const y = sl.y * view.world - view.camY
-    const r = MELEE.reach * (sl.k || 1) * MELEE.fxR * view.world
-    const a0 = sl.angle - MELEE.arc / 2
-    const sweep = MELEE.arc * Math.min(1, t * 1.8)
+    const r = MELEE.reach * (sl.k || 1) * MELEE.fxR * SLASH.reachK * view.world
+    const a0 = sl.angle - SLASH.arc / 2
+    const sweep = SLASH.arc * Math.min(1, t * 1.8)
     const fade = 1 - t
     ctx.save()
     ctx.globalCompositeOperation = 'lighter'
     const god = pale ? 0 : godGlow() // Nivel Dios: la espada brilla más (resplandor dorado alrededor del tajo)
     if (god) { ctx.shadowColor = `rgba(255, 210, 90, ${Math.min(1, 0.5 + god) * fade})`; ctx.shadowBlur = Math.min(40, r * 0.4 * god) }
+    if (SLASH_STYLE !== 'old') {
+        drawSlashFan(x, y, r, a0, sweep, fade, pale)
+        if (sl.max) drawSlashSpikes(x, y, r, a0, sweep, t, sl.fx ?? 1)
+        ctx.restore()
+        return false
+    }
     // media luna rellena: más ancha en el medio, afinada en las puntas
     const inner = r * 0.5
     const steps = 18
@@ -2670,6 +2688,60 @@ function drawSlashArc(view, sl, pale = false) {
     if (sl.max) drawSlashSpikes(x, y, r, a0, sweep, t, sl.fx ?? 1)
     ctx.restore()
     return false
+}
+
+/**
+ * Tajo en abanico (v0.34): una cuña de luz dorada que sale del caballero y barre el arco, más clara hacia el borde,
+ * con el filo blanco al frente del barrido y el borde curvo (o recto, en el triángulo). Ocupa justo lo que corta.
+ */
+function drawSlashFan(x, y, r, a0, sweep, fade, pale) {
+    const r0 = r * 0.12
+    const tri = SLASH_STYLE === 'tri'
+    const edge = (a) => (tri ? r / Math.cos(a - (a0 + SLASH.arc / 2)) * Math.cos(SLASH.arc / 2) : r) // triángulo: borde recto
+    const pt = (a, d) => [x + Math.cos(a) * d, y + Math.sin(a) * d]
+    const steps = tri ? 2 : 14
+    const wedge = () => {
+        ctx.beginPath()
+        ctx.moveTo(...pt(a0, r0))
+        for (let i = 0; i <= steps; i++) {
+            const a = a0 + (sweep * i) / steps
+            ctx.lineTo(...pt(a, edge(a)))
+        }
+        ctx.lineTo(...pt(a0 + sweep, r0))
+        ctx.closePath()
+    }
+    const g = ctx.createRadialGradient(x, y, r0, x, y, r)
+    const c = pale ? '255, 245, 215' : '255, 206, 110'
+    g.addColorStop(0, `rgba(${c}, ${0.06 * fade})`)
+    g.addColorStop(0.6, `rgba(${c}, ${0.26 * fade})`)
+    g.addColorStop(1, `rgba(${pale ? '255, 250, 235' : '255, 232, 170'}, ${0.55 * fade})`)
+    ctx.fillStyle = g
+    wedge()
+    ctx.fill()
+    // borde: dorado ancho por fuera y blanco fino por dentro
+    ctx.lineJoin = 'round'
+    ctx.lineCap = 'round'
+    const rim = (k, color, w) => {
+        ctx.strokeStyle = color
+        ctx.lineWidth = w
+        ctx.beginPath()
+        for (let i = 0; i <= steps; i++) {
+            const a = a0 + (sweep * i) / steps
+            const [px, py] = pt(a, edge(a) * k)
+            i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)
+        }
+        ctx.stroke()
+    }
+    rim(1.02, pale ? `rgba(255, 225, 150, ${0.7 * fade})` : `rgba(255, 190, 80, ${0.75 * fade})`, Math.max(2, r * 0.07))
+    rim(0.97, `rgba(255, 248, 225, ${0.95 * fade})`, Math.max(2, r * 0.05))
+    // filo al frente del barrido: una línea blanca del caballero al borde
+    const lead = a0 + sweep
+    ctx.strokeStyle = `rgba(255, 252, 240, ${0.9 * fade})`
+    ctx.lineWidth = Math.max(2, r * 0.06)
+    ctx.beginPath()
+    ctx.moveTo(...pt(lead, r0))
+    ctx.lineTo(...pt(lead, edge(lead)))
+    ctx.stroke()
 }
 
 /**
@@ -2789,8 +2861,8 @@ function drawSlashSpikes(x, y, r, a0, sweep, t, fx = 1) {
     const spikes = fxCount(SLASH_MAX.spikes, fx, 3)
     for (let i = 0; i < spikes; i++) {
         const k = (i + 0.5) / spikes
-        if (k * MELEE.arc > sweep) break
-        const a = a0 + k * MELEE.arc
+        if (k * SLASH.arc > sweep) break
+        const a = a0 + k * SLASH.arc
         const long = i % 2 ? 0.6 : 1
         const r0 = r * 1.08
         const r1 = r0 + r * SLASH_MAX.len * long * grow * Math.sin(Math.PI * k) ** 0.5
@@ -3260,7 +3332,7 @@ function angelRules(now) {
     if (t) {
         tc = { x: t.x + t.size / 2, y: t.y + t.size / 2 }
         const toT = Math.atan2(tc.y - pc.y, tc.x - pc.x)
-        reach = MELEE.reach * slashK(p) + t.size * 0.35
+        reach = MELEE.reach * slashK(p) * SLASH.reachK + t.size * 0.35
         goal = { x: tc.x - Math.cos(toT + sh.side * 1.1) * reach * 0.7, y: tc.y - Math.sin(toT + sh.side * 1.1) * reach * 0.7 }
     } else {
         const sideA = (p.face || 0) + sh.side * Math.PI / 2 // sin nadie cerca, se queda al lado del caballero
@@ -6336,6 +6408,9 @@ function boosted(c, now, balls, kind = 'bolt') {
     if (c !== state.player) return balls
     const k = powerOf(c, now, 'ult') * powerScale(c.level) * (kind === 'bolt' ? 1 + Math.max(0, gearBonus(c, 'bolt') - GEAR_SLOTS.bolt.per) : 1)
     for (const b of balls) b.power = (b.power || 1) * k
+    // Andres (v0.34): las bolas de la habilidad de clase atraviesan a los enemigos: siguen hasta su alcance y le pegan
+    // una vez a cada uno a su paso, con el daño de siempre
+    if (kind === 'ult') for (const b of balls) b.pierce = true
     if (kind === 'bolt') {
         // Andres: las bolas de luz del escudo crecen +10% por nivel del rayo de luz (golpe y dibujo), y al máximo
         // (nivel 5, y siempre en la Demo automática) se ven con puntas, anillo y chispas
