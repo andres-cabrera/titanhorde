@@ -1343,7 +1343,7 @@ test('modo AFK: juega torpe toda la partida, XP de partida completa y 33% de mas
 
 test('cartel de entrada del mapa: Praderas, Mapa 1', () => {
   assert.match(CLIENT, /MEADOW: \{ icon: '🌳', get label\(\) \{ return L\('Meadows', 'Praderas'\) \} \}/);
-  assert.match(CLIENT, /MEADOW: \{ get sub\(\) \{ return L\('Map 1', 'Mapa 1'\) \}, top: '#fff1d5', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#6b2016'/, 'v0.34: gold like the kit titles');
+  assert.match(CLIENT, /MEADOW: \{ get sub\(\) \{ return L\('Map 1', 'Mapa 1'\) \}, top: '#fff1d5', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#2a120c'/, 'v0.34: gold like the kit titles, dark drop like "BEFORE THE STORM"');
   assert.match(CLIENT, /DARK: \{ sub: '', top: '#ffd39a', mid: '#ffba64'/, 'Abismo: only the map name (Andres v0.27)');
   assert.match(CLIENT, /const slide = \(k\) => -\(\(1 - k\) \*\* 3\) \* width \* 0\.6 \+ outK \*\* 2 \* width \* 0\.35/, 'slides in from the left (Andres)');
   assert.match(CLIENT, /function mapIntroArt\(name, px, tw, pad, cfg, t, store = introArt\)/);
@@ -2291,7 +2291,7 @@ test('consejos con texto e íconos más grandes (Andres, v0.27)', () => {
 test('la Demo muestra el reloj de 15:00 con DPS y XP, y el cartel DEMO va abajo al centro (Andres, v0.27)', () => {
     assert.match(CLIENT, /matchMs: 15 \* 60 \* 1000/)
     assert.match(CLIENT, /const d = !m && state\.demo && !state\.demo\.manual \? state\.demo : null/)
-    assert.match(CLIENT, /const stats = m \|\| d \?/)
+    assert.match(CLIENT, /const on = Boolean\(m \|\| d\)/)
     assert.match(CLIENT, /now - d\.startAt >= DEMO\.matchMs\) return demoDefeat\(true\)/)
     assert.match(CLIENT, /function placeDemoBadge\(el, cv\)/)
     const CSS = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8')
@@ -2550,10 +2550,15 @@ test('v0.34 (Andres): la estética del kit en todo el juego', () => {
   assert.match(html, /class="pix-icon xmas-tree" alt="" src="\.\/assets\/ui\/icono-arbol\.png/);
   assert.match(CLIENT, /const MODE_ICONS = \{ '🔒': 'candado', '⚔️': 'espadas' \}/);
   // carteles del lienzo con la letra de títulos del kit y sus filetes
-  assert.match(CLIENT, /const PIXEL_FONT = \(px\) => `700 \$\{Math\.round\(px\)\}px "TH Title"/);
-  // carteles como "HERE THEY COME": media resolución agrandada 2x sin suavizar, armados una vez por texto
-  assert.match(CLIENT, /big\.imageSmoothingEnabled = false\n\s+big\.drawImage\(half, 0, 0, hw \* 2, hh \* 2\)/);
+  // nombre del mapa y avisos de titanes: la romana de "BEFORE THE STORM" (TH Banner, OFL), lisa, armada una vez por texto
+  assert.match(CLIENT, /const BANNER_FAMILY = '"TH Banner", "TH Title"/);
+  assert.match(CLIENT, /const PIXEL_FONT = \(px\) => `700 \$\{Math\.round\(px\)\}px \$\{BANNER_FAMILY\}`/);
+  assert.match(CLIENT, /const key = `\$\{name\}\|\$\{px\}\|\$\{cfg\.mid\}\|\$\{ready\}`/, 'built again once the font loads');
   assert.match(CLIENT, /if \(store\.key === key && store\.canvas\) return/);
+  assert.match(css, /font-family: 'TH Banner';[^}]*th-banner-700-latin\.woff2/);
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'assets', 'fonts', 'th-banner-700-latin.woff2')));
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'assets', 'fonts', 'OFL-LibreBaskerville.txt')), 'licence next to the font');
+  assert.match(html, /Libre Baskerville<\/a>, de Pablo Impallari/, "credited");
   // Titan Coins escondido por ahora (Andres), con el código guardado
   assert.match(CLIENT, /const SHOW_TC_PILL = false/);
   assert.match(css, /html:not\(\.show-tc\) \.tc-pill \{ display: none !important; \}/);
@@ -2606,3 +2611,18 @@ test('v0.34 (Andres): la habilidad de Espacio atraviesa enemigos y el tajo es un
   assert.match(CLIENT, /const r = MELEE\.reach \* \(sl\.k \|\| 1\) \* MELEE\.fxR \* SLASH\.reachK \* view\.world/);
   assert.match(CLIENT, /function drawSlashFan\(x, y, r, a0, sweep, fade, pale\)/);
 });
+
+test('v0.34 (Andres: "modernizar el reloj y timer/kills/dps"): tiempo grande, total chico y casillas con su nombre', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8')
+  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8')
+  assert.match(html, /<div class="hud-row">\s*<span id="kill-count" class="kill-count hud-cell"[^]*<span id="run-stats" class="run-stats"/)
+  assert.match(CLIENT, /dom\.matchTimer\._now\.className = 't-now'/)
+  assert.match(CLIENT, /setHudCell\(cDps, on \? fmtNum\(dps\) : '', 'DPS'\)/)
+  assert.match(CLIENT, /setHudCell\(cDmg, on \? fmtNum\(r\.dmg\) : '', L\('Damage', 'Daño', 'ダメージ'\)\)/)
+  assert.match(CLIENT, /function setHudCell\(cell, value, label\)/)
+  assert.match(CLIENT, /if \(cell\._v\.textContent !== value\) cell\._v\.textContent = value/, 'only touches the text when it changes')
+  // un mismo panel para el reloj y el cartel DEMO; DEMO en la romana de los carteles
+  assert.match(css, /\.match-hud, \.afk-badge--demo \{\n    background: linear-gradient/)
+  assert.match(css, /\.demo-badge-title \{\n    font-family: var\(--font-banner\);/)
+  assert.match(css, /\.match-hud \.run-stats \{ display: contents; \}/)
+})

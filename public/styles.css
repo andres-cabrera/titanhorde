@@ -3210,6 +3210,16 @@ html.q-low .xp-bar.is-max .xp-fill { animation: none; }
     font-display: swap;
     src: url('./assets/fonts/arvo-700-latin.woff2') format('woff2');
 }
+/* v0.34 (Andres: la letra de "BEFORE THE STORM" para el nombre del mapa y los avisos de titanes): Libre Baskerville
+   Bold de Pablo Impallari (SIL OFL 1.1, assets/fonts/OFL-LibreBaskerville.txt), recortada a latín y renombrada
+   "TH Banner" como pide la licencia para una versión modificada. */
+@font-face {
+    font-family: 'TH Banner';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('./assets/fonts/th-banner-700-latin.woff2') format('woff2');
+}
 @font-face {
     font-family: 'TH Sub';
     font-style: normal;
@@ -3250,6 +3260,7 @@ html.q-low .xp-bar.is-max .xp-fill { animation: none; }
     --th-title-shade: #6b2016;
     --font: "TH Mono", "TH Japanese", ui-monospace, monospace;
     --font-title: "TH Title", "TH Japanese", Georgia, serif;
+    --font-banner: "TH Banner", "TH Title", "TH Japanese", Georgia, serif;
     --font-sub: "TH Sub", "TH Japanese", system-ui, sans-serif;
     --font-pixel: "Press Start 2P", "TH Japanese", monospace;
     --bg: var(--th-black);
@@ -3286,10 +3297,10 @@ body { background-color: var(--th-black); color: var(--th-ivory); }
     height: 5px;
     margin: 0 0.5em;
     vertical-align: 0.25em;
-    background: url('./assets/ui/linea-superior-izquierda.png?v=1800001400') right center / contain no-repeat;
+    background: url('./assets/ui/linea-superior-izquierda.png?v=1800001500') right center / contain no-repeat;
     image-rendering: pixelated;
 }
-.game-title--sm::after { background-image: url('./assets/ui/linea-superior-derecha.png?v=1800001400'); background-position: left center; }
+.game-title--sm::after { background-image: url('./assets/ui/linea-superior-derecha.png?v=1800001500'); background-position: left center; }
 /* subtítulos como "ORIGINAL SOUNDTRACK": sans clara, mayúsculas muy espaciadas, marfil */
 .game-subtitle, .level-num, .map-header p, .gear-pick-legend {
     font-family: var(--font-sub);
@@ -3313,14 +3324,14 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     color: var(--th-ivory);
     background: none;
     border: 12px solid transparent;
-    border-image: url('./assets/ui/boton.png?v=1800001400') 30 fill / 12px stretch;
+    border-image: url('./assets/ui/boton.png?v=1800001500') 30 fill / 12px stretch;
     box-shadow: none;
     text-shadow: 1px 0 0 var(--th-shadow), -1px 0 0 var(--th-shadow), 0 1px 0 var(--th-shadow), 0 -1px 0 var(--th-shadow);
     image-rendering: pixelated;
     padding: 4px 10px;
 }
 .btn-ghost:active, .btn-sm:not(.btn-primary):active, .btn-ghost.is-active, .menu-settings .howto[open] summary {
-    border-image-source: url('./assets/ui/boton-presionado.png?v=1800001400');
+    border-image-source: url('./assets/ui/boton-presionado.png?v=1800001500');
     transform: none;
     padding-top: 6px;
     padding-bottom: 2px;
@@ -3331,7 +3342,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     color: var(--th-gold-title);
     background: none;
     border: 14px solid transparent;
-    border-image: url('./assets/ui/boton-presionado.png?v=1800001400') 30 fill / 14px stretch;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001500') 30 fill / 14px stretch;
     border-radius: 0;
     box-shadow: none;
     image-rendering: pixelated;
@@ -3344,7 +3355,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 .mode-card, .gear-card, .howto-panel {
     background: rgba(26, 20, 37, 0.94);
     border: 12px solid transparent;
-    border-image: url('./assets/ui/marco-9slice.png?v=1800001400') 61 / 28px / 14px repeat;
+    border-image: url('./assets/ui/marco-9slice.png?v=1800001500') 61 / 28px / 14px repeat;
     border-radius: 0;
     box-shadow: none;
     image-rendering: pixelated;
@@ -3353,7 +3364,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 .mode-card:hover, .gear-card:hover { border-color: transparent; box-shadow: none; filter: brightness(1.15); }
 /* mapas y clases: la tarjeta de opción del kit (con su remate de alas arriba) */
 .level-card {
-    background: url('./assets/ui/tarjeta.png?v=1800001400') center / 100% 100% no-repeat;
+    background: url('./assets/ui/tarjeta.png?v=1800001500') center / 100% 100% no-repeat;
     border: 0;
     border-radius: 0;
     box-shadow: none;
@@ -3401,7 +3412,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     padding: 0 6px;
     background: none;
     border: 9px solid transparent;
-    border-image: url('./assets/ui/boton-presionado.png?v=1800001400') 30 fill / 9px stretch;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001500') 30 fill / 9px stretch;
     border-radius: 0;
     box-shadow: none;
     image-rendering: pixelated;
@@ -3438,7 +3449,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 .gear-pick-box, .nick-box, .howto-box {
     background: rgba(26, 20, 37, 0.97) padding-box;
     border: 14px solid transparent;
-    border-image: url('./assets/ui/marco-9slice.png?v=1800001400') 61 / 28px / 0 repeat;
+    border-image: url('./assets/ui/marco-9slice.png?v=1800001500') 61 / 28px / 0 repeat;
     border-radius: 0;
     box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 10px 30px rgba(0, 0, 0, 0.55);
     image-rendering: pixelated;
@@ -3502,7 +3513,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     background: none;
     border: 2px solid transparent;
     border-radius: 0;
-    border-image: url('./assets/ui/barra-xp-cuerpo.png?v=1800001400') 5 10 fill / 5px 10px / 3px 4px 3px 4px stretch;
+    border-image: url('./assets/ui/barra-xp-cuerpo.png?v=1800001500') 5 10 fill / 5px 10px / 3px 4px 3px 4px stretch;
     box-shadow: none;
     image-rendering: pixelated;
 }
@@ -3514,7 +3525,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     width: 26px;
     height: 28px;
     transform: translateY(-50%);
-    background: url('./assets/ui/barra-xp-gema.png?v=1800001400') center / 100% 100% no-repeat;
+    background: url('./assets/ui/barra-xp-gema.png?v=1800001500') center / 100% 100% no-repeat;
     image-rendering: pixelated;
     z-index: 2;
     pointer-events: none;
@@ -3558,7 +3569,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     color: var(--th-ivory);
     background: rgba(26, 20, 37, 0.97) padding-box;
     border: 14px solid transparent;
-    border-image: url('./assets/ui/marco-9slice.png?v=1800001400') 61 / 28px / 0 repeat;
+    border-image: url('./assets/ui/marco-9slice.png?v=1800001500') 61 / 28px / 0 repeat;
     box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 40px rgba(var(--breeze), 0.22);
 }
 #gear-pick.is-god .gear-pick-box { box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 60px rgba(255, 186, 100, 0.45); }
@@ -3611,7 +3622,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     letter-spacing: 0.1em;
     background: none;
     border: 14px solid transparent;
-    border-image: url('./assets/ui/boton-presionado.png?v=1800001400') 30 fill / 14px stretch;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001500') 30 fill / 14px stretch;
     box-shadow: none;
     image-rendering: pixelated;
     text-shadow: 0.07em 0 0 var(--th-title-ink), -0.07em 0 0 var(--th-title-ink), 0 0.07em 0 var(--th-title-ink), 0 -0.07em 0 var(--th-title-ink), 0 0.14em 0 var(--th-title-shade);
@@ -3631,7 +3642,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     color: var(--th-gold-title);
     background: none;
     border: 14px solid transparent;
-    border-image: url('./assets/ui/boton-presionado.png?v=1800001400') 30 fill / 14px stretch;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001500') 30 fill / 14px stretch;
     border-radius: 0;
     box-shadow: none;
     padding: 4px 14px;
@@ -3732,3 +3743,113 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     100% { box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 40px rgba(var(--breeze), 0.22); }
 }
 @media (prefers-reduced-motion: reduce) { #gear-pick .gear-pick-box { animation: none; } }
+
+/* ===== v0.34 (Andres: "modernizar el menú, el reloj y timer/kills/dps"; "unificar estilos para ordenar la info") =====
+   Un mismo panel para el reloj, el cartel DEMO/AFK y el contador de FPS: violeta noche, filo de oro envejecido y
+   contorno oscuro. Adentro: títulos en la romana de los carteles (TH Banner), números en Arvo y nombres chiquitos en
+   Jost espaciado. Sin filtros ni animaciones (el texto sigue cambiando 5 veces por segundo). */
+.match-hud, .afk-badge--demo {
+    background: linear-gradient(180deg, rgba(38, 26, 47, 0.86), rgba(15, 12, 20, 0.82));
+    border: 1px solid var(--th-gold-old);
+    outline: 1px solid var(--th-title-ink);
+    box-shadow: inset 0 1px 0 rgba(255, 186, 100, 0.28), 0 2px 0 rgba(11, 6, 18, 0.55);
+}
+.match-hud { gap: 3px; padding: 4px 8px 5px; min-height: 0; }
+.match-hud .match-timer {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px;
+    text-shadow: none;
+    font-size: inherit;
+    color: inherit;
+}
+.match-hud .t-now {
+    font-family: var(--font-title);
+    font-weight: 700;
+    font-size: clamp(17px, 2.3vw, 22px);
+    line-height: 1;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--th-gold-title);
+    text-shadow:
+        1px 0 0 var(--th-title-ink), -1px 0 0 var(--th-title-ink), 0 1px 0 var(--th-title-ink), 0 -1px 0 var(--th-title-ink),
+        0 2px 0 #2a120c;
+}
+.match-hud .t-max {
+    font-family: var(--font-title);
+    font-weight: 700;
+    font-size: clamp(11px, 1.4vw, 13px);
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--th-ivory);
+    opacity: 0.72;
+    text-shadow: 1px 1px 0 var(--th-title-ink);
+}
+.match-hud .t-max:empty { display: none; }
+.match-hud .hud-row {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    width: 100%;
+    padding-top: 3px;
+    border-top: 1px solid rgba(187, 130, 92, 0.45);
+}
+.match-hud .run-stats { display: contents; }
+.match-hud .run-stats[hidden] { display: none; }
+.match-hud .hud-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 6px;
+    line-height: 1.05;
+    border-left: 1px solid rgba(187, 130, 92, 0.32);
+    font-size: inherit;
+}
+.match-hud .hud-row > .hud-cell:first-child { border-left: 0; }
+.match-hud .hud-cell[hidden] { display: none; }
+.match-hud .hud-v {
+    font-family: var(--font-title);
+    font-weight: 700;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--th-ivory);
+    text-shadow: 1px 0 0 var(--th-title-ink), -1px 0 0 var(--th-title-ink), 0 1px 0 var(--th-title-ink), 0 -1px 0 var(--th-title-ink);
+}
+.match-hud .hud-l {
+    font-family: "TH Sub", "TH Japanese", system-ui, sans-serif;
+    font-size: 8px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #d9a26c;
+    text-shadow: 1px 1px 0 var(--th-title-ink);
+}
+@media (max-width: 640px) {
+    .match-hud .hud-v { font-size: 12px; }
+    .match-hud .hud-cell { padding: 0 4px; }
+    .match-hud .hud-l { letter-spacing: 0.1em; }
+}
+/* cartel DEMO: "DEMO" en la romana de los carteles, oro, y la línea de abajo como los subtítulos del kit */
+.afk-badge--demo { padding: 4px 18px 5px; gap: 1px; }
+.demo-badge-title {
+    font-family: var(--font-banner);
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: 0.32em;
+    margin-right: -0.32em;
+    color: var(--th-gold-title);
+    text-shadow:
+        1px 0 0 var(--th-title-ink), -1px 0 0 var(--th-title-ink), 0 1px 0 var(--th-title-ink), 0 -1px 0 var(--th-title-ink),
+        0 2px 0 #2a120c;
+}
+.demo-badge-sub {
+    font-family: "TH Sub", "TH Japanese", system-ui, sans-serif;
+    font-size: min(9px, calc((92vw - 40px) / var(--chars, 48) * 1.35));
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--th-ivory);
+    opacity: 0.85;
+}
+.afk-badge--demo.is-bottom .demo-badge-title, .afk-badge--demo.is-left .demo-badge-title { font-size: 13px; }
+/* el título de la barra de arriba de la partida ("Arena") con la misma romana */
+#title-map { font-family: var(--font-banner); letter-spacing: 0.08em; }

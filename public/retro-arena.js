@@ -106,11 +106,11 @@ const LEVEL_1 = { map: 'MEADOW' } // mapa fijo del nivel 1
 // brillo (r, g, b); sub: color del texto chico.
 const MAP_INTRO = {
     // v0.34: los nombres en oro de título como "HERE THEY COME" (contorno #0B0612, sombra cobriza); el tinte del mapa queda en la banda
-    MEADOW: { get sub() { return L('Map 1', 'Mapa 1') }, top: '#fff1d5', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#6b2016', glow: '64, 150, 52', subColor: '#e7cbb2' },
+    MEADOW: { get sub() { return L('Map 1', 'Mapa 1') }, top: '#fff1d5', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#2a120c', glow: '64, 150, 52', subColor: '#e7cbb2' },
     // Andres v0.27: al iniciar la Demo solo el nombre del mapa, sin la línea "Demo" abajo (el cartel DEMO ya lo dice)
-    DARK: { sub: '', top: '#ffd39a', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#6b2016', glow: '117, 74, 156', subColor: '#e7cbb2' },
+    DARK: { sub: '', top: '#ffd39a', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#2a120c', glow: '117, 74, 156', subColor: '#e7cbb2' },
     // Nivel Dios (Demo automática): dorado
-    GOD: { get sub() { return L('Beyond level 60', 'Más allá del nivel 60') }, top: '#fff1d5', mid: '#ffd39a', low: '#ffba64', edge: '#0b0612', shade: '#6b2016', glow: '255, 186, 100', subColor: '#fff1d5' },
+    GOD: { get sub() { return L('Beyond level 60', 'Más allá del nivel 60') }, top: '#fff1d5', mid: '#ffd39a', low: '#ffba64', edge: '#0b0612', shade: '#2a120c', glow: '255, 186, 100', subColor: '#fff1d5' },
     inMs: 600,
     holdMs: 2400,
     outMs: 900,
@@ -4972,85 +4972,66 @@ function drawMapIntro(key = 'mapIntro') {
 // lienzo aparte para el nombre del mapa: degradé en franjas, borde y un brillo que lo cruza una vez
 const introArt = { canvas: null, shadow: null }
 function mapIntroArt(name, px, tw, pad, cfg, t, store = introArt) {
-    // v0.34 (Andres: "no me logra convencer"): igual que "HERE THEY COME" de su portada, según su guía de estilo:
-    // letra de títulos en mayúsculas dibujada a media resolución y agrandada 2x sin suavizar (pixelada como la
-    // portada), relleno de color pleno, borde fino #0B0612, sombra cobriza 0,+2 y un brillo suave solo en la cara de
-    // la letra (sin halo). Tracking 0-1 px. Se arma una sola vez por texto y tamaño, no en cada cuadro.
-    const key = `${name}|${px}|${cfg.mid}`
+    // v0.34 (Andres, con la imagen de "BEFORE THE STORM"): romana de mayúsculas clásica (TH Banner), lisa, con la
+    // cara en oro (un poco más clara arriba), contorno fino oscuro y una sombra dura corta abajo. Se arma una sola vez
+    // por texto, tamaño y color (y otra vez cuando termina de cargar la letra), nunca en cada cuadro.
+    const ready = bannerReady()
+    const key = `${name}|${px}|${cfg.mid}|${ready}`
     if (store.key === key && store.canvas) return { canvas: store.canvas, shadow: null, width: store.canvas.width, height: store.canvas.height }
-    const hp = Math.max(6, Math.round(px / 2)) // tamaño a media resolución
-    const fontHalf = `700 ${hp}px "TH Title", "TH Japanese", Georgia, serif`
-    if (!store.half) store.half = document.createElement('canvas')
-    const half = store.half
-    const hc = half.getContext('2d')
-    hc.font = fontHalf
-    if ('letterSpacing' in hc) hc.letterSpacing = '0.5px'
-    const line = Math.max(1, Math.round(hp * 0.065)) // borde de ~2 px a media resolución = 4-5 px en la portada
-    const tw2 = Math.ceil(hc.measureText(name).width)
-    const hw = tw2 + line * 2 + 4
-    const hh = Math.ceil(hp * 1.35) + line * 2 + 2
-    half.width = hw
-    half.height = hh
-    const c = half.getContext('2d')
-    c.font = fontHalf
-    if ('letterSpacing' in c) c.letterSpacing = '0.5px'
+    const font = PIXEL_FONT(px)
+    if (!store.canvas) store.canvas = document.createElement('canvas')
+    const cv = store.canvas
+    const m = cv.getContext('2d')
+    m.font = font
+    if ('letterSpacing' in m) m.letterSpacing = `${Math.round(px * 0.02)}px`
+    const line = Math.max(2, Math.round(px * 0.09)) // contorno fino (el ancho del trazo es el doble: la mitad queda afuera)
+    const drop = Math.max(1, Math.round(px * 0.06)) // sombra abajo
+    const w = Math.ceil(m.measureText(name).width) + line * 2 + 6
+    const h = Math.ceil(px * 1.45) + line * 2 + drop + 2
+    cv.width = w
+    cv.height = h
+    const c = cv.getContext('2d')
+    c.font = font
+    if ('letterSpacing' in c) c.letterSpacing = `${Math.round(px * 0.02)}px`
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.lineJoin = 'round'
-    const cx = hw / 2
-    const cy = Math.round(hh / 2) - 1
-    // sombra cobriza 0,+1 a media resolución (0,+2 ya agrandado), con su propio borde para que se vea entera
-    c.fillStyle = cfg.shade || '#6b2016'
-    c.strokeStyle = cfg.shade || '#6b2016'
-    c.lineWidth = line * 2
-    c.strokeText(name, cx, cy + 1)
-    c.fillText(name, cx, cy + 1)
-    // borde fino oscuro
+    const cx = w / 2
+    const cy = Math.round((h - drop) / 2)
+    // sombra dura abajo, del color oscuro de cada aviso
+    c.fillStyle = cfg.shade || '#2a120c'
+    c.strokeStyle = cfg.shade || '#2a120c'
+    c.lineWidth = line
+    c.strokeText(name, cx, cy + drop)
+    c.fillText(name, cx, cy + drop)
+    // contorno fino oscuro
     c.strokeStyle = cfg.edge || '#0b0612'
+    c.lineWidth = line
     c.strokeText(name, cx, cy)
-    // cara de la letra: color pleno con un brillo suave arriba (#FFD39A al ~15%), sin halo afuera
-    c.fillStyle = cfg.mid
-    c.fillText(name, cx, cy)
-    const face = document.createElement('canvas')
-    face.width = hw
-    face.height = hh
-    const f = face.getContext('2d')
-    f.font = fontHalf
-    if ('letterSpacing' in f) f.letterSpacing = '0.5px'
-    f.textAlign = 'center'
-    f.textBaseline = 'middle'
-    f.fillStyle = '#000'
-    f.fillText(name, cx, cy)
-    f.globalCompositeOperation = 'source-in'
-    const g = f.createLinearGradient(0, cy - hp / 2, 0, cy + hp / 2)
+    // cara: oro pleno, más claro arriba (como la referencia), sin halo afuera
+    const g = c.createLinearGradient(0, cy - px * 0.5, 0, cy + px * 0.45)
     g.addColorStop(0, cfg.top)
-    g.addColorStop(0.45, 'rgba(255, 211, 154, 0)')
-    g.addColorStop(1, 'rgba(255, 211, 154, 0)')
-    f.fillStyle = g
-    f.fillRect(0, 0, hw, hh)
-    c.globalAlpha = 0.35
-    c.drawImage(face, 0, 0)
-    c.globalAlpha = 1
-    // agrandar 2x sin suavizar
-    if (!store.canvas) store.canvas = document.createElement('canvas')
-    store.canvas.width = hw * 2
-    store.canvas.height = hh * 2
-    const big = store.canvas.getContext('2d')
-    big.imageSmoothingEnabled = false
-    big.drawImage(half, 0, 0, hw * 2, hh * 2)
+    g.addColorStop(0.45, cfg.mid)
+    g.addColorStop(1, cfg.mid)
+    c.fillStyle = g
+    c.fillText(name, cx, cy)
     store.key = key
-    return { canvas: store.canvas, shadow: null, width: store.canvas.width, height: store.canvas.height }
+    return { canvas: cv, shadow: null, width: w, height: h }
 }
 
 // v0.29 (Andres: "que sigan con la estética del juego"): los avisos de titanes usan la misma letra que el cartel
 // del mapa, con sus franjas de color, borde y sombra dura (antes Oswald liso). Colores propios de cada aviso.
 // v0.34 (Andres: "la nueva estética en todo el juego"): la letra de títulos de su kit (Arvo Bold, mayúsculas) con
 // contorno #0B0612 y sombra cobriza abajo, como "HERE THEY COME"; los colores, de las rampas de su guía.
-const PIXEL_FONT = (px) => `700 ${Math.round(px)}px "TH Title", "TH Japanese", Georgia, serif`
+// v0.34 (Andres: "BEFORE THE STORM"): nombre del mapa y avisos de titanes en una romana de mayúsculas clásica
+// (Libre Baskerville Bold como "TH Banner"), lisa y no pixelada, oro con contorno fino oscuro y sombra abajo
+const BANNER_FAMILY = '"TH Banner", "TH Title", "TH Japanese", Georgia, serif'
+const PIXEL_FONT = (px) => `700 ${Math.round(px)}px ${BANNER_FAMILY}`
+const bannerReady = () => { try { return document.fonts?.check?.('700 20px "TH Banner"') ? 1 : 0 } catch (e) { return 0 } }
 const SUB_FONT = (px) => `400 ${Math.round(px * 1.25)}px "TH Sub", "TH Japanese", system-ui, sans-serif`
 const ALERT_TITLE = {
     WARN: { top: '#ffd39a', mid: '#e37665', low: '#ad3839', edge: '#0b0612', shade: '#2d0a0c', glow: '173, 56, 57' }, // ¡Vienen titanes!
-    INVASION: { top: '#ffd39a', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#6b2016', glow: '117, 74, 156', subColor: '#e7cbb2', subEdge: '#0b0612' }, // entrada de titanes: como "HERE THEY COME"
+    INVASION: { top: '#ffd39a', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#2a120c', glow: '117, 74, 156', subColor: '#e7cbb2', subEdge: '#0b0612' }, // entrada de titanes: como "HERE THEY COME"
     DARK: { top: '#fff1d5', mid: '#c897f1', low: '#754a9c', edge: '#0b0612', shade: '#2a1638', glow: '117, 74, 156' }, // copia oscura
 }
 // los filetes dorados del kit (los mismos de los títulos de pantalla), para los costados de los textos chicos
@@ -5073,7 +5054,7 @@ function drawKitLines(c, cx, cy, tw, len, gap) {
 }
 // la letra de títulos tiene que estar cargada antes de dibujar los carteles en el lienzo
 if (typeof document !== 'undefined' && document.fonts && document.fonts.load) {
-    for (const f of ['700 20px "TH Title"', '400 20px "TH Sub"']) document.fonts.load(f).catch(() => {})
+    for (const f of ['700 20px "TH Title"', '700 20px "TH Banner"', '400 20px "TH Sub"']) document.fonts.load(f).catch(() => {})
 }
 const warnArt = { canvas: null, shadow: null }
 const bossArt = { canvas: null, shadow: null }
@@ -5296,17 +5277,60 @@ function updateMatchTimer(now) {
     if (dom.matchHud) dom.matchHud.hidden = !m && !state.demo
     const t = m ? Math.max(0, now - m.at) : d ? Math.max(0, now - d.startAt) : 0
     const ng = state.ng ? ` · NG+${state.ng > 1 ? state.ng : ''}` : ''
-    const text = d ? `⏱ ${fmtTime(Math.min(t, DEMO.matchMs))} / ${fmtTime(DEMO.matchMs)}` : !m ? '' : m.boss ? `${BOSS.icon} ${fmtTime(t)}${ng}` : `⏱ ${fmtTime(Math.min(t, MATCH.bossAt))} / ${fmtTime(MATCH.bossAt)}${ng}`
-    if (dom.matchTimer.textContent !== text) dom.matchTimer.textContent = text
-    const kills = m || state.demo ? `💀 ${state.kills}` : ''
-    if (dom.killCount && dom.killCount.textContent !== kills) dom.killCount.textContent = kills
+    // v0.34 (Andres: "modernizar el reloj y timer/kills/dps"): el tiempo grande y el total al lado más chico; abajo una
+    // fila de casillas (valor y su nombre chiquito) para ratas, DPS, daño total y XP, separadas por filetes
+    const now0 = d ? fmtTime(Math.min(t, DEMO.matchMs)) : !m ? '' : m.boss ? `${BOSS.icon} ${fmtTime(t)}` : fmtTime(Math.min(t, MATCH.bossAt))
+    const max0 = d ? `/ ${fmtTime(DEMO.matchMs)}` : !m || m.boss ? '' : `/ ${fmtTime(MATCH.bossAt)}`
+    const text = `${now0}|${max0}${ng}`
+    if (dom.matchTimer._t !== text) {
+        dom.matchTimer._t = text
+        if (!dom.matchTimer._now) {
+            dom.matchTimer.textContent = ''
+            dom.matchTimer._now = document.createElement('b')
+            dom.matchTimer._now.className = 't-now'
+            dom.matchTimer._max = document.createElement('span')
+            dom.matchTimer._max.className = 't-max'
+            dom.matchTimer.append(dom.matchTimer._now, dom.matchTimer._max)
+        }
+        dom.matchTimer._now.textContent = now0
+        dom.matchTimer._max.textContent = `${max0}${ng}`
+    }
+    if (dom.killCount) setHudCell(dom.killCount, m || state.demo ? fmtNum(state.kills) : '', L('Rats', 'Ratas', 'ネズミ'))
     // Andres v0.27: DPS promedio desde el principio de la partida (daño total / tiempo jugado, sin pausas), el daño total al lado y la experiencia ganada
     if (dom.runStats) {
         const r = state.run || { dmg: 0, xp: 0 }
         const dps = t >= 1000 ? r.dmg / (t / 1000) : 0
-        const stats = m || d ? `⚔ ${fmtNum(dps)} DPS · ${fmtNum(r.dmg)} · ✨ ${fmtNum(r.xp)} XP` : ''
-        if (dom.runStats.textContent !== stats) dom.runStats.textContent = stats
+        const on = Boolean(m || d)
+        if (!dom.runStats._cells) {
+            dom.runStats.textContent = ''
+            dom.runStats._cells = [0, 1, 2].map(() => {
+                const cell = document.createElement('span')
+                cell.className = 'hud-cell'
+                dom.runStats.append(cell)
+                return cell
+            })
+        }
+        dom.runStats.hidden = !on
+        const [cDps, cDmg, cXp] = dom.runStats._cells
+        setHudCell(cDps, on ? fmtNum(dps) : '', 'DPS')
+        setHudCell(cDmg, on ? fmtNum(r.dmg) : '', L('Damage', 'Daño', 'ダメージ'))
+        setHudCell(cXp, on ? fmtNum(r.xp) : '', 'XP')
     }
+}
+
+/** Una casilla del reloj: el número arriba y su nombre chiquito abajo; solo toca el texto cuando cambia. */
+function setHudCell(cell, value, label) {
+    if (!cell._v) {
+        cell.textContent = ''
+        cell._v = document.createElement('b')
+        cell._v.className = 'hud-v'
+        cell._l = document.createElement('small')
+        cell._l.className = 'hud-l'
+        cell.append(cell._v, cell._l)
+    }
+    if (cell._v.textContent !== value) cell._v.textContent = value
+    if (cell._l.textContent !== label) cell._l.textContent = label
+    cell.hidden = !value
 }
 
 /** Números del contador: enteros con separador de miles; desde 100 mil, en k (y M), con un decimal. */
