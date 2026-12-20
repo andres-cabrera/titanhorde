@@ -659,7 +659,33 @@ def ult_spin_mix():
     return reverb(mix(1.6, *parts), 0.7, 0.3, tone=5000)
 
 
+def level_up_sting():
+    """Subir de nivel (Andres v0.34: "un ruido fuerte al principio, que haga interesante y dopamínico"), diseño propio:
+    un barrido de aire que sube, en la cima un golpe grave con un acorde brillante de campanas (Do mayor que sube) y un
+    destello de cola con reverb. Dura ~1,6 s."""
+    total = 2.2
+    rise = 0.34
+    # barrido que sube: ruido filtrado que se abre y un tono que sube una octava y media
+    swoosh = fnoise(rise, 400, 1.2, 'bp', 6500) * line(0, 1, rise, 2.2) * 0.9
+    lift = np.sin(2 * np.pi * np.cumsum(expo(220, 660, rise)) / SR) * line(0, 1, rise, 3.0) * 0.25
+    # golpe grave en la cima
+    boom_t = tt(0.55)
+    boom = np.sin(2 * np.pi * np.cumsum(expo(120, 42, 0.55)) / SR) * np.exp(-boom_t * 7) * 1.1
+    click = fnoise(0.05, 3500, 0.8, 'hp') * env(0.05, 0.001) * 0.6
+    # acorde de campanas brillantes que se abre en arpegio rápido (C6 E6 G6 C7 E7)
+    bells = np.zeros(n_of(1.6))
+    for i, n in enumerate([84, 88, 91, 96, 100]):
+        f = 440 * 2 ** ((n - 69) / 12)
+        b = metal(1.6 - i * 0.04, [f, f * 2.0, f * 3.01, f * 4.2], decay=2.6, vol=0.55)
+        place(bells, i * 0.04, b)
+    # brillo de cola: ruido muy agudo que se apaga
+    sparkle = fnoise(1.0, 9000, 0.7, 'hp') * env(1.0, 0.01, curve=5) * 0.18
+    x = mix(total, (0, swoosh), (0, lift), (rise, boom), (rise, click), (rise, bells), (rise + 0.02, sparkle))
+    return reverb(sat(x, 1.6), 0.9, 0.3, 6000)
+
+
 SOUNDS = {
+    'level-up-sting': level_up_sting,
     'death-rat-1': lambda: rat_death_mix(0),
     'death-rat-2': lambda: rat_death_mix(1),
     'death-rat-3': lambda: rat_death_mix(2),
@@ -719,7 +745,7 @@ def import_pack(folder):
 # los que suenan muy seguido: cola corta, así no se amontonan
 SHORT = {'hit-1': 0.32, 'hit-2': 0.32, 'hit-3': 0.32, 'bite': 0.3, 'gem': 0.24, 'gem-soft': 0.1}
 # los largos: el aviso de la invasión dura más que el resto
-LONG = {'titan-warning': 6.0, 'curse': 3.2}
+LONG = {'titan-warning': 6.0, 'curse': 3.2, 'level-up-sting': 2.0}
 
 def write_mp3(name, x):
     pcm = (np.clip(x, -1, 1) * 32767).astype(np.int16)

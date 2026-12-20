@@ -78,7 +78,7 @@ const ARENA_FOE = { power: 2 } // solo para el cartel del cambio de arena (las a
 const BONUS_PCT = Math.round((ARENA_FOE.power - 1) * 100)
 // Versión del juego que se ve en el menú y, muy tenue, en la partida. Sube el número de después del punto con cada
 // PR que se publica (PR 17 = 0.17, PR 18 = 0.18…).
-const GAME_VERSION = '0.33'
+const GAME_VERSION = '0.34'
 // Navidad (Andres): cartel "¡Feliz Navidad!" bajo el título del menú y nieve suave detrás. Sale solo del 1 de
 // diciembre al 6 de enero (Reyes); para apagarlo antes, enabled: false.
 // lights: luces de colores en los arbustos de Praderas, solo en esas fechas (Andres: más adelante las va a querer sacar;
@@ -105,11 +105,12 @@ const LEVEL_1 = { map: 'MEADOW' } // mapa fijo del nivel 1
 // banda de fondo teñida. top/mid/low: franjas de la letra de arriba abajo; edge: borde; glow: tono de la banda y del
 // brillo (r, g, b); sub: color del texto chico.
 const MAP_INTRO = {
-    MEADOW: { get sub() { return L('Map 1', 'Mapa 1') }, top: '#e9ffb0', mid: '#a6e05a', low: '#4f9a2c', edge: '#0d2610', glow: '64, 150, 52', subColor: '#e4f6cc' },
+    // v0.34: los nombres en oro de título como "HERE THEY COME" (contorno #0B0612, sombra cobriza); el tinte del mapa queda en la banda
+    MEADOW: { get sub() { return L('Map 1', 'Mapa 1') }, top: '#fff1d5', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#2a120c', glow: '64, 150, 52', subColor: '#e7cbb2' },
     // Andres v0.27: al iniciar la Demo solo el nombre del mapa, sin la línea "Demo" abajo (el cartel DEMO ya lo dice)
-    DARK: { sub: '', top: '#f1dcff', mid: '#b67cf2', low: '#6a35b8', edge: '#14081f', glow: '120, 64, 200', subColor: '#e6d6fa' },
+    DARK: { sub: '', top: '#ffd39a', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#2a120c', glow: '117, 74, 156', subColor: '#e7cbb2' },
     // Nivel Dios (Demo automática): dorado
-    GOD: { get sub() { return L('Beyond level 60', 'Más allá del nivel 60') }, top: '#fff7cf', mid: '#ffd23f', low: '#d8861a', edge: '#2a1400', glow: '255, 190, 70', subColor: '#fff0c4' },
+    GOD: { get sub() { return L('Beyond level 60', 'Más allá del nivel 60') }, top: '#fff1d5', mid: '#ffd39a', low: '#ffba64', edge: '#0b0612', shade: '#2a120c', glow: '255, 186, 100', subColor: '#fff1d5' },
     inMs: 600,
     holdMs: 2400,
     outMs: 900,
@@ -224,6 +225,20 @@ const MELEE = { reach: 0.095, arc: 2.1, everyMs: 950, power: 1.3, fxMs: 260, fxR
 // cualquier nivel y lo que cambia es el tamaño de los números: decenas en el nivel 1, unos cien en el 15 y miles en
 // el máximo (la Demo automática).
 const POWER = { grow: 1.1, maxLevel: 40 }
+// Forma del tajo (Andres v0.34: "lo noto como una línea delgada"): abanico relleno desde el caballero hasta el borde,
+// del mismo tamaño que lo que corta. fan = abanico de 120° (corta lo mismo que antes); tri = triángulo más filoso y
+// largo; old = la media luna de antes. ?slash=tri o ?slash=old para comparar.
+const SLASH_SHAPES = {
+    fan: { arc: MELEE.arc, reachK: 1 },
+    tri: { arc: 1.25, reachK: 1.3 },
+    old: { arc: MELEE.arc, reachK: 1 },
+}
+const SLASH_STYLE = (() => {
+    try { const v = new URLSearchParams(location.search).get('slash'); return SLASH_SHAPES[v] ? v : 'fan' } catch (e) { return 'fan' }
+})()
+const SLASH = SLASH_SHAPES[SLASH_STYLE]
+// ?slashhold=1: el último tajo queda quieto en pantalla (para sacar capturas y comparar formas)
+const SLASH_HOLD = (() => { try { return /[?&]slashhold=1\b/.test(location.search) } catch (e) { return false } })()
 const powerScale = (level) => POWER.grow ** (clamp(Math.floor(level || 1), 1, POWER.maxLevel) - 1)
 /** Vida en la barra: tal cual hasta 9999; desde ahí en miles (12.3k), para que entre en la barra. */
 // cuánto sube el cartel (nombre y barras) sobre los pies, en altos del sprite: un poco menos que el alto entero, más cerca de la cabeza (Andres)
@@ -762,6 +777,10 @@ function markToLobby() {
 }
 // la página se abrió con ?demo=1 (el link de la Demo)
 const demoLink = () => new URLSearchParams(location.search).has('demo')
+// v0.34: ?sfx=levelup para escuchar el sonido de subir de nivel: en el menú, cada toque lo hace sonar
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('sfx') === 'levelup') {
+    document.addEventListener('pointerup', () => { if (!document.body.classList.contains('in-game')) sound?.levelUp?.() })
+}
 // volver al menú principal: sin el ?demo=1, si no la Demo arrancaba de nuevo (v0.31: también desde Opciones)
 function goToMenu() {
     markToLobby()
@@ -1751,7 +1770,7 @@ function landHit(target, damage, killed, ownerId, mult, now, excellent = false) 
 function swordRules(p, now) {
     if (p.dead || now < (p.nextSwingAt || 0) || hexed(p, 'WATER', now)) return // congelado: no ataca
     const pc = { x: p.x + p.size / 2, y: p.y + p.size / 2 }
-    const reach = (e) => MELEE.reach * slashK(p) + e.size * 0.35
+    const reach = (e) => MELEE.reach * slashK(p) * SLASH.reachK + e.size * 0.35
     let best = null
     let bestD = Infinity
     for (const e of state.enemies) {
@@ -1779,7 +1798,7 @@ function swordRules(p, now) {
         const d = Math.hypot(dx, dy)
         let da = Math.abs(Math.atan2(dy, dx) - angle)
         if (da > Math.PI) da = Math.PI * 2 - da
-        if (d > reach(e) || (da > MELEE.arc / 2 && d > e.size * 0.5)) continue
+        if (d > reach(e) || (da > SLASH.arc / 2 && d > e.size * 0.5)) continue
         const excellent = Math.random() < excChance(p)
         const dmg = Combat.damage(p.element, e.element, p.level, power * powerScale(p.level) * (excellent ? EXC.power : 1))
         e.hp = Math.max(0, e.hp - dmg)
@@ -2622,18 +2641,24 @@ function drawMelee(view) {
 
 /** Un tajo en media luna; devuelve true cuando ya terminó. pale: el tajo de luz blanca del alma gemela. */
 function drawSlashArc(view, sl, pale = false) {
-    const t = (view.time - sl.at) / MELEE.fxMs
+    const t = SLASH_HOLD ? 0.45 : (view.time - sl.at) / MELEE.fxMs
     if (t < 0 || t >= 1) return t >= 1
     const x = sl.x * view.world - view.camX
     const y = sl.y * view.world - view.camY
-    const r = MELEE.reach * (sl.k || 1) * MELEE.fxR * view.world
-    const a0 = sl.angle - MELEE.arc / 2
-    const sweep = MELEE.arc * Math.min(1, t * 1.8)
+    const r = MELEE.reach * (sl.k || 1) * MELEE.fxR * SLASH.reachK * view.world
+    const a0 = sl.angle - SLASH.arc / 2
+    const sweep = SLASH.arc * Math.min(1, t * 1.8)
     const fade = 1 - t
     ctx.save()
     ctx.globalCompositeOperation = 'lighter'
     const god = pale ? 0 : godGlow() // Nivel Dios: la espada brilla más (resplandor dorado alrededor del tajo)
     if (god) { ctx.shadowColor = `rgba(255, 210, 90, ${Math.min(1, 0.5 + god) * fade})`; ctx.shadowBlur = Math.min(40, r * 0.4 * god) }
+    if (SLASH_STYLE !== 'old') {
+        drawSlashFan(x, y, r, a0, sweep, fade, pale)
+        if (sl.max) drawSlashSpikes(x, y, r, a0, sweep, t, sl.fx ?? 1)
+        ctx.restore()
+        return false
+    }
     // media luna rellena: más ancha en el medio, afinada en las puntas
     const inner = r * 0.5
     const steps = 18
@@ -2665,6 +2690,60 @@ function drawSlashArc(view, sl, pale = false) {
     if (sl.max) drawSlashSpikes(x, y, r, a0, sweep, t, sl.fx ?? 1)
     ctx.restore()
     return false
+}
+
+/**
+ * Tajo en abanico (v0.34): una cuña de luz dorada que sale del caballero y barre el arco, más clara hacia el borde,
+ * con el filo blanco al frente del barrido y el borde curvo (o recto, en el triángulo). Ocupa justo lo que corta.
+ */
+function drawSlashFan(x, y, r, a0, sweep, fade, pale) {
+    const r0 = r * 0.12
+    const tri = SLASH_STYLE === 'tri'
+    const edge = (a) => (tri ? r / Math.cos(a - (a0 + SLASH.arc / 2)) * Math.cos(SLASH.arc / 2) : r) // triángulo: borde recto
+    const pt = (a, d) => [x + Math.cos(a) * d, y + Math.sin(a) * d]
+    const steps = tri ? 2 : 14
+    const wedge = () => {
+        ctx.beginPath()
+        ctx.moveTo(...pt(a0, r0))
+        for (let i = 0; i <= steps; i++) {
+            const a = a0 + (sweep * i) / steps
+            ctx.lineTo(...pt(a, edge(a)))
+        }
+        ctx.lineTo(...pt(a0 + sweep, r0))
+        ctx.closePath()
+    }
+    const g = ctx.createRadialGradient(x, y, r0, x, y, r)
+    const c = pale ? '255, 245, 215' : '255, 206, 110'
+    g.addColorStop(0, `rgba(${c}, ${0.06 * fade})`)
+    g.addColorStop(0.6, `rgba(${c}, ${0.26 * fade})`)
+    g.addColorStop(1, `rgba(${pale ? '255, 250, 235' : '255, 232, 170'}, ${0.55 * fade})`)
+    ctx.fillStyle = g
+    wedge()
+    ctx.fill()
+    // borde: dorado ancho por fuera y blanco fino por dentro
+    ctx.lineJoin = 'round'
+    ctx.lineCap = 'round'
+    const rim = (k, color, w) => {
+        ctx.strokeStyle = color
+        ctx.lineWidth = w
+        ctx.beginPath()
+        for (let i = 0; i <= steps; i++) {
+            const a = a0 + (sweep * i) / steps
+            const [px, py] = pt(a, edge(a) * k)
+            i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)
+        }
+        ctx.stroke()
+    }
+    rim(1.02, pale ? `rgba(255, 225, 150, ${0.7 * fade})` : `rgba(255, 190, 80, ${0.75 * fade})`, Math.max(2, r * 0.07))
+    rim(0.97, `rgba(255, 248, 225, ${0.95 * fade})`, Math.max(2, r * 0.05))
+    // filo al frente del barrido: una línea blanca del caballero al borde
+    const lead = a0 + sweep
+    ctx.strokeStyle = `rgba(255, 252, 240, ${0.9 * fade})`
+    ctx.lineWidth = Math.max(2, r * 0.06)
+    ctx.beginPath()
+    ctx.moveTo(...pt(lead, r0))
+    ctx.lineTo(...pt(lead, edge(lead)))
+    ctx.stroke()
 }
 
 /**
@@ -2784,8 +2863,8 @@ function drawSlashSpikes(x, y, r, a0, sweep, t, fx = 1) {
     const spikes = fxCount(SLASH_MAX.spikes, fx, 3)
     for (let i = 0; i < spikes; i++) {
         const k = (i + 0.5) / spikes
-        if (k * MELEE.arc > sweep) break
-        const a = a0 + k * MELEE.arc
+        if (k * SLASH.arc > sweep) break
+        const a = a0 + k * SLASH.arc
         const long = i % 2 ? 0.6 : 1
         const r0 = r * 1.08
         const r1 = r0 + r * SLASH_MAX.len * long * grow * Math.sin(Math.PI * k) ** 0.5
@@ -3255,7 +3334,7 @@ function angelRules(now) {
     if (t) {
         tc = { x: t.x + t.size / 2, y: t.y + t.size / 2 }
         const toT = Math.atan2(tc.y - pc.y, tc.x - pc.x)
-        reach = MELEE.reach * slashK(p) + t.size * 0.35
+        reach = MELEE.reach * slashK(p) * SLASH.reachK + t.size * 0.35
         goal = { x: tc.x - Math.cos(toT + sh.side * 1.1) * reach * 0.7, y: tc.y - Math.sin(toT + sh.side * 1.1) * reach * 0.7 }
     } else {
         const sideA = (p.face || 0) + sh.side * Math.PI / 2 // sin nadie cerca, se queda al lado del caballero
@@ -4815,7 +4894,7 @@ function drawMapIntro(key = 'mapIntro') {
     const it = state[key]
     if (!it) return
     const cfg = it.cfg || MAP_INTRO[it.map] // el cartel del Nivel Dios trae su nombre y sus colores
-    const name = it.name || ARENAS[it.map]?.label
+    const name = (it.name || ARENAS[it.map]?.label || '').toUpperCase()
     if (!cfg || !name) return
     const t = performance.now() - it.at
     const total = MAP_INTRO.inMs + MAP_INTRO.holdMs + MAP_INTRO.outMs
@@ -4833,13 +4912,13 @@ function drawMapIntro(key = 'mapIntro') {
     // chico llega un poquito después que el nombre
     const slide = (k) => -((1 - k) ** 3) * width * 0.6 + outK ** 2 * width * 0.35
     const subIn = clamp((t - MAP_INTRO.inMs * 0.25) / MAP_INTRO.inMs, 0, 1)
-    const font = (px) => `${px}px "Press Start 2P", "TH Japanese", monospace`
+    const font = PIXEL_FONT
     ic.save()
     ic.globalAlpha = clamp(a, 0, 1)
     // banda de fondo teñida con el color del mapa, con filos finos arriba y abajo
     const band = ic.createLinearGradient(0, 0, width, 0)
     band.addColorStop(0, `rgba(${cfg.glow}, 0)`)
-    band.addColorStop(0.5, 'rgba(0, 0, 0, .55)')
+    band.addColorStop(0.5, 'rgba(15, 12, 20, .72)')
     band.addColorStop(1, `rgba(${cfg.glow}, 0)`)
     ic.fillStyle = band
     // sin texto chico la banda se achica y queda pareja alrededor del nombre
@@ -4848,119 +4927,134 @@ function drawMapIntro(key = 'mapIntro') {
     const bandH = hasSub ? big * 2.2 : big * 1.6
     ic.fillRect(0, bandTop, width, bandH)
     const edgeLine = ic.createLinearGradient(0, 0, width, 0)
-    edgeLine.addColorStop(0, `rgba(${cfg.glow}, 0)`)
-    edgeLine.addColorStop(0.5, `rgba(${cfg.glow}, .9)`)
-    edgeLine.addColorStop(1, `rgba(${cfg.glow}, 0)`)
+    edgeLine.addColorStop(0, 'rgba(187, 130, 92, 0)')
+    edgeLine.addColorStop(0.5, 'rgba(255, 186, 100, .9)')
+    edgeLine.addColorStop(1, 'rgba(187, 130, 92, 0)')
     ic.fillStyle = edgeLine
     const hair = Math.max(2, Math.round(big * 0.05))
     ic.fillRect(0, bandTop, width, hair)
     ic.fillRect(0, bandTop + bandH - hair, width, hair)
     // el nombre se arma aparte (degradé, brillo) y se pega con su borde y su sombra
-    const px = Math.round(big * pop)
+    const px = Math.round(big * pop * 0.78) // v0.34: más chico, como el título de la portada
     ic.font = font(px)
     const tw = Math.ceil(ic.measureText(name).width)
     const pad = Math.ceil(px * 0.3)
     const art = mapIntroArt(name, px, tw, pad, cfg, t)
     const x0 = Math.round(width / 2 - art.width / 2 + slide(inK))
     const y0 = Math.round(y - art.height / 2)
-    const sh = Math.max(3, Math.round(px * 0.08)) // sombra dura, abajo a la derecha
-    ic.save()
-    ic.globalAlpha *= 0.85
-    ic.drawImage(art.shadow, x0 + sh, y0 + sh)
-    ic.restore()
-    ic.drawImage(art.canvas, x0, y0)
+    ic.drawImage(art.canvas, x0, y0) // la sombra ya viene dibujada en el título
     // texto chico con rayitas a los costados, en el tono del mapa
     if (!hasSub) { ic.restore(); return }
     const small = Math.max(10, Math.round(big * 0.32))
     const sy = y + big * 0.95
     ic.translate(Math.round(slide(subIn)), 0)
-    ic.font = font(small)
+    // como "ORIGINAL SOUNDTRACK": Jost marfil en mayúsculas muy espaciadas, con los filetes dorados del kit
+    const sub = cfg.sub.toUpperCase()
+    ic.font = SUB_FONT(small)
+    if ('letterSpacing' in ic) ic.letterSpacing = `${Math.round(small * 0.45)}px`
     ic.textAlign = 'center'
     ic.textBaseline = 'middle'
-    const sw = ic.measureText(cfg.sub).width
-    ic.lineWidth = Math.max(2, small * 0.2)
-    ic.strokeStyle = cfg.edge
+    const sw = ic.measureText(sub).width
+    // guía: marfil #E7CBB2, borde oscuro de 1 px y sombra 0,+1 al 50%, sin brillo
+    ic.lineWidth = 2
+    ic.lineJoin = 'round'
+    ic.fillStyle = 'rgba(11, 8, 12, .5)'
+    ic.fillText(sub, width / 2, sy + 1)
+    ic.strokeStyle = 'rgba(15, 12, 20, .85)'
+    ic.strokeText(sub, width / 2, sy)
     ic.fillStyle = cfg.subColor
-    ic.strokeText(cfg.sub, width / 2, sy)
-    ic.fillText(cfg.sub, width / 2, sy)
-    const dash = Math.round(small * 2.2 * subIn)
-    const gap = Math.round(small * 0.8)
-    const lh = Math.max(2, Math.round(small * 0.22))
-    ic.fillStyle = cfg.mid
-    for (const side of [-1, 1]) {
-        const xEdge = width / 2 + side * (sw / 2 + gap)
-        ic.fillRect(side < 0 ? xEdge - dash : xEdge, Math.round(sy - lh / 2), dash, lh)
-        ic.fillRect(side < 0 ? xEdge - dash - lh * 3 : xEdge + dash + lh * 2, Math.round(sy - lh / 2), lh, lh) // puntito
-    }
+    ic.fillText(sub, width / 2, sy)
+    if ('letterSpacing' in ic) ic.letterSpacing = '0px'
+    drawKitLines(ic, width / 2, sy, sw, Math.round(small * 3.4 * subIn), Math.round(small * 0.6))
     ic.restore()
 }
 
 // lienzo aparte para el nombre del mapa: degradé en franjas, borde y un brillo que lo cruza una vez
 const introArt = { canvas: null, shadow: null }
 function mapIntroArt(name, px, tw, pad, cfg, t, store = introArt) {
-    const w = tw + pad * 2
-    const h = Math.ceil(px * 1.3) + pad * 2
-    for (const k of ['canvas', 'shadow']) {
-        if (!store[k]) store[k] = document.createElement('canvas')
-        if (store[k].width !== w || store[k].height !== h) { store[k].width = w; store[k].height = h }
-    }
-    const c = store.canvas.getContext('2d')
-    const cx = w / 2
-    const cy = h / 2
-    const top = cy - px / 2
-    c.clearRect(0, 0, w, h)
-    c.font = `${px}px "Press Start 2P", "TH Japanese", monospace`
+    // v0.34 (Andres, con la imagen de "BEFORE THE STORM"): romana de mayúsculas clásica (TH Banner), lisa, con la
+    // cara en oro (un poco más clara arriba), contorno fino oscuro y una sombra dura corta abajo. Se arma una sola vez
+    // por texto, tamaño y color (y otra vez cuando termina de cargar la letra), nunca en cada cuadro.
+    const ready = bannerReady()
+    const key = `${name}|${px}|${cfg.mid}|${ready}`
+    if (store.key === key && store.canvas) return { canvas: store.canvas, shadow: null, width: store.canvas.width, height: store.canvas.height }
+    const font = PIXEL_FONT(px)
+    if (!store.canvas) store.canvas = document.createElement('canvas')
+    const cv = store.canvas
+    const m = cv.getContext('2d')
+    m.font = font
+    if ('letterSpacing' in m) m.letterSpacing = `${Math.round(px * 0.02)}px`
+    const line = Math.max(2, Math.round(px * 0.09)) // contorno fino (el ancho del trazo es el doble: la mitad queda afuera)
+    const drop = Math.max(1, Math.round(px * 0.06)) // sombra abajo
+    const w = Math.ceil(m.measureText(name).width) + line * 2 + 6
+    const h = Math.ceil(px * 1.45) + line * 2 + drop + 2
+    cv.width = w
+    cv.height = h
+    const c = cv.getContext('2d')
+    c.font = font
+    if ('letterSpacing' in c) c.letterSpacing = `${Math.round(px * 0.02)}px`
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    // letra: tres franjas duras de arriba abajo (claro, medio, oscuro), como el pixel art
-    const fill = c.createLinearGradient(0, top, 0, top + px)
-    fill.addColorStop(0, cfg.top)
-    fill.addColorStop(0.34, cfg.top)
-    fill.addColorStop(0.34, cfg.mid)
-    fill.addColorStop(0.68, cfg.mid)
-    fill.addColorStop(0.68, cfg.low)
-    fill.addColorStop(1, cfg.low)
-    c.fillStyle = fill
-    c.fillText(name, cx, cy)
-    // brillo: una franja clara en diagonal cruza las letras una vez, apenas terminan de entrar
-    const sweepMs = 900
-    const st = (t - MAP_INTRO.inMs * 0.6) / sweepMs
-    if (st > 0 && st < 1) {
-        const bx = -w * 0.3 + st * w * 1.6
-        const shine = c.createLinearGradient(bx - px, 0, bx + px, px * 0.6)
-        shine.addColorStop(0, 'rgba(255,255,255,0)')
-        shine.addColorStop(0.5, 'rgba(255,255,255,.85)')
-        shine.addColorStop(1, 'rgba(255,255,255,0)')
-        c.globalCompositeOperation = 'source-atop'
-        c.fillStyle = shine
-        c.fillRect(0, 0, w, h)
-        c.globalCompositeOperation = 'source-over'
-    }
-    // borde: uno oscuro del tono del mapa por detrás de la letra
-    c.globalCompositeOperation = 'destination-over'
-    c.lineJoin = 'miter'
-    c.lineWidth = Math.max(4, px * 0.2)
-    c.strokeStyle = cfg.edge
+    c.lineJoin = 'round'
+    const cx = w / 2
+    const cy = Math.round((h - drop) / 2)
+    // sombra dura abajo, del color oscuro de cada aviso
+    c.fillStyle = cfg.shade || '#2a120c'
+    c.strokeStyle = cfg.shade || '#2a120c'
+    c.lineWidth = line
+    c.strokeText(name, cx, cy + drop)
+    c.fillText(name, cx, cy + drop)
+    // contorno fino oscuro
+    c.strokeStyle = cfg.edge || '#0b0612'
+    c.lineWidth = line
     c.strokeText(name, cx, cy)
-    c.globalCompositeOperation = 'source-over'
-    // sombra: la misma silueta, toda del color del borde
-    const s = store.shadow.getContext('2d')
-    s.clearRect(0, 0, w, h)
-    s.drawImage(store.canvas, 0, 0)
-    s.globalCompositeOperation = 'source-in'
-    s.fillStyle = cfg.edge
-    s.fillRect(0, 0, w, h)
-    s.globalCompositeOperation = 'source-over'
-    return { canvas: store.canvas, shadow: store.shadow, width: w, height: h }
+    // cara: oro pleno, más claro arriba (como la referencia), sin halo afuera
+    const g = c.createLinearGradient(0, cy - px * 0.5, 0, cy + px * 0.45)
+    g.addColorStop(0, cfg.top)
+    g.addColorStop(0.45, cfg.mid)
+    g.addColorStop(1, cfg.mid)
+    c.fillStyle = g
+    c.fillText(name, cx, cy)
+    store.key = key
+    return { canvas: cv, shadow: null, width: w, height: h }
 }
 
-// v0.29 (Andres: "que sigan con la estética del juego"): los avisos de titanes usan la misma letra pixel que el cartel
+// v0.29 (Andres: "que sigan con la estética del juego"): los avisos de titanes usan la misma letra que el cartel
 // del mapa, con sus franjas de color, borde y sombra dura (antes Oswald liso). Colores propios de cada aviso.
-const PIXEL_FONT = (px) => `${px}px "Press Start 2P", "TH Japanese", monospace`
+// v0.34 (Andres: "la nueva estética en todo el juego"): la letra de títulos de su kit (Arvo Bold, mayúsculas) con
+// contorno #0B0612 y sombra cobriza abajo, como "HERE THEY COME"; los colores, de las rampas de su guía.
+// v0.34 (Andres: "BEFORE THE STORM"): nombre del mapa y avisos de titanes en una romana de mayúsculas clásica
+// (Libre Baskerville Bold como "TH Banner"), lisa y no pixelada, oro con contorno fino oscuro y sombra abajo
+const BANNER_FAMILY = '"TH Banner", "TH Title", "TH Japanese", Georgia, serif'
+const PIXEL_FONT = (px) => `700 ${Math.round(px)}px ${BANNER_FAMILY}`
+const bannerReady = () => { try { return document.fonts?.check?.('700 20px "TH Banner"') ? 1 : 0 } catch (e) { return 0 } }
+const SUB_FONT = (px) => `400 ${Math.round(px * 1.25)}px "TH Sub", "TH Japanese", system-ui, sans-serif`
 const ALERT_TITLE = {
-    WARN: { top: '#ffe2d6', mid: '#ff4636', low: '#b0101c', edge: '#2a0006', glow: '200, 20, 30' }, // ¡Vienen titanes!
-    INVASION: { top: '#f7efff', mid: '#c89bf6', low: '#7a45c4', edge: '#1c0730', glow: '120, 64, 200', subColor: '#ff6a55', subEdge: '#2a0006' }, // entrada de titanes
-    DARK: { top: '#f3e2ff', mid: '#c77dff', low: '#7d2fc0', edge: '#1a0026', glow: '120, 30, 170' }, // copia oscura
+    WARN: { top: '#ffd39a', mid: '#e37665', low: '#ad3839', edge: '#0b0612', shade: '#2d0a0c', glow: '173, 56, 57' }, // ¡Vienen titanes!
+    INVASION: { top: '#ffd39a', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#2a120c', glow: '117, 74, 156', subColor: '#e7cbb2', subEdge: '#0b0612' }, // entrada de titanes: como "HERE THEY COME"
+    DARK: { top: '#fff1d5', mid: '#c897f1', low: '#754a9c', edge: '#0b0612', shade: '#2a1638', glow: '117, 74, 156' }, // copia oscura
+}
+// los filetes dorados del kit (los mismos de los títulos de pantalla), para los costados de los textos chicos
+const KIT_LINES = (() => {
+    if (typeof Image === 'undefined') return {}
+    const L1 = new Image(); L1.src = './assets/ui/linea-superior-izquierda.png'
+    const R1 = new Image(); R1.src = './assets/ui/linea-superior-derecha.png'
+    return { left: L1, right: R1 }
+})()
+/** Filetes del kit a los dos lados de un texto centrado en (cx, cy) de ancho tw; len es el largo de cada uno. */
+function drawKitLines(c, cx, cy, tw, len, gap) {
+    const { left, right } = KIT_LINES
+    if (!left?.complete || !left.naturalWidth || !right?.complete || !right.naturalWidth) return
+    const h = Math.max(3, Math.round(len * left.naturalHeight / left.naturalWidth))
+    const sm = c.imageSmoothingEnabled
+    c.imageSmoothingEnabled = false
+    c.drawImage(left, Math.round(cx - tw / 2 - gap - len), Math.round(cy - h / 2), Math.round(len), h)
+    c.drawImage(right, Math.round(cx + tw / 2 + gap), Math.round(cy - h / 2), Math.round(len), h)
+    c.imageSmoothingEnabled = sm
+}
+// la letra de títulos tiene que estar cargada antes de dibujar los carteles en el lienzo
+if (typeof document !== 'undefined' && document.fonts && document.fonts.load) {
+    for (const f of ['700 20px "TH Title"', '700 20px "TH Banner"', '400 20px "TH Sub"']) document.fonts.load(f).catch(() => {})
 }
 const warnArt = { canvas: null, shadow: null }
 const bossArt = { canvas: null, shadow: null }
@@ -4971,11 +5065,6 @@ function drawPixelTitle(c, text, cx, cy, px, cfg, store) {
     const art = mapIntroArt(text, px, tw, Math.ceil(px * 0.3), cfg, -1, store)
     const x0 = Math.round(cx - art.width / 2)
     const y0 = Math.round(cy - art.height / 2)
-    const sh = Math.max(3, Math.round(px * 0.08))
-    c.save()
-    c.globalAlpha *= 0.85
-    c.drawImage(art.shadow, x0 + sh, y0 + sh)
-    c.restore()
     c.drawImage(art.canvas, x0, y0)
     return art.width
 }
@@ -4997,7 +5086,7 @@ const WARN_SIGN = [
     'oYYYkYYYo',
     'ooooooooo',
 ]
-const WARN_SIGN_COLORS = { o: '#2a0006', Y: '#ffcf3a', k: '#2a0006' }
+const WARN_SIGN_COLORS = { o: '#0b0612', Y: '#ffba64', k: '#0b0612' }
 function drawWarnSign(c, cx, cy, u) {
     for (let r = 0; r < WARN_SIGN.length; r++) {
         for (let col = 0; col < WARN_SIGN[r].length; col++) {
@@ -5011,15 +5100,16 @@ function drawWarnSign(c, cx, cy, u) {
 /** Franja de fondo de un aviso: oscura en el medio, teñida a los costados, con filos finos del color del aviso. */
 function drawAlertBand(c, width, top, h, glow, px) {
     const band = c.createLinearGradient(0, 0, width, 0)
-    band.addColorStop(0, `rgba(${glow}, .25)`)
-    band.addColorStop(0.5, 'rgba(0, 0, 0, .6)')
-    band.addColorStop(1, `rgba(${glow}, .25)`)
+    band.addColorStop(0, `rgba(${glow}, .22)`)
+    band.addColorStop(0.5, 'rgba(15, 12, 20, .74)')
+    band.addColorStop(1, `rgba(${glow}, .22)`)
     c.fillStyle = band
     c.fillRect(0, top, width, h)
+    // filos dorados del kit (oro envejecido en las puntas, oro de título en el medio)
     const edge = c.createLinearGradient(0, 0, width, 0)
-    edge.addColorStop(0, `rgba(${glow}, 0)`)
-    edge.addColorStop(0.5, `rgba(${glow}, .95)`)
-    edge.addColorStop(1, `rgba(${glow}, 0)`)
+    edge.addColorStop(0, 'rgba(136, 80, 59, 0)')
+    edge.addColorStop(0.5, 'rgba(255, 186, 100, .95)')
+    edge.addColorStop(1, 'rgba(136, 80, 59, 0)')
     c.fillStyle = edge
     const hair = Math.max(2, Math.round(px * 0.06))
     c.fillRect(0, top, width, hair)
@@ -5044,22 +5134,28 @@ function drawBossIntro() {
     const name = intro.name.toUpperCase()
     const title = intro.title.toUpperCase()
     // v0.29: letra pixel con franjas violetas, borde y sombra, como el cartel del mapa
-    const px = pixelFit(c, name, Math.round(big * 0.62), width * 0.86)
-    const small = pixelFit(c, title, Math.max(9, Math.round(big * 0.24)), width * 0.8)
+    const px = pixelFit(c, name, Math.round(big * 0.5), width * 0.8)
+    const small = Math.max(9, Math.round(big * 0.2))
     const top = height * 0.34
     const bandH = px * 1.5 + small * 2.4
     drawAlertBand(c, width, top, bandH, cfg.glow, px)
     drawPixelTitle(c, name, width / 2, top + px * 1.0, px, cfg, bossArt)
-    c.font = PIXEL_FONT(small)
+    c.font = SUB_FONT(small)
+    if ('letterSpacing' in c) c.letterSpacing = `${Math.round(small * 0.45)}px`
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.lineJoin = 'miter'
-    c.lineWidth = Math.max(3, small * 0.3)
-    c.strokeStyle = cfg.subEdge
-    c.fillStyle = cfg.subColor
+    c.lineJoin = 'round'
+    // como "ORIGINAL SOUNDTRACK": marfil, borde de 1 px, sombra 0,+1 al 50% y los filetes dorados del kit
     const sy = top + px * 1.55 + small * 1.0
+    const sw = c.measureText(title).width
+    c.fillStyle = 'rgba(11, 8, 12, .5)'
+    c.fillText(title, width / 2, sy + 1)
+    c.lineWidth = 2
+    c.strokeStyle = 'rgba(15, 12, 20, .85)'
     c.strokeText(title, width / 2, sy)
+    c.fillStyle = cfg.subColor
     c.fillText(title, width / 2, sy)
+    drawKitLines(c, width / 2, sy, sw, Math.round(small * 3.4), Math.round(small * 0.6))
     c.restore()
 }
 
@@ -5096,33 +5192,43 @@ function drawBossBar() {
         ? clamp(inv.titans.reduce((a, t) => a + Math.max(0, t.dead ? 0 : t.hp), 0) / (DEMO.invasion.count * b.maxHp), 0, 1)
         : clamp(b.hp / b.maxHp, 0, 1)
     ctx.save()
-    ctx.fillStyle = 'rgba(0,0,0,.75)'
+    // v0.34: marco de bronce y oro como las barras del kit, fondo violeta noche
+    ctx.fillStyle = '#0b0612'
+    ctx.fillRect(x - 5, y - 5, w + 10, h + 10)
+    ctx.fillStyle = b.enraged ? '#ad3839' : '#88503b'
+    ctx.fillRect(x - 4, y - 4, w + 8, h + 8)
+    ctx.fillStyle = b.enraged ? '#e37665' : '#ffba64'
+    ctx.fillRect(x - 4, y - 4, w + 8, 1)
+    ctx.fillStyle = '#bb825c'
     ctx.fillRect(x - 3, y - 3, w + 6, h + 6)
-    ctx.strokeStyle = b.enraged ? '#e0473a' : b.copy ? '#b06cff' : '#8a5cd6'
-    ctx.lineWidth = 2
-    ctx.strokeRect(x - 3, y - 3, w + 6, h + 6)
+    ctx.fillStyle = '#1a1425'
+    ctx.fillRect(x - 1, y - 1, w + 2, h + 2)
     const g = ctx.createLinearGradient(x, 0, x + w, 0)
-    g.addColorStop(0, '#5b0f1c')
-    g.addColorStop(1, b.enraged ? '#e0473a' : '#7a3fd0')
+    g.addColorStop(0, '#5b2223')
+    g.addColorStop(1, b.enraged ? '#e37665' : b.copy ? '#c897f1' : '#ad3839')
     ctx.fillStyle = g
     ctx.fillRect(x, y, Math.round(w * ratio), h)
     ctx.fillStyle = 'rgba(255,255,255,.18)'
     ctx.fillRect(x, y, Math.round(w * ratio), Math.max(2, Math.round(h * 0.3)))
     ctx.fillStyle = 'rgba(255,255,255,.7)'
     if (!inv) ctx.fillRect(Math.round(x + w * BOSS.rageAt) - 1, y - 2, 2, h + 4) // la mitad: ahí se enfurece
-    ctx.font = `bold ${label}px Oswald, sans-serif`
+    ctx.font = PIXEL_FONT(Math.round(label * 0.78))
     ctx.textAlign = 'center'
     ctx.textBaseline = 'bottom'
-    ctx.fillStyle = '#fff'
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = Math.max(3, label * 0.22)
+    ctx.strokeStyle = '#0b0612'
+    ctx.fillStyle = '#ffba64'
+    const say = (txt, fx, fy) => { ctx.strokeText(txt, fx, fy); ctx.fillText(txt, fx, fy) }
     const rage = b.enraged ? L(' · enraged', ' · furioso') : ''
     if (inv) {
         const left = DEMO.invasion.count - inv.titans.filter((t) => t.dead).length
-        ctx.fillText(`${BOSS.icon} ${L('TITAN INVASION', 'INVASIÓN DE TITANES')} · ${left}/${DEMO.invasion.count}`, width / 2, y - 5)
+        say(`${BOSS.icon} ${L('TITAN INVASION', 'INVASIÓN DE TITANES')} · ${left}/${DEMO.invasion.count}`, width / 2, y - 5)
     } else if (b.copy) {
         const who = NICK ? L(`DARK COPY OF ${NICK.toUpperCase()}`, `COPIA OSCURA DE ${NICK.toUpperCase()}`, `${NICK.toUpperCase()}のダークコピー`) : L('YOUR DARK COPY', 'TU COPIA OSCURA')
-        ctx.fillText(`🌑 ${who} · ${L('Lv.', 'Lv.')} ${b.level}${rage}`, width / 2, y - 5)
+        say(`🌑 ${who} · ${L('Lv.', 'Lv.')} ${b.level}${rage}`, width / 2, y - 5)
     } else {
-        ctx.fillText(`${BOSS.icon} ${BOSS.name.toUpperCase()}${rage}`, width / 2, y - 5)
+        say(`${BOSS.icon} ${BOSS.name.toUpperCase()}${rage}`, width / 2, y - 5)
     }
     ctx.restore()
 }
@@ -5171,17 +5277,60 @@ function updateMatchTimer(now) {
     if (dom.matchHud) dom.matchHud.hidden = !m && !state.demo
     const t = m ? Math.max(0, now - m.at) : d ? Math.max(0, now - d.startAt) : 0
     const ng = state.ng ? ` · NG+${state.ng > 1 ? state.ng : ''}` : ''
-    const text = d ? `⏱ ${fmtTime(Math.min(t, DEMO.matchMs))} / ${fmtTime(DEMO.matchMs)}` : !m ? '' : m.boss ? `${BOSS.icon} ${fmtTime(t)}${ng}` : `⏱ ${fmtTime(Math.min(t, MATCH.bossAt))} / ${fmtTime(MATCH.bossAt)}${ng}`
-    if (dom.matchTimer.textContent !== text) dom.matchTimer.textContent = text
-    const kills = m || state.demo ? `💀 ${state.kills}` : ''
-    if (dom.killCount && dom.killCount.textContent !== kills) dom.killCount.textContent = kills
+    // v0.34 (Andres: "modernizar el reloj y timer/kills/dps"): el tiempo grande y el total al lado más chico; abajo una
+    // fila de casillas (valor y su nombre chiquito) para ratas, DPS, daño total y XP, separadas por filetes
+    const now0 = d ? fmtTime(Math.min(t, DEMO.matchMs)) : !m ? '' : m.boss ? `${BOSS.icon} ${fmtTime(t)}` : fmtTime(Math.min(t, MATCH.bossAt))
+    const max0 = d ? `/ ${fmtTime(DEMO.matchMs)}` : !m || m.boss ? '' : `/ ${fmtTime(MATCH.bossAt)}`
+    const text = `${now0}|${max0}${ng}`
+    if (dom.matchTimer._t !== text) {
+        dom.matchTimer._t = text
+        if (!dom.matchTimer._now) {
+            dom.matchTimer.textContent = ''
+            dom.matchTimer._now = document.createElement('b')
+            dom.matchTimer._now.className = 't-now'
+            dom.matchTimer._max = document.createElement('span')
+            dom.matchTimer._max.className = 't-max'
+            dom.matchTimer.append(dom.matchTimer._now, dom.matchTimer._max)
+        }
+        dom.matchTimer._now.textContent = now0
+        dom.matchTimer._max.textContent = `${max0}${ng}`
+    }
+    if (dom.killCount) setHudCell(dom.killCount, m || state.demo ? fmtNum(state.kills) : '', L('Rats', 'Ratas', 'ネズミ'))
     // Andres v0.27: DPS promedio desde el principio de la partida (daño total / tiempo jugado, sin pausas), el daño total al lado y la experiencia ganada
     if (dom.runStats) {
         const r = state.run || { dmg: 0, xp: 0 }
         const dps = t >= 1000 ? r.dmg / (t / 1000) : 0
-        const stats = m || d ? `⚔ ${fmtNum(dps)} DPS · ${fmtNum(r.dmg)} · ✨ ${fmtNum(r.xp)} XP` : ''
-        if (dom.runStats.textContent !== stats) dom.runStats.textContent = stats
+        const on = Boolean(m || d)
+        if (!dom.runStats._cells) {
+            dom.runStats.textContent = ''
+            dom.runStats._cells = [0, 1, 2].map(() => {
+                const cell = document.createElement('span')
+                cell.className = 'hud-cell'
+                dom.runStats.append(cell)
+                return cell
+            })
+        }
+        dom.runStats.hidden = !on
+        const [cDps, cDmg, cXp] = dom.runStats._cells
+        setHudCell(cDps, on ? fmtNum(dps) : '', 'DPS')
+        setHudCell(cDmg, on ? fmtNum(r.dmg) : '', L('Damage', 'Daño', 'ダメージ'))
+        setHudCell(cXp, on ? fmtNum(r.xp) : '', 'XP')
     }
+}
+
+/** Una casilla del reloj: el número arriba y su nombre chiquito abajo; solo toca el texto cuando cambia. */
+function setHudCell(cell, value, label) {
+    if (!cell._v) {
+        cell.textContent = ''
+        cell._v = document.createElement('b')
+        cell._v.className = 'hud-v'
+        cell._l = document.createElement('small')
+        cell._l.className = 'hud-l'
+        cell.append(cell._v, cell._l)
+    }
+    if (cell._v.textContent !== value) cell._v.textContent = value
+    if (cell._l.textContent !== label) cell._l.textContent = label
+    cell.hidden = !value
 }
 
 /** Números del contador: enteros con separador de miles; desde 100 mil, en k (y M), con un decimal. */
@@ -5513,6 +5662,17 @@ function revivePlayer() {
     updateMapStatus()
 }
 
+const SHOW_TC_PILL = false // Andres v0.34: esconder la tarjeta de Titan Coins hasta que tenga su estilo nuevo
+/** Íconos de las tarjetas del menú en pixel art propio al estilo del kit (v0.35, scripts/build-ui-icons.py). */
+const MODE_ICONS = { '🔒': 'candado', '⚔️': 'espadas' }
+function setModeIcon(el, v) {
+    if (!el) return
+    const n = MODE_ICONS[v]
+    if (!n) { el.textContent = v; return }
+    if (el.dataset.icon === n) return
+    el.dataset.icon = n
+    el.innerHTML = `<img class="pix-icon mode-art" alt="" src="./assets/ui/icono-${n}.png" width="32" height="32" draggable="false">`
+}
 /** Tarjeta "New Game+" del menú: siempre está; bloqueada (con candado) hasta que ganes la partida normal. */
 function updateNgCard() {
     const card = document.querySelector('[data-mode="ngplus"]')
@@ -5523,7 +5683,8 @@ function updateNgCard() {
     card.classList.toggle('is-locked', !n)
     card.setAttribute('aria-disabled', String(!n))
     const set = (sel, text) => { const el = card.querySelector(sel); if (el) el.textContent = text }
-    set('.mode-icon', n ? '✨' : '🔒')
+    const ico = card.querySelector('.mode-icon')
+    if (ico) { if (n) delete ico.dataset.icon; setModeIcon(ico, n ? '✨' : '🔒') }
     set('.mode-name', `${L('New Game+', 'Nueva partida+')}${ngLabel(n)}`)
     set('.mode-desc', n ? L('Tougher hordes', 'Hordas más duras') : I18n.t('mode.ng.locked'))
 }
@@ -6273,6 +6434,9 @@ function boosted(c, now, balls, kind = 'bolt') {
     if (c !== state.player) return balls
     const k = powerOf(c, now, 'ult') * powerScale(c.level) * (kind === 'bolt' ? 1 + Math.max(0, gearBonus(c, 'bolt') - GEAR_SLOTS.bolt.per) : 1)
     for (const b of balls) b.power = (b.power || 1) * k
+    // Andres (v0.34): las bolas de la habilidad de clase atraviesan a los enemigos: siguen hasta su alcance y le pegan
+    // una vez a cada uno a su paso, con el daño de siempre
+    if (kind === 'ult') for (const b of balls) b.pierce = true
     if (kind === 'bolt') {
         // Andres: las bolas de luz del escudo crecen +10% por nivel del rayo de luz (golpe y dibujo), y al máximo
         // (nivel 5, y siempre en la Demo automática) se ven con puntas, anillo y chispas
@@ -6868,7 +7032,16 @@ function addDamageNumber(target, damage, mult, excellent = false) {
         excellent, // golpe excelente: verde y más grande
         at: clock(),
     })
-    if (state.floaters.length > 60) state.floaters.shift()
+    // v0.34 (Andres: "al recibir daño a veces no"): con muchos golpes por segundo esto sacaba el número más viejo,
+    // que muchas veces era el "-N" rojo de tu daño recibido, y desaparecía enseguida. Ahora se saca el número de daño a
+    // un enemigo más viejo; los tuyos (hurt) se quedan su tiempo (HURT.ms) y tienen su propio tope (HURT.max)
+    trimFloaters()
+}
+/** Tope de números en pantalla: saca el más viejo que no sea tu daño recibido (ver addDamageNumber). */
+function trimFloaters() {
+    if (state.floaters.length <= 60) return
+    const i = state.floaters.findIndex((f) => !f.hurt)
+    if (i >= 0) state.floaters.splice(i, 1)
 }
 
 /**
@@ -6999,12 +7172,12 @@ function drawHurtNumbers({ world, camX, camY, time }) {
         const x = Math.round(f.x * world - camX)
         const y = Math.round((f.y - HURT.rise * t) * world - camY)
         c.globalAlpha = t < 0.5 ? 1 : 1 - (t - 0.5) / 0.5
-        c.font = `700 ${size}px ${DAMAGE_FONT}`
+        c.font = `700 ${Math.round(size * DAMAGE_K)}px ${DAMAGE_FONT}`
         const text = `-${Math.round(f.damage).toLocaleString('en-US')}`
         c.lineWidth = Math.max(2, size * 0.18)
-        c.strokeStyle = 'rgba(0, 0, 0, 0.9)'
+        c.strokeStyle = '#0b0612'
         c.strokeText(text, x, y)
-        c.fillStyle = '#ff3b30'
+        c.fillStyle = '#e37665' // rojo de la vida del kit
         c.fillText(text, x, y)
     }
     c.restore()
@@ -7014,26 +7187,30 @@ function drawHurtNumbers({ world, camX, camY, time }) {
 function addHealNumber(target, healed, now) {
     const head = target.y + target.size - target.size * (target.scale || 1) * SPRITE_ZOOM * 0.9
     state.floaters.push({ x: target.x + target.size / 2, y: head, damage: `+${healed}`, mult: 1, heal: true, at: now })
-    if (state.floaters.length > 60) state.floaters.shift()
+    trimFloaters()
 }
 
 // Colores al estilo de los MMO clásicos: el daño que hacés es naranja dorado, el excelente verde lima y el que
 // recibís rojo. Ventaja: un poco más grande y brillante. Desventaja: más chico y apagado.
+// v0.34 (Andres: "adapta el nuevo estilo en el número de los daños"): colores de las rampas de oro de su guía y
+// contorno fino #0B0612; el excelente sigue verde (así lo explica Cómo jugar), en un verde más apagado que combina.
 const DAMAGE_STYLE = {
-    advantage: { size: 1.2, top: '#ffbc3a', bottom: '#ffa82a' },
-    neutral: { size: 1, top: '#ffaa2a', bottom: '#ff9a1a' }, // naranja dorado, casi plano
-    disadvantage: { size: 0.85, top: '#d49a50', bottom: '#c88a40' },
-    hurt: { size: 1, top: '#ff7a5a', bottom: '#d81e1e' },
-    excellent: { size: 1.3, top: '#6dff45', bottom: '#14cc1e' }, // daño excelente: verde lima fuerte
+    advantage: { size: 1.2, top: '#fff1d5', bottom: '#ffba64' },
+    neutral: { size: 1, top: '#ffd39a', bottom: '#ffba64' }, // oro de título
+    disadvantage: { size: 0.85, top: '#e7cbb2', bottom: '#cc9770' },
+    hurt: { size: 1, top: '#e37665', bottom: '#b34e4b' },
+    excellent: { size: 1.3, top: '#c8f59a', bottom: '#5fbf45' }, // daño excelente: verde
 }
 const FLOAT_MS = 1000
 // Fuente de los números de daño: Oswald Bold (propia del repo, SIL OFL). Hasta que cargue no se dibujan números,
 // para que no salgan con otra letra; si tarda más de 3 s, se usa la de reserva.
-const DAMAGE_FONT = '"Oswald", Impact, "Arial Narrow", sans-serif'
+// v0.34: la letra de títulos del kit (Arvo Bold), un poco más chica porque es más ancha que Oswald
+const DAMAGE_FONT = '"TH Title", "Oswald", Impact, "Arial Narrow", sans-serif'
+const DAMAGE_K = 0.82
 const damageFont = { ready: false }
 try {
     if (document.fonts && document.fonts.load) {
-        document.fonts.load('700 20px "Oswald"').then(() => { damageFont.ready = true }, () => { damageFont.ready = true })
+        document.fonts.load('700 20px "TH Title"').then(() => { damageFont.ready = true }, () => { damageFont.ready = true })
         setTimeout(() => { damageFont.ready = true }, 3000)
     } else damageFont.ready = true
 } catch { damageFont.ready = true }
@@ -7058,7 +7235,7 @@ function damageCached(f, style, size) {
 }
 function damageBitmap(f, style, size) {
     const text = typeof f.damage === 'number' ? f.damage.toLocaleString('en-US') : String(f.damage) // 13,488
-    const lw = Math.max(2, size * 0.15) // borde negro fino
+    const lw = Math.max(2, size * 0.16) // borde oscuro fino #0B0612
     const small = Math.max(8, Math.round(size * 0.42))
     const label = f.excellent ? L('EXCELLENT', 'EXCELENTE') : ''
     const cv = dmgCanvas()
@@ -7077,7 +7254,9 @@ function damageBitmap(f, style, size) {
     g.lineJoin = 'round'
     g.font = `700 ${size}px ${DAMAGE_FONT}`
     g.lineWidth = lw
-    g.strokeStyle = 'rgba(0, 0, 0, 0.9)'
+    g.strokeStyle = '#0b0612'
+    g.fillStyle = 'rgba(107, 32, 22, 0.85)' // sombra cobriza 0,+1 como los títulos del kit
+    g.fillText(text, x, y + Math.max(1, Math.round(size * 0.07)))
     g.strokeText(text, x, y)
     if (f.heal) g.fillStyle = '#7fe6ff' // curación: celeste
     else {
@@ -7091,7 +7270,7 @@ function damageBitmap(f, style, size) {
         g.font = `700 ${small}px ${DAMAGE_FONT}`
         g.lineWidth = Math.max(2, small * 0.25)
         g.strokeText(label, x, y - size * 0.95)
-        g.fillStyle = '#9dff7a'
+        g.fillStyle = '#c8f59a'
         g.fillText(label, x, y - size * 0.95)
     }
     return { cv, size, ax: x, ay: y }
@@ -7104,7 +7283,7 @@ function drawDamageNumbers({ world, camX, camY, time }) {
     }
     state.floaters = keep
     if (!state.floaters.length || !damageFont.ready) return
-    const base = Math.max(10, world * 0.0166) // Oswald es angosta y alta; un 17% más chicos que antes (Andres: "solo un poco"), el excelente sigue más grande
+    const base = Math.max(10, world * 0.0166 * DAMAGE_K) // Oswald es angosta y alta; un 17% más chicos que antes (Andres: "solo un poco"), el excelente sigue más grande
     ctx.save()
     ctx.imageSmoothingEnabled = true
     for (const f of state.floaters) {
@@ -7654,12 +7833,12 @@ const secretCard = (mode, need, keys, openIcon) => (() => {
             taps = 0
             btn.classList.add('secret-open')
             const icon = btn.querySelector('.mode-icon')
-            if (icon) icon.textContent = openIcon
+            if (icon) { delete icon.dataset.icon; icon.textContent = openIcon }
             if (desc) desc.textContent = I18n.t(`${keys}.open`)
             sound?.fanfare?.()
             setTimeout(() => {
                 btn.classList.remove('secret-open', 'secret-tap')
-                if (icon) icon.textContent = '🔒'
+                setModeIcon(icon, '🔒')
                 if (desc) desc.textContent = I18n.t(`${keys}.desc`)
                 startGame(mode)
             }, SECRET.openMs)
@@ -8808,7 +8987,7 @@ const heroKnight = (() => {
         // Andres: más grande (1,6 veces lo de antes)
         const fs2 = Math.round(Math.max(14, Math.min(22, d * 0.104)))
         const k = Math.max(3, Math.round(fs2 / 5))
-        return { fs2, k, h: 9 * k }
+        return { fs2, k, h: 10 * k }
     }
     function nickTag(cx, y, d) {
         const fs = Math.round(Math.max(10, Math.min(15, d * 0.07)))
@@ -8824,42 +9003,84 @@ const heroKnight = (() => {
         c.fillText(NICK, cx, y)
         c.restore()
     }
-    /** Corona en pixel art (la misma que tenía el botón) con el master level, en una cajita oscura. */
+    /** Corona en pixel art con el master level, en una cajita oscura.
+        v0.34 (Andres: "modernizar las letras del cartel de Master Level"): marco de bronce y oro como el kit, corona con
+        volumen en la rampa de oro de su guía y el texto en la letra de títulos (Arvo Bold) en oro con contorno oscuro.
+        Los números quedan grandes y claros. */
     function mlBadge(cx, top, d, W = Infinity) {
         const { k, h } = mlBadgeSize(d)
         let { fs2 } = mlBadgeSize(d)
         // Andres: que diga "Master Lv.7" (igual en los dos idiomas), no solo el número
-        const ml = `Master Lv.${master.lv}`
+        const label = 'Master Lv.'
+        const num = String(master.lv)
         c.save()
         c.textBaseline = 'alphabetic'
         c.lineJoin = 'round'
-        const cw = 9 * k
-        const padX = 2 * k
-        const font = () => { c.font = `${fs2}px "Press Start 2P", "TH Japanese", ui-monospace, monospace` }
-        font()
-        let tw = c.measureText(ml).width
+        const cw = 11 * k
+        const padX = 3 * k
+        let fl = Math.round(fs2 * 0.92) // "Master Lv." un poco más chico que el número
+        let fn = Math.round(fs2 * 1.12)
+        const fonts = () => [`700 ${fl}px "TH Title", "TH Japanese", Georgia, serif`, `700 ${fn}px "TH Title", "TH Japanese", Georgia, serif`]
+        const widths = () => { const [f1, f2] = fonts(); c.font = f1; const w1 = c.measureText(label).width; c.font = f2; return [w1, c.measureText(num).width] }
+        let [w1, w2] = widths()
+        const sp = Math.round(fs2 * 0.28)
         // con Master Lv.1000 o en un celular angosto, la letra achica para que la cajita entre entera
         const room = W - 8 - (padX * 2 + cw + Math.round(fs2 * 0.5))
-        if (tw > room && room > 0) { fs2 = Math.max(7, Math.floor(fs2 * room / tw)); font(); tw = c.measureText(ml).width }
+        if (w1 + sp + w2 > room && room > 0) {
+            const r = room / (w1 + sp + w2)
+            fl = Math.max(8, Math.floor(fl * r)); fn = Math.max(9, Math.floor(fn * r));
+            [w1, w2] = widths()
+        }
         const gap = Math.round(fs2 * 0.5)
-        const boxW = Math.round(padX + cw + gap + tw + padX)
+        const boxW = Math.round(padX + cw + gap + w1 + sp + w2 + padX)
         const x0 = Math.round(cx - boxW / 2)
-        c.fillStyle = 'rgba(12, 4, 8, 0.82)'
-        c.fillRect(x0, top, boxW, h)
-        c.strokeStyle = 'rgba(255, 196, 77, 0.55)'
-        c.lineWidth = Math.max(1, Math.round(k / 2))
-        c.strokeRect(x0 + 0.5, top + 0.5, boxW - 1, h - 1)
+        // marco del kit: contorno oscuro, bronce, filo de oro arriba, adentro violeta noche; esquinas cortadas
+        const cut = Math.max(2, Math.round(k * 0.7))
+        const rect = (x, y, w, hh, col) => { c.fillStyle = col; c.fillRect(x, y, w, hh) }
+        const plate = (o, col) => {
+            rect(x0 + o + cut, top + o, boxW - 2 * o - 2 * cut, h - 2 * o, col)
+            rect(x0 + o, top + o + cut, boxW - 2 * o, h - 2 * o - 2 * cut, col)
+            rect(x0 + o + Math.ceil(cut / 2), top + o + Math.ceil(cut / 2), boxW - 2 * o - 2 * Math.ceil(cut / 2), h - 2 * o - 2 * Math.ceil(cut / 2), col)
+        }
+        const b1 = Math.max(1, Math.round(k / 3))
+        plate(0, '#0b0612')
+        plate(b1, '#88503b')
+        rect(x0 + b1 + cut, top + b1, boxW - 2 * b1 - 2 * cut, b1, '#ffba64')
+        plate(b1 * 2, '#bb825c')
+        plate(b1 * 3, 'rgba(26, 20, 37, 0.96)')
+        // corona (diseño propio): contorno, rampa de oro de la guía y gema roja
         const cx0 = x0 + padX
-        const cy0 = top + k
+        const cy0 = top + Math.round((h - 8 * k) / 2)
         const px = (x, yy, ww, hh, col) => { c.fillStyle = col; c.fillRect(cx0 + x * k, cy0 + yy * k, ww * k, hh * k) }
-        NICK_CROWN.forEach(([x, yy]) => px(x, yy, 1, 1, '#ffc44d'))
-        px(0, 3, 9, 4, '#ffc44d')
-        px(0, 6, 9, 1, '#b8741a')
-        px(4, 4, 1, 1, '#e8433a')
-        px(1, 4, 1, 1, '#ffe9a8'); px(7, 4, 1, 1, '#ffe9a8')
-        c.fillStyle = '#ffd23f'
+        const CROWN = [
+            '.o...o...o.',
+            'oPo.oPo.oPo',
+            'oYo.oYo.oYo',
+            'oYYoYYYoYYo',
+            'oYGGYRYGGYo',
+            'oBBBBBBBBBo',
+            'oDDDDDDDDDo',
+            '.ooooooooo.',
+        ]
+        const COL = { o: '#0b0612', P: '#fff1d5', Y: '#ffba64', G: '#ffd39a', R: '#ad3839', B: '#bb825c', D: '#88503b' }
+        CROWN.forEach((row, r) => { for (let col = 0; col < row.length; col++) { const ch = row[col]; if (ch !== '.') px(col, r, 1, 1, COL[ch]) } })
+        // texto: "Master Lv." en marfil cálido y el número en oro de título, con contorno oscuro y sombra cobriza
+        const [f1, f2] = fonts()
+        const base = Math.round(top + h / 2 + fn * 0.36)
+        const tx = cx0 + cw + gap
+        const draw = (txt, x, font, col) => {
+            c.font = font
+            c.fillStyle = '#6b2016'
+            c.fillText(txt, x, base + Math.max(1, Math.round(fn * 0.09)))
+            c.lineWidth = Math.max(2, Math.round(fn * 0.16))
+            c.strokeStyle = '#0b0612'
+            c.strokeText(txt, x, base)
+            c.fillStyle = col
+            c.fillText(txt, x, base)
+        }
         c.textAlign = 'left'
-        c.fillText(ml, cx0 + cw + gap, Math.round(cy0 + 7 * k - (7 * k - fs2) / 2))
+        draw(label, tx, f1, '#e7cbb2')
+        draw(num, tx + w1 + sp, f2, '#ffba64')
         c.restore()
     }
     function loop(now) {
@@ -8873,6 +9094,7 @@ const heroKnight = (() => {
             if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 still = true
                 img.addEventListener('load', () => paint(0))
+                document.fonts?.load?.('700 20px "TH Title"')?.then?.(() => paint(0), () => {})
                 WIDE_HERO?.addEventListener?.('change', () => paint(0))
                 paint(0)
                 return
@@ -9665,6 +9887,8 @@ const tcDialog = (() => {
     function close() { if (wrap) wrap.hidden = true }
     function init() {
         wrap = $('tc-dialog')
+        // v0.34 (Andres): la tarjeta "0 TC +" escondida por ahora (también en la web); el resto de Titan Coins sigue igual
+        if (SHOW_TC_PILL) document.documentElement.classList.add('show-tc')
         document.querySelectorAll('[data-tc-open]').forEach((b) => b.addEventListener('click', () => open(b.dataset.tcOpen)))
         if (androidApp()) document.querySelectorAll('[data-tc-open]').forEach((b) => { b.tabIndex = -1; b.setAttribute('aria-disabled', 'true') })
         if (!wrap) return

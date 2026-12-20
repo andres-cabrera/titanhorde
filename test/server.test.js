@@ -589,7 +589,7 @@ test('food: the only way to heal in Play, rare, a little more likely with low li
   assert.match(css, /font-family: 'Oswald';[\s\S]*src: url\('\.\/assets\/fonts\/oswald-700\.woff2'\)/, 'damage numbers use a self-hosted Oswald Bold');
   assert.ok(fs.existsSync(path.join(__dirname, '../public/assets/fonts/OFL.txt')), 'the Oswald license ships with the font');
   assert.doesNotMatch(css + CLIENT, /fonts\.googleapis\.com|fonts\.gstatic\.com/, 'nothing is loaded from Google');
-  assert.match(CLIENT, /neutral: \{ size: 1, top: '#ffaa2a', bottom: '#ff9a1a' \}/, 'normal damage is a flat golden orange');
+  assert.match(CLIENT, /neutral: \{ size: 1, top: '#ffd39a', bottom: '#ffba64' \}/, 'v0.34: normal damage in the kit title gold');
   assert.match(CLIENT, /if \(state\.waves && !p\.dead\) p\.hp = Math\.max\(1, Math\.round\(p\.maxHp \* ratio\)\)/, 'leveling up does not heal in Play');
   assert.match(CLIENT, /boosted\(c, now, \[Combat\.fire\(armed\(c, now\)/);
   assert.match(CLIENT, /state\.waves && !state\.demo && this === state\.player\) \? 0/, 'no aura in Play (the demo keeps it)');
@@ -619,7 +619,7 @@ test('sound: an original epic theme and effects made with Web Audio, starting on
   assert.match(audio, /crisis: \{ src: '\.\/assets\/music\/crisis\.mp3'/, 'low-HP song: Crisis by PeriTune');
   assert.deepEqual(fs.readdirSync(path.join(__dirname, '../public/assets/music')).sort(), ['battlefield4.mp3', 'crisis.mp3', 'epic-battle-loop.ogg', 'epic-battle.mp3', 'epic.mp3', 'gothic-dark-intro.ogg', 'gothic-dark-loop.ogg', 'gothic-dark.mp3', 'prairie3-loop.ogg', 'prairie3.mp3'], 'only the licensed songs');
   // efectos: level-up (Universfield, Pixabay), los del 400 Sounds Pack (CC0) y los propios de scripts/build-sfx.py
-  const sfxFiles = ['bite.mp3', 'clone-death.mp3', 'curse.mp3', 'dash.mp3', 'death-bat.mp3', 'death-boss.mp3', 'death-mimic.mp3', 'death-rat-1.mp3', 'death-rat-2.mp3', 'death-rat-3.mp3', 'death-rat-big-1.mp3', 'death-rat-big-2.mp3', 'death-slime.mp3', 'gem-soft.mp3', 'gem.mp3', 'harsh-thud.mp3', 'hit-1.mp3', 'hit-2.mp3', 'hit-3.mp3', 'level-up.mp3', 'roll.mp3', 'sword-clash-1.mp3', 'sword-clash-2.mp3', 'sword-light.mp3', 'sword-slice.mp3', 'sword-unsheath.mp3', 'titan-charge.mp3', 'titan-cry.mp3', 'titan-slash.mp3', 'titan-voice.mp3', 'titan-warning.mp3', 'titan-wave.mp3', 'ult-spin.mp3', 'ultimate.mp3', 'weapon-equip.mp3', 'weapon-upgrade.mp3'];
+  const sfxFiles = ['bite.mp3', 'clone-death.mp3', 'curse.mp3', 'dash.mp3', 'death-bat.mp3', 'death-boss.mp3', 'death-mimic.mp3', 'death-rat-1.mp3', 'death-rat-2.mp3', 'death-rat-3.mp3', 'death-rat-big-1.mp3', 'death-rat-big-2.mp3', 'death-slime.mp3', 'gem-soft.mp3', 'gem.mp3', 'harsh-thud.mp3', 'hit-1.mp3', 'hit-2.mp3', 'hit-3.mp3', 'level-up-sting.mp3', 'level-up.mp3', 'roll.mp3', 'sword-clash-1.mp3', 'sword-clash-2.mp3', 'sword-light.mp3', 'sword-slice.mp3', 'sword-unsheath.mp3', 'titan-charge.mp3', 'titan-cry.mp3', 'titan-slash.mp3', 'titan-voice.mp3', 'titan-warning.mp3', 'titan-wave.mp3', 'ult-spin.mp3', 'ultimate.mp3', 'weapon-equip.mp3', 'weapon-upgrade.mp3'];
   const songFiles = ['battlefield4.mp3', 'crisis.mp3', 'epic-battle-loop.ogg', 'epic-battle.mp3', 'epic.mp3', 'gothic-dark-intro.ogg', 'gothic-dark-loop.ogg', 'gothic-dark.mp3', 'prairie3-loop.ogg', 'prairie3.mp3', ...sfxFiles];
   assert.deepEqual(fs.readdirSync(path.join(__dirname, '../public/assets/sfx')).sort(), sfxFiles, 'only the licensed or self-made sound effects');
   for (const [, file] of audio.matchAll(/'[^']*?([\w-]+\.(?:mp3|ogg|wav|m4a))'/g)) assert.ok(songFiles.includes(file), `no other audio files (${file})`);
@@ -710,7 +710,7 @@ test('excellent damage: a small base chance, raised by the Excellent set that dr
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.match(CLIENT, /chance: 0\.04, \/\/ 4% de base/);
   assert.match(CLIENT, /const excellent = Math\.random\(\) < excChance\(p\)/, 'every sword hit rolls for excellent damage');
-  assert.match(CLIENT, /excellent: \{ size: 1\.3, top: '#6dff45', bottom: '#14cc1e' \}/, 'excellent damage is green');
+  assert.match(CLIENT, /excellent: \{ size: 1\.3, top: '#c8f59a', bottom: '#5fbf45' \}/, 'excellent damage is green');
   assert.match(CLIENT, /if \(f\.heal\) g\.fillStyle = '#7fe6ff'/, 'healing is light blue so it does not look like excellent damage');
   for (const name of ['Excellent Helm', 'Excellent Armor', 'Excellent Gloves', 'Excellent Pants', 'Excellent Boots']) assert.match(CLIENT, new RegExp(`'${name}'`));
   assert.match(CLIENT, /cooldownMs: 90000,/, 'never two pieces back to back');
@@ -1045,7 +1045,11 @@ test('subir de nivel suena con "Level Up 08" de Universfield, por el bus de efec
   assert.ok(fs.existsSync(path.join(__dirname, '../public/assets/sfx/level-up.mp3')), 'the processed level-up sound is in the repo');
   assert.match(audio, /levelUp: \{ src: '\.\/assets\/sfx\/level-up\.mp3'/, 'the level-up sound file');
   assert.match(audio, /g\.connect\(sfxBus\)/, 'it goes through the effects bus, so the effects volume and mute apply');
-  assert.match(audio, /if \(!playSample\('levelUp', t\)\) sfx\.fanfare\(true\)/, 'falls back to the synthesized fanfare');
+  assert.match(audio, /if \(!playSample\('levelUp', t \+ \(sting \? 0\.3 : 0\), \{ vol: sting \? 0\.7 : 1 \}\) && !sting\) sfx\.fanfare\(true\)/, 'falls back to the synthesized fanfare');
+  // v0.34 (Andres): golpe fuerte propio al subir de nivel, antes del Level Up, y la música baja un momento
+  assert.match(audio, /levelUpSting: \{ src: '\.\/assets\/sfx\/level-up-sting\.mp3'/);
+  assert.match(audio, /const sting = playSample\('levelUpSting', t\)/);
+  assert.match(audio, /if \(sting\) duckMusic\(t, 1\.4\)/);
   assert.equal((client.match(/sound\?\.levelUp\(/g) || []).length, 1, 'only a real level up plays it');
   assert.match(client, /if \(gained > 0\) sound\?\.levelUp\(\)/, 'played whenever the player gains a level');
   assert.match(readme, /"Level Up 08" de Universfield.*Pixabay/, 'credited in the README with its license');
@@ -1203,7 +1207,8 @@ test('efectos en archivo: muertes, espada, golpes y el Titán, con más cuerpo y
 test('menú: ícono propio de la demo, fondo que pasea y cambio de armadura sin recargar', () => {
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   const svg = fs.readFileSync(path.join(__dirname, '../public/assets/icons/demo.svg'), 'utf8');
-  assert.match(html, /<img class="pix-icon" alt="" src="\.\/assets\/icons\/demo\.svg\?v=\d+">/);
+  // v0.34: el yelmo de la demo pasó a los íconos al estilo del kit (assets/ui/icono-yelmo.png); el svg viejo queda
+  assert.match(html, /<img class="pix-icon mode-art" alt="" src="\.\/assets\/ui\/icono-yelmo\.png\?v=\d+"/);
   assert.ok(!html.includes('🤖'));
   assert.match(svg, /^<svg [^>]*viewBox="0 0 16 16"/);
   assert.equal(I18n.t('mode.demo.desc'), 'Mirá al paladín jugar solo con su build máxima');
@@ -1295,7 +1300,7 @@ test('play: la copia oscura invade a mitad del mapa con aviso', () => {
   assert.match(CLIENT, /if \(minimapTap\(e\)\) return/, 'tapping the minimap opens it on phones');
   assert.match(CLIENT, /function clearInput\(\) \{\n\s*state\.bigMap = false/);
   assert.doesNotMatch(CLIENT, /bigMap[^\n]*pausedMs/, 'the game does not pause');
-  assert.match(CLIENT, /const base = Math\.max\(10, world \* 0\.0166\)/, 'damage numbers a bit smaller (Andres)');
+  assert.match(CLIENT, /const base = Math\.max\(10, world \* 0\.0166 \* DAMAGE_K\)/, 'damage numbers a bit smaller (Andres)');
   assert.match(CLIENT, /placeTopBadge\(view\.time\)/, 'the DEMO banner moves down if the gear strip or minimap sit above it');
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
   assert.match(css, /\.gear-slot \{[^}]*width: 30px;\s*height: 30px;\s*font-size: 18px;/, 'bigger gear strip (Andres)');
@@ -1338,8 +1343,8 @@ test('modo AFK: juega torpe toda la partida, XP de partida completa y 33% de mas
 
 test('cartel de entrada del mapa: Praderas, Mapa 1', () => {
   assert.match(CLIENT, /MEADOW: \{ icon: '🌳', get label\(\) \{ return L\('Meadows', 'Praderas'\) \} \}/);
-  assert.match(CLIENT, /MEADOW: \{ get sub\(\) \{ return L\('Map 1', 'Mapa 1'\) \}, top: '#e9ffb0'/, 'map colors (Andres)');
-  assert.match(CLIENT, /DARK: \{ sub: '', top: '#f1dcff'/, 'Abismo: only the map name (Andres v0.27)');
+  assert.match(CLIENT, /MEADOW: \{ get sub\(\) \{ return L\('Map 1', 'Mapa 1'\) \}, top: '#fff1d5', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#2a120c'/, 'v0.34: gold like the kit titles, dark drop like "BEFORE THE STORM"');
+  assert.match(CLIENT, /DARK: \{ sub: '', top: '#ffd39a', mid: '#ffba64'/, 'Abismo: only the map name (Andres v0.27)');
   assert.match(CLIENT, /const slide = \(k\) => -\(\(1 - k\) \*\* 3\) \* width \* 0\.6 \+ outK \*\* 2 \* width \* 0\.35/, 'slides in from the left (Andres)');
   assert.match(CLIENT, /function mapIntroArt\(name, px, tw, pad, cfg, t, store = introArt\)/);
   assert.match(CLIENT, /state\.mapIntro = \{ at: performance\.now\(\) \+ MAP_INTRO\.delayMs, map: state\.mapId \}/);
@@ -1354,9 +1359,9 @@ test('cartel de entrada del mapa: Praderas, Mapa 1', () => {
 
 test('versión del juego en el menú y en la partida', () => {
   const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(CLIENT, /const GAME_VERSION = '0\.33'/);
+  assert.match(CLIENT, /const GAME_VERSION = '0\.34'/);
   assert.equal((HTML.match(/data-version/g) || []).length, 3, 'entry logo, menu and map');
-  assert.match(HTML, /<span class="game-version game-version--boot" data-version>v0\.33 alpha<\/span><\/span><span class="logo-wing logo-wing--right"/, 'v0.29 (Andres): the entry screen logo shows the version too');
+  assert.match(HTML, /<\/span><span class="game-version game-version--boot" data-version>v0\.34 alpha<\/span><\/div>/, 'v0.29 (Andres): the entry screen logo shows the version too');
 });
 
 test('inventario: master level desbloquea armaduras, espadas, escudos y las Wings of Paladin, con bonos chicos y tope', () => {
@@ -1425,7 +1430,7 @@ test('navidad: cartel y nieve en el menú, por fecha y con interruptor', () => {
 test('espadazo y bolas de luz: crecen con el equipo, remate al máximo y destello que corta', () => {
   assert.match(CLIENT, /const swordK = \(c\) => 1 \+ gearLv\(c, 'weapon'\) \* MELEE\.perLv/);
   assert.match(CLIENT, /fxR: 1\.25, perLv: 0\.05, minK/);
-  assert.match(CLIENT, /const reach = \(e\) => MELEE\.reach \* slashK\(p\) \+ e\.size \* 0\.35/, 'hit reach follows the drawn slash');
+  assert.match(CLIENT, /const reach = \(e\) => MELEE\.reach \* slashK\(p\) \* SLASH\.reachK \+ e\.size \* 0\.35/, 'hit reach follows the drawn slash');
   assert.match(CLIENT, /minK: 0\.75, curve: 1\.3, slow: 0\.4 \}/, 'slash is half size without a sword and grows to the same max');
   assert.match(CLIENT, /const power = MELEE\.power \* slow \* powerOf\(p, now, 'sword'\)/, 'slower swings hit harder: same damage per second');
   assert.match(CLIENT, /if \(sl\.max\) drawSlashSpikes/);
@@ -1468,24 +1473,25 @@ test('el juego se llama Titan Horde (antes RetroArena) y lo guardado en el naveg
   const vm = require('vm');
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.match(html, /<title>TITAN HORDE<\/title>/);
-  assert.match(html, /<h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-wing logo-wing--left" aria-hidden="true"><\/span><span class="logo-words"><svg class="logo-word logo-titan" viewBox="0 0 48 8"/);
-  assert.match(html, /<\/svg>(<span class="game-version[^<]*<\/span>)?<\/span><span class="logo-wing logo-wing--right" aria-hidden="true"><\/span><\/(h1|div)>/, 'wings on both sides: gold left, red right');
+  // v0.34 (Andres): el logo de su portada de la música, en las cuatro piezas de su kit, con las coordenadas de su guía
+  assert.match(html, /<h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="\.\/assets\/ui\/logo-ala-izq\.png/);
+  assert.match(html, /logo-ala-der\.png[^"]*" width="212" height="283" alt="" draggable="false"><\/span><span class="game-version/, 'wings on both sides');
   const cssL = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
-  assert.match(cssL, /animation: logo-wing-flap 2s steps\(36\) infinite;/, 'the wings flap like the paladin wings, at 18 frames per second (Andres: 12 too choppy, smooth too fluid)');
-  assert.match(cssL, /logo-wing--right \{ background-image: url\("\.\/assets\/icons\/logo-wing-red\.png/);
-  assert.match(cssL, /to \{ background-position-x: 102\.8571%; \}/, '36/35: each step lands on a frame');
-  assert.doesNotMatch(cssL, /logo-wing-left|logo-wing-right \{|logo-wing-feathers/, 'no smooth CSS turn');
-  const size = (f) => { const b = fs.readFileSync(path.join(__dirname, '../public/assets/icons', f)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
-  for (const f of ['logo-wing-gold.png', 'logo-wing-red.png']) assert.deepStrictEqual(size(f), [109 * 36, 60], f + ' is a strip of 36 frames of 109x60');
-  assert.match(cssL, /aspect-ratio: 109 \/ 60;/);
-  const wingPy = fs.readFileSync(path.join(__dirname, '../scripts/build-logo-wing.py'), 'utf8');
-  assert.match(wingPy, /flap=math\.sin\(phase\)\*0\.09/, 'same flap as wingSprite in the game');
-  assert.match(wingPy, /STEPS=36\nROTATE=True/, 'the turn is drawn in the frames');
+  assert.match(cssL, /\.game-logo \.logo-wing--left \{ left: 0; top: 0; width: 24\.53%; transform-origin: 94% 79%;/, 'left wing flaps from its root (guide pivot)');
+  assert.match(cssL, /\.game-logo \.logo-wing--right \{ left: 76\.57%; top: 0\.35%; width: 23\.43%; transform-origin: 6% 79%;/);
+  assert.match(cssL, /\.game-logo \.logo-titan \{ left: 25\.52%; top: 26\.57%; width: 49\.72%; \}/);
   assert.match(cssL, /prefers-reduced-motion: reduce\) \{\n    \.game-logo \.logo-wing \{ animation: none; \}/, 'still with reduced motion');
-  assert.doesNotMatch(cssL, /logo-wing--right \{ transform: scaleX\(-1\)/);
-  assert.ok(fs.existsSync(path.join(__dirname, '../public/assets/icons/logo-wing-gold.png')) && fs.existsSync(path.join(__dirname, '../public/assets/icons/logo-wing-red.png')));
-  assert.match(html, /<svg class="logo-word logo-horde" viewBox="0 0 43 8"/);
-  assert.match(html, /M0 0h10v1h-10z/, 'the T top bar is wider than the other letters (10 vs 7)');
+  const size = (f) => { const b = fs.readFileSync(path.join(__dirname, '../public/assets/ui', f)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+  assert.deepStrictEqual(size('logo-ala-izq.png'), [222, 286]);
+  assert.deepStrictEqual(size('logo-titan.png'), [450, 89]);
+  assert.deepStrictEqual(size('logo-horde.png'), [455, 95]);
+  assert.deepStrictEqual(size('logo-ala-der.png'), [212, 283]);
+  assert.deepStrictEqual(size('marco-9slice.png'), [169, 147], 'kit frame at half size (borders 61)');
+  for (const f of ['arvo-700-latin.woff2', 'jost-400-latin.woff2', 'courier-prime-400-latin.woff2', 'OFL-Arvo.txt', 'OFL-Jost.txt', 'OFL-CourierPrime.txt']) assert.ok(fs.existsSync(path.join(__dirname, '../public/assets/fonts', f)), f);
+  assert.match(cssL, /--font-pixel: "Press Start 2P"/);
+  assert.match(cssL, /\.match-hud, \.gear-bar, \.map-tag, \.fps-meter/, 'the match numbers stay in the pixel font');
+  assert.match(html, /fonts\.google\.com\/specimen\/Arvo/);
+  assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic/, 'no font requests to other sites');
   assert.match(html, /apple-mobile-web-app-title" content="Titan Horde"/);
   const man = JSON.parse(fs.readFileSync(path.join(__dirname, '../public/manifest.webmanifest'), 'utf8'));
   assert.equal(man.name, 'Titan Horde');
@@ -1961,8 +1967,9 @@ test('lobby knight: nickname alone above the head, crown + master level under th
   assert.match(js, /const WIDE_HERO = window\.matchMedia\?\.\('\(min-width: 1600px\) and \(min-height: 600px\)'\)/);
   assert.match(js, /if \(NICK && d >= 45\) nickTag\(cx, feet - lift - d \* \(wings \? 1\.2 : 0\.9\), d\)/);
   assert.match(js, /if \(showMl\) mlBadge\(cx, Math\.round\(feet \+ d \* 0\.07 \+ 4\), d, W\)/);
-  assert.match(js, /const ml = `Master Lv\.\$\{master\.lv\}`/, 'the badge reads Master Lv.N');
-  assert.match(js, /if \(tw > room && room > 0\) \{ fs2 = Math\.max\(7/, 'long levels shrink to fit');
+  assert.match(js, /const label = 'Master Lv\.'\n\s+const num = String\(master\.lv\)/, 'the badge reads Master Lv.N');
+  assert.match(js, /if \(w1 \+ sp \+ w2 > room && room > 0\) \{/, 'long levels shrink to fit');
+  assert.match(js, /700 \$\{fn\}px "TH Title"/, 'v0.34: kit title font, digits big');
   const tag = js.slice(js.indexOf('function nickTag('), js.indexOf('function mlBadge('));
   assert.doesNotMatch(tag, /NICK_CROWN|master\.lv/, 'no crown above the head');
   const block = css.slice(css.indexOf('@media (min-width: 1600px) and (min-height: 600px)'));
@@ -2284,7 +2291,7 @@ test('consejos con texto e íconos más grandes (Andres, v0.27)', () => {
 test('la Demo muestra el reloj de 15:00 con DPS y XP, y el cartel DEMO va abajo al centro (Andres, v0.27)', () => {
     assert.match(CLIENT, /matchMs: 15 \* 60 \* 1000/)
     assert.match(CLIENT, /const d = !m && state\.demo && !state\.demo\.manual \? state\.demo : null/)
-    assert.match(CLIENT, /const stats = m \|\| d \?/)
+    assert.match(CLIENT, /const on = Boolean\(m \|\| d\)/)
     assert.match(CLIENT, /now - d\.startAt >= DEMO\.matchMs\) return demoDefeat\(true\)/)
     assert.match(CLIENT, /function placeDemoBadge\(el, cv\)/)
     const CSS = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8')
@@ -2340,7 +2347,7 @@ test('v0.28: la pantalla de entrada espera el botón "Conectar al servidor" ante
   assert.match(js, /if \(window\.TitanBoot\) window\.TitanBoot\.start\(init\)\nelse init\(\)\n$/, 'el juego arranca recién al conectar');
   assert.match(audio, /if \(root\.TitanBoot && !root\.TitanBoot\.connected\) return/, 'el sonido espera al botón');
   assert.match(css, /\.boot-screen\.is-waiting \.boot-bar/, 'antes del botón no se ve la barra');
-  assert.match(js, /const GAME_VERSION = '0\.33'/);
+  assert.match(js, /const GAME_VERSION = '0\.3[34]'/);
 });
 
 test('v0.28: volver al menú principal va directo al lobby, sin el botón de conectar', () => {
@@ -2507,7 +2514,7 @@ test('v0.32 (Andres, Google Play): Press Start 2P servida desde el sitio y sin c
 
 test('v0.33 (Andres, celular): ritmo parejo, calidad por escalones y menos trabajo por cuadro', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
-  assert.match(js, /const GAME_VERSION = '0\.33'/);
+  assert.match(js, /const GAME_VERSION = '0\.3[34]'/);
   assert.match(js, /const QUALITY = \{ sampleMs: 700, minFrames: 8, slowMs: 19\.5, verySlowK: 1\.8, strikes: 2, capMs: 1000 \/ 60, lowCapMs: 1000 \/ 30, slackMs: 3,\s+goodK: 1\.08, goodMs: 8000, probeMs: 8000, trialMs: 4000, maxWaitMs: 60000, graceMs: 2500 \}/);
   // la calidad también vuelve a subir (con espera que se duplica si la prueba falla) y no mide el arranque de la partida
   assert.match(js, /if \(level > floor && good >= wait\[level\]\) up\(now\)/);
@@ -2530,3 +2537,92 @@ test('v0.33 (Andres, celular): ritmo parejo, calidad por escalones y menos traba
   assert.match(js, /r = this\.rd = \{ f: view\.frame/);
   assert.match(js, /const n = quality\.low \? 24 : 48/);
 });
+
+test('v0.34 (Andres): la estética del kit en todo el juego', () => {
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
+  const ui = path.join(__dirname, '../public/assets/ui');
+  // íconos propios del menú (scripts/build-ui-icons.py), sin emojis en las tarjetas
+  for (const n of ['espadas', 'yelmo', 'afk', 'carrito', 'candado', 'arbol']) assert.ok(fs.existsSync(path.join(ui, `icono-${n}.png`)), n);
+  for (const n of ['xp-cuerpo', 'xp-gema', 'vida-cuerpo']) assert.ok(fs.existsSync(path.join(ui, `barra-${n}.png`)), n);
+  assert.doesNotMatch(html, /class="mode-icon" aria-hidden="true">(?:⚔️|💤|🔒|🛒)/);
+  assert.match(html, /class="pix-icon xmas-tree" alt="" src="\.\/assets\/ui\/icono-arbol\.png/);
+  assert.match(CLIENT, /const MODE_ICONS = \{ '🔒': 'candado', '⚔️': 'espadas' \}/);
+  // carteles del lienzo con la letra de títulos del kit y sus filetes
+  // nombre del mapa y avisos de titanes: la romana de "BEFORE THE STORM" (TH Banner, OFL), lisa, armada una vez por texto
+  assert.match(CLIENT, /const BANNER_FAMILY = '"TH Banner", "TH Title"/);
+  assert.match(CLIENT, /const PIXEL_FONT = \(px\) => `700 \$\{Math\.round\(px\)\}px \$\{BANNER_FAMILY\}`/);
+  assert.match(CLIENT, /const key = `\$\{name\}\|\$\{px\}\|\$\{cfg\.mid\}\|\$\{ready\}`/, 'built again once the font loads');
+  assert.match(CLIENT, /if \(store\.key === key && store\.canvas\) return/);
+  assert.match(css, /font-family: 'TH Banner';[^}]*th-banner-700-latin\.woff2/);
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'assets', 'fonts', 'th-banner-700-latin.woff2')));
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'assets', 'fonts', 'OFL-LibreBaskerville.txt')), 'licence next to the font');
+  assert.match(html, /Libre Baskerville<\/a>, de Pablo Impallari/, "credited");
+  // Titan Coins escondido por ahora (Andres), con el código guardado
+  assert.match(CLIENT, /const SHOW_TC_PILL = false/);
+  assert.match(css, /html:not\(\.show-tc\) \.tc-pill \{ display: none !important; \}/);
+  assert.match(CLIENT, /function drawKitLines\(c, cx, cy, tw, len, gap\)/);
+  // ventanas con el marco del kit, mejoras más grandes, barras del kit, logo con fondo oscuro
+  assert.match(css, /\.gear-pick-box, \.nick-box, \.howto-box \{[^}]*marco-9slice/);
+  assert.match(css, /#gear-pick \.gear-card \.gear-name \{ flex: 1; font-size: 15px;/);
+  assert.match(css, /\.xp-bar::before \{[^}]*barra-xp-gema/);
+  // barra de vida: Andres "Vuelve a la verde": verde llena, amarilla bajo la mitad, roja bajo un cuarto (la última regla gana)
+  const hpFill = (lvl) => [...css.matchAll(new RegExp(`\\.hp-bar${lvl} > div \\{[^}]*background: linear-gradient\\(180deg, (#[0-9a-f]{6})`, 'g'))].pop()?.[1]
+  assert.equal(hpFill(''), '#a8f0a0')
+  assert.equal(hpFill('\\[data-level="mid"\\]'), '#ffe58a')
+  assert.equal(hpFill('\\[data-level="low"\\]'), '#ff9a86')
+  assert.match(css, /\.game-logo \.logo-art::before \{[^}]*radial-gradient/);
+  // el alto de la barra de XP no cambia (Andres: no correr el mapa)
+  assert.match(css, /\.xp-bar \{\n    position: relative;\n    width: 100%;\n    max-width: calc\(100vw - 24px\);\n    height: 16px;/);
+});
+
+test('v0.34 (Andres: "al recibir daño a veces no"): tu número rojo de daño recibido no lo borran los golpes a los enemigos', () => {
+  const src = CLIENT.slice(CLIENT.indexOf('function trimFloaters()'), CLIENT.indexOf('\n}\n', CLIENT.indexOf('function trimFloaters()')) + 3);
+  const state = { floaters: [] };
+  const trimFloaters = new Function('state', `${src}; return trimFloaters`)(state);
+  state.floaters.push({ hurt: true, damage: 3 });
+  for (let i = 0; i < 100; i++) { state.floaters.push({ damage: i }); trimFloaters(); }
+  assert.equal(state.floaters.length, 60, 'the cap still holds');
+  assert.ok(state.floaters.some((f) => f.hurt), 'your hurt number stays');
+  assert.doesNotMatch(CLIENT, /state\.floaters\.shift\(\)/, 'nothing drops the oldest number blindly');
+});
+
+test('v0.34 (Andres): la habilidad de Espacio atraviesa enemigos y el tajo es un abanico', () => {
+  // las bolas de la habilidad de clase del caballero siguen de largo y le pegan una vez a cada uno, con su daño de siempre
+  assert.match(CLIENT, /if \(kind === 'ult'\) for \(const b of balls\) b\.pierce = true/);
+  assert.match(CLIENT, /state\.projectiles\.push\(\.\.\.boosted\(c, now, balls, 'ult'\)\)/);
+  const me = champ('me', 'LIGHT', 0.5, 0.3, { nextUltimateAt: 0 });
+  const a = champ('a', 'FIRE', 0.6, 0.3), b = champ('b', 'FIRE', 0.7, 0.3);
+  const ball = Combat.fire(me, 0, 1, true); ball.pierce = true;
+  const plain = Combat.fire(me, 0, 2, true);
+  let list = [ball], hits = [];
+  for (let i = 0; i < 60 && list.length; i++) { const r = Combat.step(list, [me, a, b], 0.05, 0, Terrain.MAP_H); list = r.projectiles; hits.push(...r.hits); }
+  assert.deepEqual(hits.map((h) => h.target.id).sort(), ['a', 'b'], 'passes through the first rat and hits the second');
+  assert.equal(hits[0].damage, hits[1].damage, 'same damage on each');
+  const a2 = champ('a2', 'FIRE', 0.6, 0.3), b2 = champ('b2', 'FIRE', 0.7, 0.3);
+  list = [plain]; hits = [];
+  for (let i = 0; i < 60 && list.length; i++) { const r = Combat.step(list, [me, a2, b2], 0.05, 0, Terrain.MAP_H); list = r.projectiles; hits.push(...r.hits); }
+  assert.deepEqual(hits.map((h) => h.target.id), ['a2'], 'without pierce it stops at the first one');
+  // tajo: abanico relleno del tamaño de lo que corta (corta igual que antes); el triángulo y la media luna vieja con ?slash=
+  assert.match(CLIENT, /fan: \{ arc: MELEE\.arc, reachK: 1 \}/);
+  assert.match(CLIENT, /tri: \{ arc: 1\.25, reachK: 1\.3 \}/);
+  assert.match(CLIENT, /if \(d > reach\(e\) \|\| \(da > SLASH\.arc \/ 2 && d > e\.size \* 0\.5\)\) continue/);
+  assert.match(CLIENT, /const r = MELEE\.reach \* \(sl\.k \|\| 1\) \* MELEE\.fxR \* SLASH\.reachK \* view\.world/);
+  assert.match(CLIENT, /function drawSlashFan\(x, y, r, a0, sweep, fade, pale\)/);
+});
+
+test('v0.34 (Andres: "modernizar el reloj y timer/kills/dps"): tiempo grande, total chico y casillas con su nombre', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8')
+  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8')
+  assert.match(html, /<div class="hud-row">\s*<span id="kill-count" class="kill-count hud-cell"[^]*<span id="run-stats" class="run-stats"/)
+  assert.match(CLIENT, /dom\.matchTimer\._now\.className = 't-now'/)
+  assert.match(CLIENT, /setHudCell\(cDps, on \? fmtNum\(dps\) : '', 'DPS'\)/)
+  assert.match(CLIENT, /setHudCell\(cDmg, on \? fmtNum\(r\.dmg\) : '', L\('Damage', 'Daño', 'ダメージ'\)\)/)
+  assert.match(CLIENT, /function setHudCell\(cell, value, label\)/)
+  assert.match(CLIENT, /if \(cell\._v\.textContent !== value\) cell\._v\.textContent = value/, 'only touches the text when it changes')
+  // un mismo panel para el reloj y el cartel DEMO; DEMO en la romana de los carteles
+  assert.match(css, /\.match-hud, \.afk-badge--demo, \.gear-bar \{\n    background: linear-gradient/)
+  assert.match(css, /\.demo-badge-title \{\n    font-family: var\(--font-banner\);/)
+  assert.match(css, /\.match-hud \.run-stats \{ display: contents; \}/)
+})

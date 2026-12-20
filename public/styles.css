@@ -174,51 +174,39 @@ body {
         0 0 24px rgba(232, 67, 58, 0.5);
 }
 
-/* Logo TITAN HORDE: dos dibujos en pixel art (8 píxeles de alto = 1em), cada uno centrado en su línea, con las
-   mismas sombras que tenía el texto (dorado sobre rojo oscuro arriba, rojo abajo) */
-.game-logo .logo-word {
-    display: block;
-    width: auto;
-    height: 1em;
-    margin: 0 auto;
-    overflow: visible;
-    fill: var(--gold);
-    filter: drop-shadow(0.07em 0.07em 0 var(--red-dark)) drop-shadow(0.07em 0.07em 0 rgba(0, 0, 0, 0.6)) drop-shadow(0 0 0.5em rgba(255, 196, 77, 0.45));
-}
+/* Logo TITAN HORDE (v0.34, Andres): el de su portada de la música, en cuatro piezas de su kit (assets/ui) puestas con las
+   coordenadas de su guía sobre un lienzo de 905x286: alas a los costados, TITAN y HORDE fijos en el medio. Las alas aletean
+   girando desde su raíz (pivotes de la guía: izquierda 94% 79%, derecha 6% 79%). Sin suavizar al agrandar. */
 .game-logo {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.2em;
-}
-.game-logo .logo-words { display: block; }
-/* alas propias a los costados (la forma de las Wings of Paladin, estiradas hacia afuera): la izquierda dorada como TITAN,
-   la derecha roja como HORDE. Cada archivo es una tira de 36 cuadros que se mueve como las alas del paladín en el juego,
-   un aleteo cada 2 s: giran desde el hombro, las plumas de adentro se abren y cierran y el borde late. Andres: a 12 cuadros
-   por segundo se veían poco fluidas y con el giro suave, demasiado; 18 cuadros por segundo queda en el medio. */
-.game-logo .logo-wing {
     display: block;
-    height: 2.38em;
-    aspect-ratio: 109 / 60;
-    flex-shrink: 0; /* la tira de cuadros no se puede angostar sin deformarse */
-    background: url("./assets/icons/logo-wing-gold.png?v=1799300000") 0 0 / 3600% 100% no-repeat;
+    width: max-content;
+    margin-left: auto;
+    margin-right: auto;
+}
+.game-logo .logo-art {
+    position: relative;
+    display: block;
+    width: 11.5em;
+    max-width: 92vw;
+    aspect-ratio: 905 / 286;
+}
+.game-logo .logo-art img {
+    position: absolute;
+    display: block;
+    height: auto;
     image-rendering: pixelated;
-    filter: drop-shadow(0.07em 0.07em 0 rgba(0, 0, 0, 0.6));
-    animation: logo-wing-flap 2s steps(36) infinite;
+    pointer-events: none;
+    user-select: none;
 }
-.game-logo .logo-wing--right { background-image: url("./assets/icons/logo-wing-red.png?v=1799300000"); }
-/* 36 cuadros: de 0% a 100% x 36/35, así cada paso cae justo en un cuadro */
-@keyframes logo-wing-flap {
-    from { background-position-x: 0%; }
-    to { background-position-x: 102.8571%; }
-}
+.game-logo .logo-titan { left: 25.52%; top: 26.57%; width: 49.72%; }
+.game-logo .logo-horde { left: 25.41%; top: 59.79%; width: 50.28%; }
+.game-logo .logo-wing--left { left: 0; top: 0; width: 24.53%; transform-origin: 94% 79%; animation: logo-flap-left 2s ease-in-out infinite alternate; }
+.game-logo .logo-wing--right { left: 76.57%; top: 0.35%; width: 23.43%; transform-origin: 6% 79%; animation: logo-flap-right 2s ease-in-out infinite alternate; }
+.game-logo .logo-wing { will-change: transform; }
+@keyframes logo-flap-left { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+@keyframes logo-flap-right { from { transform: rotate(4deg); } to { transform: rotate(-5deg); } }
 @media (prefers-reduced-motion: reduce) {
     .game-logo .logo-wing { animation: none; }
-}
-.game-logo .logo-horde {
-    margin-top: 0.22em;
-    fill: var(--red);
-    filter: drop-shadow(0.07em 0.07em 0 #2a0505) drop-shadow(0.07em 0.07em 0 rgba(0, 0, 0, 0.6)) drop-shadow(0 0 0.5em rgba(232, 67, 58, 0.5));
 }
 .game-title--sm {
     font-size: clamp(16px, 4vw, 28px);
@@ -1889,9 +1877,7 @@ body:not(.in-game) .footer { padding: 2px 8px 6px; }
 /* pantallas muy bajas (celular acostado): sin descripciones de los modos ni márgenes grandes */
 @media (max-height: 520px) {
     .menu-screen .mode-desc { display: none; }
-    .game-logo .logo-word { display: inline-block; margin: 0 0.2em; vertical-align: middle; }
-    .game-logo .logo-words { display: flex; align-items: center; }
-    .game-logo .logo-wing { height: 1.6em; }
+    .game-logo .logo-art { width: 8em; }
 }
 .menu-screen .mode-card[hidden] { display: none; }
 
@@ -2022,7 +2008,7 @@ body:not(.in-game) .footer { padding: 2px 8px 6px; }
 .game-version--boot {
     display: block;
     width: max-content;
-    margin: 0.35em 0 0 auto; /* pegada abajo a la derecha de HORDE */
+    margin: -0.1em 23% 0 auto; /* pegada abajo a la derecha de HORDE */
     padding: 3px 5px;
     font-size: 8px;
     line-height: 1;
@@ -2041,7 +2027,7 @@ body:not(.in-game) .footer { padding: 2px 8px 6px; }
 body.is-admin .game-version--logo { color: rgba(255, 210, 63, .8); border-color: rgba(255, 210, 63, .4); }
 /* v0.29 (Andres): en la pantalla de entrada la versión va con el logo; ahí no se toca (el modo admin es solo el del menú) */
 .game-version--boot { pointer-events: none; }
-@media (max-height: 520px) { .game-logo .game-version--boot, .game-logo .game-version--logo { align-self: flex-end; margin: 0 0 0 0.3em; font-size: 7px; } }
+@media (max-height: 520px) { .game-logo .game-version--boot, .game-logo .game-version--logo { font-size: 7px; } }
 /* aviso chico al prender o apagar el modo admin */
 .admin-toast {
     position: fixed;
@@ -2780,6 +2766,9 @@ body:not(.in-game):has(#select-mode.is-active) .tc-pill {
     border-radius: 7px;
 }
 .tc-pill:hover, .tc-pill:focus-visible { border-color: var(--gold, #ffd23f); outline: none; }
+/* v0.34 (Andres): la tarjeta de Titan Coins (0 TC +) queda escondida por ahora, en la web y en la app (prueba cerrada
+   de Google Play). El código sigue: con SHOW_TC_PILL = true en retro-arena.js vuelve a verse. */
+html:not(.show-tc) .tc-pill { display: none !important; }
 /* Andres: sin el botón Recargar TC (el saldo de arriba a la izquierda ya abre la recarga) quedan tres botones arriba y
    cuatro abajo, como antes; la fila sigue un poco más ancha para que el nickname entre entero */
 .menu-settings { width: min(880px, 100%); }
@@ -3206,3 +3195,661 @@ body:not(.in-game):has(#select-mode.is-active) .tc-pill {
 html.q-low .map-tag .skill-icon { filter: none; text-shadow: 0 0 1px #000, 0 0 1px #000; }
 html.q-low .ult-bar.is-ready .skill-track > div,
 html.q-low .xp-bar.is-max .xp-fill { animation: none; }
+
+/* ================= v0.34 (Andres): tema de su portada de la música =================
+   Andres armó con su kit de Andresoft Games (assets/ui) y su guía de estilo la estética de la portada de la banda sonora:
+   paleta violeta noche, bronce y oro, títulos como "HERE THEY COME", subtítulos espaciados como "ORIGINAL SOUNDTRACK" y
+   textos de máquina de escribir como "Composed by PeriTune". Fuentes libres de la guía, servidas desde el repo:
+   Arvo Bold (títulos, de Anton Koovit, SIL OFL 1.1, assets/fonts/OFL-Arvo.txt), Jost (subtítulos, The Jost Project
+   Authors, SIL OFL 1.1, assets/fonts/OFL-Jost.txt) y Courier Prime (textos, The Courier Prime Project Authors,
+   SIL OFL 1.1, assets/fonts/OFL-CourierPrime.txt). Los números de la partida siguen en Press Start 2P. */
+@font-face {
+    font-family: 'TH Title';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('./assets/fonts/arvo-700-latin.woff2') format('woff2');
+}
+/* v0.34 (Andres: la letra de "BEFORE THE STORM" para el nombre del mapa y los avisos de titanes): Libre Baskerville
+   Bold de Pablo Impallari (SIL OFL 1.1, assets/fonts/OFL-LibreBaskerville.txt), recortada a latín y renombrada
+   "TH Banner" como pide la licencia para una versión modificada. */
+@font-face {
+    font-family: 'TH Banner';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('./assets/fonts/th-banner-700-latin.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'TH Sub';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('./assets/fonts/jost-400-latin.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'TH Mono';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    size-adjust: 132%; /* Courier es más chica que Press Start 2P al mismo tamaño: así los textos entran igual */
+    src: url('./assets/fonts/courier-prime-400-latin.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'TH Mono';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    size-adjust: 132%;
+    src: url('./assets/fonts/courier-prime-700-latin.woff2') format('woff2');
+}
+:root {
+    /* paleta de la guía */
+    --th-black: #0f0c14;
+    --th-shadow: #0b080c;
+    --th-night: #1a1425;
+    --th-plum: #261a2f;
+    --th-violet: #352844;
+    --th-violet-lit: #48304c;
+    --th-bronze: #88503b;
+    --th-gold-old: #bb825c;
+    --th-gold-title: #ffba64;
+    --th-ivory: #e7cbb2;
+    --th-red: #8e3435;
+    --th-title-ink: #0b0612;
+    --th-title-shade: #6b2016;
+    --font: "TH Mono", "TH Japanese", ui-monospace, monospace;
+    --font-title: "TH Title", "TH Japanese", Georgia, serif;
+    --font-banner: "TH Banner", "TH Title", "TH Japanese", Georgia, serif;
+    --font-sub: "TH Sub", "TH Japanese", system-ui, sans-serif;
+    --font-pixel: "Press Start 2P", "TH Japanese", monospace;
+    --bg: var(--th-black);
+    --text: var(--th-ivory);
+    --muted: #b8a08c;
+    --panel: rgba(26, 20, 37, 0.94);
+    --panel-border: var(--th-gold-old);
+}
+body { background-color: var(--th-black); color: var(--th-ivory); }
+.game-logo { animation: none; }
+/* la partida sigue en pixel: reloj, contador, equipo, cartel AFK/DEMO, nombre y barras sobre el caballero, botones */
+.match-hud, .gear-bar, .map-tag, .fps-meter, .afk-badge, #afk-badge, .xp-bar, .dpad-btn, .game-version, .tc-line {
+    font-family: var(--font-pixel);
+}
+/* títulos como "HERE THEY COME": oro #FFBA64, contorno #0B0612 y sombra cobriza #6B2016 un poco abajo */
+.game-title--sm, .mode-name, .level-name, .nick-title, .nick-card-title, .howto-heading, .gear-pick-title,
+.inv-slot-title, .demo-badge-title, .rank-name, .wiki-page h3, .wiki-page h4, .howto-panel h3 {
+    font-family: var(--font-title);
+    font-weight: 700;
+    color: var(--th-gold-title);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    text-shadow:
+        0.06em 0 0 var(--th-title-ink), -0.06em 0 0 var(--th-title-ink), 0 0.06em 0 var(--th-title-ink), 0 -0.06em 0 var(--th-title-ink),
+        0.05em 0.05em 0 var(--th-title-ink), -0.05em 0.05em 0 var(--th-title-ink), 0.05em -0.05em 0 var(--th-title-ink), -0.05em -0.05em 0 var(--th-title-ink),
+        0 0.14em 0 var(--th-title-shade);
+}
+/* títulos de pantalla con los filetes dorados de la portada a los costados */
+.game-title--sm { animation: none; }
+.game-title--sm::before, .game-title--sm::after {
+    content: '';
+    display: inline-block;
+    width: 3em;
+    height: 5px;
+    margin: 0 0.5em;
+    vertical-align: 0.25em;
+    background: url('./assets/ui/linea-superior-izquierda.png?v=1800001500') right center / contain no-repeat;
+    image-rendering: pixelated;
+}
+.game-title--sm::after { background-image: url('./assets/ui/linea-superior-derecha.png?v=1800001500'); background-position: left center; }
+/* subtítulos como "ORIGINAL SOUNDTRACK": sans clara, mayúsculas muy espaciadas, marfil */
+.game-subtitle, .level-num, .map-header p, .gear-pick-legend {
+    font-family: var(--font-sub);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.35em;
+    color: var(--th-ivory);
+    text-shadow: 0 1px 0 rgba(11, 8, 12, 0.5);
+}
+/* textos como "Composed by PeriTune": máquina de escribir marfil */
+body, .mode-desc, .level-desc { font-weight: 400; }
+.mode-desc, .level-desc { color: var(--th-ivory); opacity: 0.85; }
+/* botones del kit: marco de bronce (9 partes, sin estirar las esquinas), texto marfil con contorno oscuro */
+.btn {
+    font-family: var(--font);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    border-radius: 0;
+}
+.btn-ghost, .btn-sm:not(.btn-primary), .menu-settings .howto summary {
+    color: var(--th-ivory);
+    background: none;
+    border: 12px solid transparent;
+    border-image: url('./assets/ui/boton.png?v=1800001500') 30 fill / 12px stretch;
+    box-shadow: none;
+    text-shadow: 1px 0 0 var(--th-shadow), -1px 0 0 var(--th-shadow), 0 1px 0 var(--th-shadow), 0 -1px 0 var(--th-shadow);
+    image-rendering: pixelated;
+    padding: 4px 10px;
+}
+.btn-ghost:active, .btn-sm:not(.btn-primary):active, .btn-ghost.is-active, .menu-settings .howto[open] summary {
+    border-image-source: url('./assets/ui/boton-presionado.png?v=1800001500');
+    transform: none;
+    padding-top: 6px;
+    padding-bottom: 2px;
+}
+.btn-ghost:hover { filter: brightness(1.12); }
+/* el botón principal (Conectar, Jugar…): el botón presionado del kit, rojo más vivo, con la letra en oro de título */
+.btn-primary {
+    color: var(--th-gold-title);
+    background: none;
+    border: 14px solid transparent;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001500') 30 fill / 14px stretch;
+    border-radius: 0;
+    box-shadow: none;
+    image-rendering: pixelated;
+    text-shadow: 0.07em 0 0 var(--th-title-ink), -0.07em 0 0 var(--th-title-ink), 0 0.07em 0 var(--th-title-ink), 0 -0.07em 0 var(--th-title-ink), 0 0.14em 0 var(--th-title-shade);
+}
+.btn-primary:hover { filter: brightness(1.15); }
+.btn-primary:active { box-shadow: none; transform: translateY(1px); }
+/* tarjetas de modo y paneles: el marco modular del kit (esquinas de oro, sin estirarlas), interior violeta noche */
+/* el marco se dibuja 14 px hacia afuera de la tarjeta (outset), así no le quita lugar al texto; debajo, el violeta noche */
+.mode-card, .gear-card, .howto-panel {
+    background: rgba(26, 20, 37, 0.94);
+    border: 12px solid transparent;
+    border-image: url('./assets/ui/marco-9slice.png?v=1800001500') 61 / 28px / 14px repeat;
+    border-radius: 0;
+    box-shadow: none;
+    image-rendering: pixelated;
+}
+.mode-card { padding: 14px 8px 16px; }
+.mode-card:hover, .gear-card:hover { border-color: transparent; box-shadow: none; filter: brightness(1.15); }
+/* mapas y clases: la tarjeta de opción del kit (con su remate de alas arriba) */
+.level-card {
+    background: url('./assets/ui/tarjeta.png?v=1800001500') center / 100% 100% no-repeat;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 50px 16px 20px; /* arriba deja el remate de alas de la tarjeta */
+    image-rendering: pixelated;
+}
+.level-card:hover, .level-card:focus-visible { border-color: transparent; box-shadow: none; filter: brightness(1.15); }
+.level-card.is-locked:hover, .level-card.is-locked:focus-visible { filter: grayscale(0.85); }
+
+/* ================= v0.34, segunda tanda (Andres): la estética del kit en todo el juego =================
+   Íconos del menú dibujados al estilo del kit (scripts/build-ui-icons.py), cartel de Navidad, logo más claro con un
+   fondo oscuro detrás, ventanas y avisos con el marco del kit, barras con las piezas de sus barras de vida y XP.
+   En la partida solo imágenes y bordes quietos: nada de filtros ni sombras animadas en lo que se mueve cada cuadro. */
+
+/* íconos de las tarjetas del menú: pixel art propio de 32 px, sin suavizar */
+.mode-icon .mode-art {
+    display: block;
+    width: 1.35em;
+    height: 1.35em;
+    margin: 0 auto;
+    vertical-align: middle;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 2px 0 rgba(11, 6, 18, 0.8));
+}
+
+/* logo: un poco más claro y con un fondo oscuro suave detrás, para que se lea sobre el pasto */
+.game-logo .logo-art::before {
+    content: '';
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    top: -4%;
+    bottom: -14%;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgba(11, 6, 18, 0.88), rgba(11, 6, 18, 0.7) 50%, rgba(11, 6, 18, 0) 100%);
+    pointer-events: none;
+}
+.game-logo .logo-art { isolation: isolate; }
+.game-logo .logo-word { filter: brightness(1.22) saturate(1.08) drop-shadow(0 0.04em 0 #0b0612) drop-shadow(0 0 0.12em rgba(11, 6, 18, 0.9)); }
+.game-logo .logo-wing { filter: brightness(1.25) saturate(1.1); }
+
+/* cartel de Navidad: el botón rojo del kit, título en oro como los del kit y el texto chico espaciado */
+.xmas-banner {
+    gap: 8px;
+    padding: 0 6px;
+    background: none;
+    border: 9px solid transparent;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001500') 30 fill / 9px stretch;
+    border-radius: 0;
+    box-shadow: none;
+    image-rendering: pixelated;
+}
+.xmas-banner .pix-icon.xmas-tree { width: 22px; height: 22px; }
+.xmas-banner span { gap: 2px; }
+.xmas-banner small {
+    font-family: var(--font-sub);
+    font-size: 8px;
+    line-height: 1.1;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--th-ivory);
+}
+.xmas-banner strong {
+    font-family: var(--font-title);
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--th-gold-title);
+    text-shadow:
+        1px 0 0 var(--th-title-ink), -1px 0 0 var(--th-title-ink), 0 1px 0 var(--th-title-ink), 0 -1px 0 var(--th-title-ink),
+        1px 1px 0 var(--th-title-ink), -1px 1px 0 var(--th-title-ink), 1px -1px 0 var(--th-title-ink), -1px -1px 0 var(--th-title-ink),
+        0 2px 0 var(--th-title-shade);
+}
+.xmas-banner:focus-visible { outline-color: var(--th-gold-title); }
+@media (max-height: 560px) { .xmas-banner { padding: 0 4px; border-width: 8px; border-image-width: 8px; } .xmas-banner .pix-icon.xmas-tree { width: 18px; height: 18px; } }
+
+/* ventanas: mejoras al subir de nivel, pausa, fin de partida, inventario, opciones, cómo jugar, créditos...
+   el marco modular del kit con el interior violeta noche (antes pergamino rojo con borde dorado) */
+.gear-pick { background: rgba(11, 6, 18, 0.74); }
+.gear-pick-box, .nick-box, .howto-box {
+    background: rgba(26, 20, 37, 0.97) padding-box;
+    border: 14px solid transparent;
+    border-image: url('./assets/ui/marco-9slice.png?v=1800001500') 61 / 28px / 0 repeat;
+    border-radius: 0;
+    box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 10px 30px rgba(0, 0, 0, 0.55);
+    image-rendering: pixelated;
+}
+.gear-pick-box { padding: 8px 10px 10px; }
+.howto-box.credits-box { background: rgba(11, 6, 18, 0.98) padding-box; }
+.howto-panel { background: rgba(11, 6, 18, 0.8); border: 0; border-image: none; }
+.nick-dialog { background: rgba(11, 6, 18, 0.86); }
+/* las 3 piezas al subir de nivel: marco de bronce del kit con el color de su elemento arriba */
+.gear-card {
+    background: linear-gradient(180deg, rgba(var(--el-rgb), 0.3), rgba(26, 20, 37, 0.96) 62%);
+    border: 3px solid var(--th-gold-old);
+    border-image: none;
+    box-shadow: 0 0 0 1px var(--th-title-ink), inset 0 0 0 1px var(--th-title-ink), inset 0 3px 0 rgb(var(--el-rgb)), 0 4px 0 var(--th-title-ink);
+}
+.gear-card:hover, .gear-card:focus-visible { border-color: var(--th-gold-title); box-shadow: 0 0 0 1px var(--th-title-ink), inset 0 0 0 1px var(--th-title-ink), inset 0 3px 0 rgb(var(--el-rgb)), 0 4px 0 var(--th-title-ink); }
+.gear-name { font-family: var(--font); font-weight: 700; color: var(--th-ivory); }
+.gear-note { color: var(--th-ivory); }
+.gear-key { color: var(--th-gold-title); }
+/* tarjetas y campos de las ventanas */
+.nick-card {
+    background: rgba(15, 12, 20, 0.6);
+    border: 2px solid var(--th-bronze);
+    border-radius: 0;
+    box-shadow: inset 0 1px 0 rgba(255, 186, 100, 0.25);
+}
+.nick-input {
+    background: rgba(11, 6, 18, 0.7);
+    border: 2px solid var(--th-bronze);
+    border-radius: 0;
+    color: var(--th-ivory);
+}
+.nick-input:focus { border-color: var(--th-gold-title); }
+.nick-hint, .nick-note, .match-end-text p { color: var(--th-ivory); }
+.howto-box a { color: var(--th-gold-title); }
+.tc-alert {
+    color: var(--th-ivory);
+    background: rgba(11, 6, 18, 0.55);
+    border: 1px solid var(--th-bronze);
+    border-radius: 0;
+}
+
+/* carteles fijos de la partida (DEMO, AFK) y avisos chicos: violeta noche con filo de bronce y oro, quietos */
+.afk-badge, .admin-toast {
+    color: var(--th-ivory);
+    background: rgba(26, 20, 37, 0.88);
+    border: 2px solid var(--th-gold-old);
+    border-radius: 0;
+    box-shadow: 0 0 0 1px var(--th-title-ink), inset 0 1px 0 rgba(255, 186, 100, 0.35);
+}
+.afk-badge--demo { box-shadow: 0 0 0 1px var(--th-title-ink), inset 0 1px 0 rgba(255, 186, 100, 0.35); }
+.afk-badge--demo.is-bottom, .afk-badge--demo.is-left { background: rgba(26, 20, 37, 0.7); box-shadow: 0 0 0 1px var(--th-title-ink); }
+.demo-badge-title { font-size: 16px; letter-spacing: 0.2em; }
+.demo-badge-sub { color: var(--th-ivory); }
+.afk-badge--demo.is-bottom .demo-badge-title { font-size: 13px; }
+
+/* barra de XP: el cuerpo de la barra de experiencia del kit (marco de bronce) y su gema violeta a la izquierda.
+   El marco se dibuja hacia afuera (outset), así la barra sigue midiendo 16 px y no corre nada. */
+.xp-bar {
+    overflow: visible;
+    background: none;
+    border: 2px solid transparent;
+    border-radius: 0;
+    border-image: url('./assets/ui/barra-xp-cuerpo.png?v=1800001500') 5 10 fill / 5px 10px / 3px 4px 3px 4px stretch;
+    box-shadow: none;
+    image-rendering: pixelated;
+}
+.xp-bar::before {
+    content: '';
+    position: absolute;
+    left: -16px;
+    top: 50%;
+    width: 26px;
+    height: 28px;
+    transform: translateY(-50%);
+    background: url('./assets/ui/barra-xp-gema.png?v=1800001500') center / 100% 100% no-repeat;
+    image-rendering: pixelated;
+    z-index: 2;
+    pointer-events: none;
+}
+.xp-fill { border-radius: 0; box-shadow: none; }
+.xp-text { font-size: 8px; color: var(--th-ivory); text-shadow: -1px 0 var(--th-title-ink), 1px 0 var(--th-title-ink), 0 -1px var(--th-title-ink), 0 1px var(--th-title-ink); }
+/* vida sobre el caballero (Andres: "usar nuevo estilo en el texto de cantidad de vida"): franjas duras como el pixel
+   art, marco fino de oro envejecido con contorno oscuro y el número en marfil con borde oscuro. Colores: Andres "Vuelve
+   a la verde" (roja todo el tiempo no avisaba): verde, amarilla bajo la mitad, roja bajo un cuarto (sigue en letra pixel: a ese tamaño es la que mejor se lee). Solo bordes y
+   colores quietos: se mueve con el caballero sin redibujar nada caro. */
+.hp-bar {
+    padding: 1px;
+    background: #2d0a0c;
+    border: 1px solid var(--th-gold-old);
+    border-image: none;
+    border-radius: 0;
+    outline: 1px solid var(--th-title-ink);
+    box-shadow: inset 0 1px 0 rgba(11, 6, 18, 0.8);
+}
+.hp-bar > div {
+    border-radius: 0;
+    background: linear-gradient(180deg, #a8f0a0 0 22%, #4fbf48 22% 68%, #2f7d32 68%);
+}
+.hp-bar[data-level="mid"] > div { background: linear-gradient(180deg, #ffe58a 0 22%, #e8b62c 22% 68%, #a8741a 68%); }
+.hp-bar[data-level="low"] > div { background: linear-gradient(180deg, #ff9a86 0 22%, #d33a2c 22% 68%, #8e1f1a 68%); }
+.map-tag .hp-bar .hp-text {
+    color: var(--th-ivory);
+    text-shadow: -1px 0 var(--th-title-ink), 1px 0 var(--th-title-ink), 0 -1px var(--th-title-ink), 0 1px var(--th-title-ink), 1px 1px var(--th-title-ink);
+}
+
+/* elegir mejora al subir de nivel (y Nivel Dios): antes un pergamino; ahora la ventana del kit, que se sigue abriendo
+   desde el medio con la brisa de poder alrededor. Andres: más grande, para leerla mejor (ventana, letra e íconos). */
+#gear-pick { background: radial-gradient(ellipse at 50% 50%, rgba(var(--breeze), 0.16), rgba(var(--breeze), 0) 55%), rgba(11, 6, 18, 0.74); }
+@keyframes pick-glow {
+    0%, 100% { background-color: rgba(11, 6, 18, 0.74); }
+    50% { background-color: rgba(26, 14, 30, 0.68); }
+}
+#gear-pick .gear-pick-box {
+    width: min(620px, 100%);
+    padding: 10px 14px 12px;
+    color: var(--th-ivory);
+    background: rgba(26, 20, 37, 0.97) padding-box;
+    border: 14px solid transparent;
+    border-image: url('./assets/ui/marco-9slice.png?v=1800001500') 61 / 28px / 0 repeat;
+    box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 40px rgba(var(--breeze), 0.22);
+}
+#gear-pick.is-god .gear-pick-box { box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 60px rgba(255, 186, 100, 0.45); }
+#gear-pick .gear-pick-box::before, #gear-pick .gear-pick-box::after { display: none; }
+#gear-pick .gear-pick-title { margin: 2px 0 12px; font-size: 20px; color: var(--th-gold-title); }
+#gear-pick.is-god .gear-pick-title { color: var(--th-gold-title); }
+#gear-pick .gear-pick-legend { color: var(--th-ivory); font-size: 10px; opacity: 0.85; }
+#gear-pick .gear-pick-cards { gap: 10px; }
+#gear-pick .gear-card {
+    gap: 16px;
+    min-height: 78px;
+    padding: 10px 14px 10px 30px;
+    color: var(--th-ivory);
+    background: linear-gradient(90deg, rgba(var(--el-rgb), 0.3), rgba(var(--el-rgb), 0.06) 55%, rgba(15, 12, 20, 0.6));
+    border: 2px solid var(--th-bronze);
+    border-left: 6px solid rgb(var(--el-rgb));
+    box-shadow: 0 0 0 1px var(--th-title-ink), inset 0 1px 0 rgba(255, 186, 100, 0.25), 0 3px 0 var(--th-title-ink);
+}
+#gear-pick .gear-card .gear-name { flex: 1; font-size: 15px; line-height: 1.3; color: var(--th-gold-title); }
+#gear-pick .gear-card .gear-note { flex: 2; font-size: 12.5px; line-height: 1.45; opacity: 1; color: var(--th-ivory); }
+#gear-pick .gear-card .gear-icon { font-size: 38px; filter: drop-shadow(0 2px 0 rgba(11, 6, 18, 0.8)); }
+#gear-pick .gear-key { font-size: 12px; color: var(--th-gold-title); }
+#gear-pick .gear-card:hover,
+#gear-pick .gear-card:focus-visible {
+    background: linear-gradient(90deg, rgba(var(--el-rgb), 0.5), rgba(var(--el-rgb), 0.14) 55%, rgba(15, 12, 20, 0.6));
+    border-color: var(--th-gold-title);
+    border-left-color: rgb(var(--el-rgb));
+    box-shadow: 0 0 0 1px var(--th-title-ink), inset 0 1px 0 rgba(255, 186, 100, 0.35), 0 3px 0 var(--th-title-ink), 0 0 14px rgba(var(--el-rgb), 0.55);
+}
+#gear-pick.is-god .gear-card { border-color: var(--th-gold-old); border-left-color: var(--th-gold-title); }
+@media (max-width: 520px) {
+    #gear-pick .gear-card { grid-template-columns: 44px 1fr; min-height: 70px; padding-left: 24px; }
+    #gear-pick .gear-card .gear-icon { font-size: 32px; }
+    #gear-pick .gear-card .gear-name { font-size: 14px; }
+    #gear-pick .gear-card .gear-note { font-size: 12px; }
+    #gear-pick .gear-pick-title { font-size: 17px; }
+}
+@media (max-height: 520px) {
+    #gear-pick .gear-card { min-height: 56px; padding-top: 6px; padding-bottom: 6px; }
+    #gear-pick .gear-pick-title { font-size: 16px; margin-bottom: 8px; }
+}
+
+/* pantalla de entrada: el botón "Conectar al servidor" con el botón rojo del kit y la letra de títulos en oro
+   (antes amarillo liso); el título "Conectando…" en oro de título; la barra de carga con marco de bronce */
+.boot-connect {
+    padding: 8px 20px 6px;
+    color: var(--th-gold-title);
+    font-family: var(--font-title);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    background: none;
+    border: 14px solid transparent;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001500') 30 fill / 14px stretch;
+    box-shadow: none;
+    image-rendering: pixelated;
+    text-shadow: 0.07em 0 0 var(--th-title-ink), -0.07em 0 0 var(--th-title-ink), 0 0.07em 0 var(--th-title-ink), 0 -0.07em 0 var(--th-title-ink), 0 0.14em 0 var(--th-title-shade);
+    animation: none;
+}
+.boot-connect::after { opacity: 0.35; }
+.boot-connect:hover, .boot-connect:focus-visible { filter: brightness(1.15); outline: 2px solid var(--th-gold-title); outline-offset: 2px; }
+.boot-connect:active { transform: translateY(1px); box-shadow: none; }
+.boot-title { font-family: var(--font-title); font-weight: 700; color: var(--th-gold-title); text-shadow: 1px 1px 0 var(--th-title-ink), 0 2px 0 var(--th-title-shade); }
+.boot-hint, .boot-info { font-family: var(--font-sub); text-transform: uppercase; letter-spacing: 0.25em; color: var(--th-ivory); }
+.boot-footer { color: var(--th-ivory); text-shadow: 1px 1px 0 var(--th-title-ink); }
+
+/* botones sueltos de las ventanas (Seguir, Jugar otra vez…): el botón rojo del kit con letra de oro, como el principal */
+.gear-pick-box .btn:not(.btn-ghost):not(.btn-sm):not(.btn-primary),
+.nick-box .btn:not(.btn-ghost):not(.btn-sm):not(.btn-primary),
+.howto-box .btn:not(.btn-ghost):not(.btn-sm):not(.btn-primary) {
+    color: var(--th-gold-title);
+    background: none;
+    border: 14px solid transparent;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001500') 30 fill / 14px stretch;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 4px 14px;
+    image-rendering: pixelated;
+    text-shadow: 0.07em 0 0 var(--th-title-ink), -0.07em 0 0 var(--th-title-ink), 0 0.07em 0 var(--th-title-ink), 0 -0.07em 0 var(--th-title-ink), 0 0.14em 0 var(--th-title-shade);
+}
+.gear-pick-box .btn:not(.btn-ghost):not(.btn-sm):not(.btn-primary):hover,
+.nick-box .btn:not(.btn-ghost):not(.btn-sm):not(.btn-primary):hover,
+.howto-box .btn:not(.btn-ghost):not(.btn-sm):not(.btn-primary):hover { filter: brightness(1.15); }
+.gear-pick-title { font-size: 16px; }
+/* la gema de la barra de XP entra entera en la pantalla y el relleno arranca después de ella */
+.xp-bar { padding-left: 14px; }
+.xp-bar::before { left: -4px; }
+
+/* ===== v0.34 (Andres): reloj y contadores de arriba, botones del mapa y contador de FPS con la estética del kit =====
+   Paneles violeta noche con filo de oro envejecido y contorno oscuro; nada animado ni con filtros (siguen en su capa,
+   y el texto del reloj se cambia 5 veces por segundo como en la v0.33). */
+.match-hud {
+    background: rgba(26, 20, 37, 0.74);
+    border: 1px solid var(--th-gold-old);
+    outline: 1px solid var(--th-title-ink);
+    box-shadow: inset 0 1px 0 rgba(255, 186, 100, 0.3), 0 2px 0 rgba(11, 6, 18, 0.5);
+}
+/* el reloj como los títulos del kit: Arvo en oro con contorno fino y sombra cobriza; cifras de ancho fijo */
+.match-hud .match-timer {
+    font-family: var(--font-title);
+    font-weight: 700;
+    font-size: clamp(15px, 2.1vw, 20px);
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--th-gold-title);
+    text-shadow:
+        1px 0 0 var(--th-title-ink), -1px 0 0 var(--th-title-ink), 0 1px 0 var(--th-title-ink), 0 -1px 0 var(--th-title-ink),
+        0 2px 0 var(--th-title-shade);
+}
+/* ratas y DPS · daño · XP: la letra de máquina de escribir del kit (de ancho fijo: el cartel no salta), marfil */
+.match-hud .kill-count, .match-hud .run-stats {
+    font-family: var(--font);
+    font-weight: 700;
+    color: var(--th-ivory);
+    text-shadow: 1px 0 0 var(--th-title-ink), -1px 0 0 var(--th-title-ink), 0 1px 0 var(--th-title-ink), 0 -1px 0 var(--th-title-ink);
+}
+.match-hud .kill-count { font-size: 11px; }
+.match-hud .run-stats { font-size: 10px; color: #ffd39a; }
+@media (max-width: 640px) { .match-hud .run-stats { font-size: 9px; } .match-hud .kill-count { font-size: 10px; } }
+
+/* botones del mapa (flechas, rodada, habilidad de clase): cuadraditos del kit, interior violeta, filo de bronce */
+.map-wrap .dpad-btn, .dpad-btn {
+    color: var(--th-ivory);
+    background: rgba(26, 20, 37, 0.82);
+    border: 1px solid var(--th-gold-old);
+    border-radius: 2px;
+    box-shadow: inset 0 1px 0 rgba(255, 186, 100, 0.3), 0 0 0 1px var(--th-title-ink), 0 3px 0 var(--th-title-ink);
+    text-shadow: 0 1px 0 var(--th-title-ink);
+}
+.map-wrap .dpad-btn.dpad-ult, .dpad-btn.dpad-ult {
+    background:
+        linear-gradient(to top, rgba(117, 74, 156, 0.7) var(--charge, 0%), transparent var(--charge, 0%)),
+        rgba(26, 20, 37, 0.82);
+}
+.map-wrap .dpad-btn.dpad-ult.is-ready, .dpad-btn.dpad-ult.is-ready {
+    background: rgba(255, 186, 100, 0.4);
+    border-color: var(--th-gold-title);
+    box-shadow: inset 0 1px 0 rgba(255, 241, 213, 0.5), 0 0 0 1px var(--th-title-ink), 0 3px 0 var(--th-title-ink);
+}
+.map-wrap .dpad-btn.dpad-roll {
+    background:
+        linear-gradient(to top, rgba(231, 203, 178, 0.3) var(--charge, 100%), transparent var(--charge, 100%)),
+        rgba(26, 20, 37, 0.82);
+}
+.map-wrap .dpad-btn.is-pressed, .map-wrap .dpad-btn:active, .dpad-btn.is-pressed, .dpad-btn:active {
+    background-color: rgba(11, 6, 18, 0.9);
+    border-color: var(--th-gold-title);
+    box-shadow: 0 0 0 1px var(--th-title-ink), 0 1px 0 var(--th-title-ink);
+}
+
+/* contador de FPS: panelcito del kit, texto marfil (oro si va justo, rojo de la vida si va mal) */
+.fps-meter {
+    color: var(--th-ivory);
+    font-family: var(--font);
+    font-weight: 700;
+    font-size: 10px;
+    background: rgba(26, 20, 37, 0.85);
+    border: 1px solid var(--th-gold-old);
+    border-radius: 0;
+    outline: 1px solid var(--th-title-ink);
+    text-shadow: 0 1px 0 var(--th-title-ink);
+}
+.fps-meter.is-mid { color: var(--th-gold-title); }
+.fps-meter.is-low { color: #e37665; }
+
+/* v0.34 (Andres: subir de nivel "dopamínico"): al abrirse la ventana de mejoras, un destello dorado corto que se apaga
+   (una sola vez, junto con el sonido nuevo) */
+#gear-pick .gear-pick-box { animation: scroll-open 0.6s cubic-bezier(0.22, 0.9, 0.3, 1) both, scroll-sway 4s ease-in-out 0.6s infinite, pick-flash 0.7s ease-out both; }
+@keyframes pick-flash {
+    0% { box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 0 0 0 rgba(255, 211, 154, 0.95), 0 0 80px rgba(255, 186, 100, 0.9); }
+    100% { box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 40px rgba(var(--breeze), 0.22); }
+}
+@media (prefers-reduced-motion: reduce) { #gear-pick .gear-pick-box { animation: none; } }
+
+/* ===== v0.34 (Andres: "modernizar el menú, el reloj y timer/kills/dps"; "unificar estilos para ordenar la info") =====
+   Un mismo panel para el reloj, el cartel DEMO/AFK y el contador de FPS: violeta noche, filo de oro envejecido y
+   contorno oscuro. Adentro: títulos en la romana de los carteles (TH Banner), números en Arvo y nombres chiquitos en
+   Jost espaciado. Sin filtros ni animaciones (el texto sigue cambiando 5 veces por segundo). */
+.match-hud, .afk-badge--demo, .gear-bar {
+    background: linear-gradient(180deg, rgba(38, 26, 47, 0.86), rgba(15, 12, 20, 0.82));
+    border: 1px solid var(--th-gold-old);
+    outline: 1px solid var(--th-title-ink);
+    box-shadow: inset 0 1px 0 rgba(255, 186, 100, 0.28), 0 2px 0 rgba(11, 6, 18, 0.55);
+}
+.match-hud { gap: 3px; padding: 4px 8px 5px; min-height: 0; }
+.match-hud .match-timer {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px;
+    text-shadow: none;
+    font-size: inherit;
+    color: inherit;
+}
+.match-hud .t-now {
+    font-family: var(--font-title);
+    font-weight: 700;
+    font-size: clamp(17px, 2.3vw, 22px);
+    line-height: 1;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--th-gold-title);
+    text-shadow:
+        1px 0 0 var(--th-title-ink), -1px 0 0 var(--th-title-ink), 0 1px 0 var(--th-title-ink), 0 -1px 0 var(--th-title-ink),
+        0 2px 0 #2a120c;
+}
+.match-hud .t-max {
+    font-family: var(--font-title);
+    font-weight: 700;
+    font-size: clamp(11px, 1.4vw, 13px);
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--th-ivory);
+    opacity: 0.72;
+    text-shadow: 1px 1px 0 var(--th-title-ink);
+}
+.match-hud .t-max:empty { display: none; }
+.match-hud .hud-row {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    width: 100%;
+    padding-top: 3px;
+    border-top: 1px solid rgba(187, 130, 92, 0.45);
+}
+.match-hud .run-stats { display: contents; }
+.match-hud .run-stats[hidden] { display: none; }
+.match-hud .hud-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 6px;
+    line-height: 1.05;
+    border-left: 1px solid rgba(187, 130, 92, 0.32);
+    font-size: inherit;
+}
+.match-hud .hud-row > .hud-cell:first-child { border-left: 0; }
+.match-hud .hud-cell[hidden] { display: none; }
+.match-hud .hud-v {
+    font-family: var(--font-title);
+    font-weight: 700;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--th-ivory);
+    text-shadow: 1px 0 0 var(--th-title-ink), -1px 0 0 var(--th-title-ink), 0 1px 0 var(--th-title-ink), 0 -1px 0 var(--th-title-ink);
+}
+.match-hud .hud-l {
+    font-family: "TH Sub", "TH Japanese", system-ui, sans-serif;
+    font-size: 8px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #d9a26c;
+    text-shadow: 1px 1px 0 var(--th-title-ink);
+}
+@media (max-width: 640px) {
+    .match-hud .hud-v { font-size: 12px; }
+    .match-hud .hud-cell { padding: 0 4px; }
+    .match-hud .hud-l { letter-spacing: 0.1em; }
+}
+/* cartel DEMO: "DEMO" en la romana de los carteles, oro, y la línea de abajo como los subtítulos del kit */
+.afk-badge--demo { padding: 4px 18px 5px; gap: 1px; }
+.demo-badge-title {
+    font-family: var(--font-banner);
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: 0.32em;
+    margin-right: -0.32em;
+    color: var(--th-gold-title);
+    text-shadow:
+        1px 0 0 var(--th-title-ink), -1px 0 0 var(--th-title-ink), 0 1px 0 var(--th-title-ink), 0 -1px 0 var(--th-title-ink),
+        0 2px 0 #2a120c;
+}
+.demo-badge-sub {
+    font-family: "TH Sub", "TH Japanese", system-ui, sans-serif;
+    font-size: min(9px, calc((92vw - 40px) / var(--chars, 48) * 1.35));
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--th-ivory);
+    opacity: 0.85;
+}
+.afk-badge--demo.is-bottom .demo-badge-title, .afk-badge--demo.is-left .demo-badge-title { font-size: 13px; }
+/* el título de la barra de arriba de la partida ("Arena") con la misma romana */
+#title-map { font-family: var(--font-banner); letter-spacing: 0.08em; }
