@@ -237,6 +237,8 @@ const SLASH_STYLE = (() => {
     try { const v = new URLSearchParams(location.search).get('slash'); return SLASH_SHAPES[v] ? v : 'fan' } catch (e) { return 'fan' }
 })()
 const SLASH = SLASH_SHAPES[SLASH_STYLE]
+// ?slashhold=1: el último tajo queda quieto en pantalla (para sacar capturas y comparar formas)
+const SLASH_HOLD = (() => { try { return /[?&]slashhold=1\b/.test(location.search) } catch (e) { return false } })()
 const powerScale = (level) => POWER.grow ** (clamp(Math.floor(level || 1), 1, POWER.maxLevel) - 1)
 /** Vida en la barra: tal cual hasta 9999; desde ahí en miles (12.3k), para que entre en la barra. */
 // cuánto sube el cartel (nombre y barras) sobre los pies, en altos del sprite: un poco menos que el alto entero, más cerca de la cabeza (Andres)
@@ -2639,7 +2641,7 @@ function drawMelee(view) {
 
 /** Un tajo en media luna; devuelve true cuando ya terminó. pale: el tajo de luz blanca del alma gemela. */
 function drawSlashArc(view, sl, pale = false) {
-    const t = (view.time - sl.at) / MELEE.fxMs
+    const t = SLASH_HOLD ? 0.45 : (view.time - sl.at) / MELEE.fxMs
     if (t < 0 || t >= 1) return t >= 1
     const x = sl.x * view.world - view.camX
     const y = sl.y * view.world - view.camY
