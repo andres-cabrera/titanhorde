@@ -7,8 +7,9 @@
     <meta name="theme-color" content="#14060a" />
 
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/app-192.png" />
-    <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/app-192.png?v=391" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon.png?v=391" />
+    <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=391" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -36,19 +37,19 @@
     <script src="./terrain.js?v=1800003900" defer></script>
     <script src="./arena-art.js?v=1800003900" defer></script>
     <script src="./village-art.js?v=1800003900" defer></script>
-    <script src="./audio.js?v=1800003900" defer></script>
+    <script src="./audio.js?v=1800003901" defer></script>
     <script src="./combat.js?v=1800003900" defer></script>
     <script src="./bridge-body.js?v=1800003900" defer></script>
     <script src="./bridge-titan.js?v=1800003900" defer></script>
     <script src="./ascension.js?v=1800003900" defer></script>
     <script src="./mastery.js?v=1800003900" defer></script>
-    <script src="./titan-horde.js?v=1800003900" defer></script>
+    <script src="./titan-horde.js?v=1800003901" defer></script>
 </head>
 <body>
 
     <div id="boot-screen" class="boot-screen is-waiting" role="status" aria-live="polite">
         <div class="boot-box">
-            <div class="game-title game-logo boot-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003900" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003900" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003900" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003900" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--boot" data-version>v0.39 alpha</span></div>
+            <div class="game-title game-logo boot-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003900" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003900" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003900" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003900" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--boot" data-version>v0.39.1 alpha</span></div>
             <button class="boot-connect" type="button" data-boot-connect>CONNECT TO SERVER</button>
             <p class="boot-hint" data-boot-hint>Click or press Enter</p>
             <p class="boot-title"><span data-boot-title>CONNECTING TO SERVER</span><span class="boot-dots" aria-hidden="true"></span></p>
@@ -57,7 +58,7 @@
         </div>
 
         <p class="boot-footer">© 2026 Andresoft Games</p>
-        <span class="boot-version" aria-hidden="true">v0.39 alpha</span>
+        <span class="boot-version" aria-hidden="true">v0.39.1 alpha</span>
     </div>
     <script>
     (function () {
@@ -280,7 +281,7 @@
         <section id="select-mode" class="screen is-active menu-screen" aria-labelledby="title-mode">
 
 
-            <h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003900" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003900" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003900" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003900" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--logo" data-version>v0.39 alpha</span></h1>
+            <h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003900" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003900" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003900" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003900" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--logo" data-version>v0.39.1 alpha</span></h1>
 
             <p class="xmas-banner" data-xmas hidden><img class="pix-icon xmas-tree" alt="" src="./assets/ui/icono-arbol.png?v=1800003900" width="24" height="24" draggable="false"><span><small data-xmas-sub>Prueba especial por fiestas</small><strong data-xmas-title>¡Feliz Navidad!</strong></span><img class="pix-icon xmas-tree" alt="" src="./assets/ui/icono-arbol.png?v=1800003900" width="24" height="24" draggable="false"></p>
 
@@ -294,7 +295,7 @@
                     <span class="mode-desc" data-i18n="mode.single.desc">Sobreviví 15 minutos a la horda y vencé al jefe</span>
                 </button>
                 <button class="mode-card" data-mode="demo" type="button">
-                    <span class="mode-icon" aria-hidden="true"><img class="pix-icon mode-art" alt="" src="./assets/ui/icono-yelmo.png?v=1800003900" width="32" height="32" draggable="false"></span>
+                    <span class="mode-icon" aria-hidden="true"><img class="pix-icon mode-art" alt="" src="./assets/ui/icono-yelmo.png?v=1800003901" width="32" height="32" draggable="false"></span>
                     <span class="mode-name" data-i18n="mode.demo.name">Demo</span>
                     <span class="mode-desc" data-i18n="mode.demo.desc">Mirá al paladín jugar solo con su build máxima</span>
                 </button>
@@ -584,7 +585,7 @@
 
                 <div id="afk-badge" class="afk-badge" role="status" hidden>AFK</div>
 
-                <span class="game-version game-version--map" data-version aria-hidden="true">v0.39 alpha</span>
+                <span class="game-version game-version--map" data-version aria-hidden="true">v0.39.1 alpha</span>
                 <div id="touch-stick" class="touch-stick" aria-hidden="true" hidden><div class="stick-knob"></div></div>
 
                 <div class="dpad" aria-label="Controles de movimiento" data-i18n-aria="dpad.aria">

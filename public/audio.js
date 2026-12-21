@@ -802,7 +802,7 @@
     const SAMPLES = {
         levelUp: { src: './assets/sfx/level-up.mp3', vol: 0.5 },
 
-        ascension: { src: './assets/sfx/ascension.mp3?v=3818', vol: 0.84 },
+        ascension: { src: './assets/sfx/ascension.mp3?v=3818', vol: 1.20 },
         deathRat: { src: ['death-rat-1.mp3', 'death-rat-2.mp3', 'death-rat-3.mp3'], vol: 0.42 },
         deathRatBig: { src: ['death-rat-big-1.mp3', 'death-rat-big-2.mp3'], vol: 0.5 },
         deathBat: { src: ['death-bat.mp3'], vol: 0.4 },
@@ -1262,7 +1262,7 @@
         },
         levelUp() {
             return play('levelUp', 1500, (t) => {
-                if (!playSample('ascension', t, { vol: music.inCrisis ? 0.38 : 1 })) {
+                if (!playSample('ascension', t, { vol: music.inCrisis ? 0.60 : 1 })) {
                     if (music.inCrisis) return playSample('levelUp', t, { vol: 0.15 })
                     ascensionChoir(t)
                     playSample('levelUp', t, { vol: 0.3 })

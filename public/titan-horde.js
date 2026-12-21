@@ -78,7 +78,7 @@ const ARENA_FOE = { power: 2 } // solo para el cartel del cambio de arena (las a
 const BONUS_PCT = Math.round((ARENA_FOE.power - 1) * 100)
 // Versión del juego que se ve en el menú y, muy tenue, en la partida. Sube el número de después del punto con cada
 // PR que se publica (PR 17 = 0.17, PR 18 = 0.18…).
-const GAME_VERSION = '0.39'
+const GAME_VERSION = '0.39.1'
 // Navidad (Andres): cartel "¡Feliz Navidad!" bajo el título del menú y nieve suave detrás. Sale solo del 1 de
 // diciembre al 6 de enero (Reyes); para apagarlo antes, enabled: false.
 // lights: luces de colores en los arbustos de Praderas, solo en esas fechas (Andres: más adelante las va a querer sacar;
@@ -134,7 +134,7 @@ const clampY = (y, size) => (Terrain.wraps() ? y : clamp(y, 0, Terrain.height() 
 // Equipo: cada subida de nivel ofrece 3 piezas; cada una da una mejora y se puede subir hasta GEAR_MAX.
 const pctOf = (v) => Math.round(v * 100)
 // Ícono del casco en pixel art (diseño propio): yelmo cerrado de caballero, con visera en cruz y penacho rojo.
-const HELM_ICON = '<img class="pix-icon" alt="" src="./assets/icons/helmet.svg">'
+const HELM_ICON = '<img class="pix-icon" alt="" src="./assets/ui/icono-yelmo.png?v=1800003901">'
 const GEAR_SLOTS = {
     weapon: { icon: '⚔️', get label() { return L('Sword', 'Espada') }, per: 0.075, text: (v) => L(`+${pctOf(v)}% sword damage, bigger slash`, `+${pctOf(v)}% de daño de la espada y tajo más grande`, `剣のダメージ+${pctOf(v)}%、斬撃が大きくなる`) },
     bolt: { icon: '✨', get label() { return L('Light bolt', 'Rayo de luz') }, per: 0.8 / 9, // v0.31: el nivel 1 lo desbloquea; del 2 al 10 suma hasta +80%, como antes en el 5
@@ -3852,7 +3852,7 @@ const DEMO = {
         // rojos) hasta que come la comida que puede aparecer cerca (RED_FOOD).
         // v0.29 (Andres: "no salves al personaje"): ya no hay vida mínima. Antes un golpe de titán lo dejaba en 6%
         // como mucho (1611 de 26.857) y antes de ponerse torpe no bajaba de 1; ahora el daño entra entero y si llega a 0 muere
-        tense: { titan: 2.7 },
+        tense: { titan: 1.85 },
     },
     // Andres: que después de cada guerra de titanes se complique. Durante un rato las manadas salen más seguido,
     // las mordidas pegan más, así la barra baja a amarilla y a veces a roja; después afloja y se
@@ -3876,14 +3876,14 @@ const DEMO = {
     // llegando varios titanes como el del mapa 1, un poco más chicos y con menos vida, de a uno. El caballero al
     // máximo los enfrenta; cuando cae el último, se vuelve a la horda y a la música de siempre.
     invasion: {
-        firstMs: 30000, // la primera llega a los 0:30 del reloj (Andres v0.27; el aviso del cuerno empieza 5,5 s antes)
+        firstMs: 45000, // aviso a los 39,5 s del reloj de la demo
         everyMs: 90000, // después, una cada 90 s (contando desde que termina la anterior; Andres: más seguido)
         warnMs: 5500, // el aviso dura lo que el sonido del cuerno y los tambores
         voiceMs: 1300, // la voz del Titán entra 1,3 s después del cuerno (termina antes de que lleguen)
         count: 5, // titanes por invasión
-        gapMs: 1600, // llegan de a uno
+        gapMs: 3800, // el quinto entra 15,2 s después del primero
         scale: 0.72, // tamaño respecto del Titán del mapa 1
-        hpK: 1, // la misma vida que el Titán del mapa 1: la invasión dura y la vida del caballero baja de verdad
+        hpK: 1.4, // +40% de vida, solo invasores
     },
 }
 

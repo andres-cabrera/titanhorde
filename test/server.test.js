@@ -1046,7 +1046,7 @@ test('subir de nivel suena con "Level Up 08" de Universfield, por el bus de efec
   assert.match(audio, /levelUp: \{ src: '\.\/assets\/sfx\/level-up\.mp3'/, 'the level-up sound file');
   assert.match(audio, /g\.connect\(sfxBus\)/, 'it goes through the effects bus, so the effects volume and mute apply');
   assert.match(audio, /playSample\('ascension', t/);
-  assert.match(audio, /music\.inCrisis \? 0\.38 : 1/);
+  assert.match(audio, /music\.inCrisis \? 0\.60 : 1/);
   assert.match(audio, /ascensionChoir\(t\)/);
   assert.doesNotMatch(audio, /duckMusic\(/);
   assert.doesNotMatch(client, /hold\('choice'/);
@@ -1078,7 +1078,7 @@ test('app: instalable (manifest y service worker) y con botón de pantalla compl
   assert.deepEqual(man.display_override, ['fullscreen', 'standalone']);
   assert.equal(man.start_url, './', 'relative, so it stays inside /titanhorde/');
   assert.equal(man.scope, './');
-  for (const icon of man.icons) assert.ok(fs.existsSync(path.join(__dirname, '../public', icon.src)), icon.src);
+  for (const icon of man.icons) assert.ok(fs.existsSync(path.join(__dirname, '../public', icon.src.split('?')[0])), icon.src);
   assert.ok(man.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'), 'a maskable icon for Android');
   assert.ok(man.icons.some((i) => i.sizes === '192x192'), 'a 192 icon');
   assert.match(sw, /fetch\(req\)\s*\.then/, 'network first, so a deploy never leaves an old version');
@@ -1222,7 +1222,7 @@ test('menú: ícono propio de la demo, fondo que pasea y cambio de armadura sin 
 
 test('demo: invasión de titanes con aviso, solo en la Demo automática', () => {
   const audio = fs.readFileSync(path.join(__dirname, '../public/audio.js'), 'utf8');
-  assert.match(CLIENT, /invasion: \{\s*firstMs: 30000,/, 'first invasion at 0:30 of the demo clock (Andres v0.27)');
+  assert.match(CLIENT, /invasion: \{\s*firstMs: 45000,/, 'first invasion at 0:45 of the demo clock (Andres v0.27)');
   assert.match(CLIENT, /state\.invasion = demo && mode !== 'demoplay' \?/, 'only in the auto demo');
   assert.match(CLIENT, /sound\?\.titan\?\.\('warning'\)/, 'the warning plays its own sound');
   assert.match(CLIENT, /if \(victim\.boss\) \(victim\.copy \? copyDefeated\(now\) : victim\.invader \? invaderDefeated\(now\) : bossDefeated\(now\)\)/, 'an invader or the dark copy does not end the match');
@@ -1359,9 +1359,9 @@ test('cartel de entrada del mapa: Praderas, Mapa 1', () => {
 
 test('versión del juego en el menú y en la partida', () => {
   const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(CLIENT, /const GAME_VERSION = '0\.39'/);
+  assert.match(CLIENT, /const GAME_VERSION = '0\.39\.1'/);
   assert.equal((HTML.match(/data-version/g) || []).length, 3, 'entry logo, menu and map');
-  assert.match(HTML, /<\/span><span class="game-version game-version--boot" data-version>v0\.39 alpha<\/span><\/div>/, 'v0.29 (Andres): the entry screen logo shows the version too');
+  assert.match(HTML, /<\/span><span class="game-version game-version--boot" data-version>v0\.39\.1 alpha<\/span><\/div>/, 'v0.29 (Andres): the entry screen logo shows the version too');
 });
 
 test('inventario: master level desbloquea armaduras, espadas, escudos y las Wings of Paladin, con bonos chicos y tope', () => {
@@ -1870,7 +1870,7 @@ test('avisos de titanes y copia oscura: el texto va en la capa de arriba, sobre 
   assert.doesNotMatch(bar, /bossIntroAt/, 'the big intro left the boss bar');
   assert.match(js, /overlayBegin\(\)[^\n]*\n    drawBossBar\(\)\n    drawBossIntro\(\)\n    drawHurtNumbers\(view\)/, 'the top layer is cleared before the warnings draw on it');
   assert.match(js, /everyMs: 90000,/, 'demo invasions repeat every 90 s after the first');
-  assert.match(js, /firstMs: 30000,/, 'the first one comes at 0:30');
+  assert.match(js, /firstMs: 45000,/, 'the first one comes at 0:30');
 });
 
 test('árbol de habilidades: botón en el menú y ventana de muestra, todo bloqueado y sin efecto en el juego (Andres)', () => {
@@ -2347,7 +2347,7 @@ test('v0.28: la pantalla de entrada espera el botón "Conectar al servidor" ante
   assert.match(js, /if \(window\.TitanBoot\) window\.TitanBoot\.start\(init\)\nelse init\(\)\n$/, 'el juego arranca recién al conectar');
   assert.match(audio, /if \(root\.TitanBoot && !root\.TitanBoot\.connected\) return/, 'el sonido espera al botón');
   assert.match(css, /\.boot-screen\.is-waiting \.boot-bar/, 'antes del botón no se ve la barra');
-  assert.match(js, /const GAME_VERSION = '0\.39'/);
+  assert.match(js, /const GAME_VERSION = '0\.39\.1'/);
 });
 
 test('v0.28: volver al menú principal va directo al lobby, sin el botón de conectar', () => {
@@ -2377,7 +2377,7 @@ test('v0.29: la Demo es justa, sin vida mínima ni piso en los golpes de titán 
   // bajaba de 6% (1611 de 26.857). Ahora el daño entra entero y si llega a 0 muere y la Demo reinicia.
   assert.doesNotMatch(CLIENT, /demoGuard/);
   assert.doesNotMatch(CLIENT, /tense\.floor|tense\.from/);
-  assert.match(CLIENT, /tense: \{ titan: 2\.7 \}/);
+  assert.match(CLIENT, /tense: \{ titan: 1\.85 \}/);
   const bite = CLIENT.slice(CLIENT.indexOf('const dmg = state.demo'), CLIENT.indexOf('const killed = p.hp === 0', CLIENT.indexOf('const dmg = state.demo')));
   assert.match(bite, /p\.hp = Math\.max\(0, p\.hp - dmg\)/);
   const hit = CLIENT.slice(CLIENT.indexOf('function titanHit('), CLIENT.indexOf('function bossRules('));
@@ -2514,7 +2514,7 @@ test('v0.32 (Andres, Google Play): Press Start 2P servida desde el sitio y sin c
 
 test('v0.33 (Andres, celular): ritmo parejo, calidad por escalones y menos trabajo por cuadro', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
-  assert.match(js, /const GAME_VERSION = '0\.39'/);
+  assert.match(js, /const GAME_VERSION = '0\.39\.1'/);
   assert.match(js, /const QUALITY = \{ sampleMs: 700, minFrames: 8, slowMs: 19\.5, verySlowK: 1\.8, strikes: 2, capMs: 1000 \/ 60, lowCapMs: 1000 \/ 30, slackMs: 3,\s+goodK: 1\.08, goodMs: 8000, probeMs: 8000, trialMs: 4000, maxWaitMs: 60000, graceMs: 2500 \}/);
   // la calidad también vuelve a subir (con espera que se duplica si la prueba falla) y no mide el arranque de la partida
   assert.match(js, /if \(level > floor && good >= wait\[level\]\) up\(now\)/);
@@ -2625,4 +2625,15 @@ test('v0.34 (Andres: "modernizar el reloj y timer/kills/dps"): tiempo grande, to
   assert.match(css, /\.match-hud, \.afk-badge--demo, \.gear-bar \{\n    background: linear-gradient/)
   assert.match(css, /\.demo-badge-title \{\n    font-family: var\(--font-banner\);/)
   assert.match(css, /\.match-hud \.run-stats \{ display: contents; \}/)
+})
+
+test('0.39.1: fuerza, cadencia y volumen de la invasión', () => {
+  const inv = CLIENT.slice(CLIENT.indexOf('    invasion: {')).split('},')[0]
+  assert.match(inv, /gapMs: 3800,/)
+  assert.match(inv, /hpK: 1\.4,/)
+  assert.match(inv, /everyMs: 90000,/)
+  assert.match(CLIENT, /hpK: cfg\.hpK/)
+  const audio = fs.readFileSync(path.join(__dirname,'../public/audio.js'),'utf8')
+  assert.match(audio, /ascension: [^\n]+vol: 1\.20/)
+  assert.match(audio, /SAMPLES\[n\]\.vol \* vol/)
 })

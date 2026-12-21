@@ -1,6 +1,6 @@
 # Titan Horde
 
-**v0.39 Alpha** · [Jugar en titanhorde.com](https://titanhorde.com/) · [Ver la demo](https://titanhorde.com/?demo=1)
+**v0.39.1 Alpha** · [Jugar en titanhorde.com](https://titanhorde.com/) · [Ver la demo](https://titanhorde.com/?demo=1)
 
 Esta versión renueva The Abyss, el Paladín, los enemigos y el minimapa. El ascenso incorpora ilustraciones de las habilidades y el efecto Catacomb con voces de Andrés Cabrera. El progreso se guarda en el navegador y por dominio.
 
@@ -93,7 +93,7 @@ Las alas son de diseño propio, en pixel art del mismo tamaño de píxel que el 
 
 **FPS:** para medir si el juego anda fluido (por ejemplo en el celular), **📈 Mostrar FPS** en el menú principal o en **⚙️ Opciones** prende un contador chico abajo a la izquierda del mapa. Muestra los cuadros por segundo y el cuadro más lento del último medio segundo, en ms: verde desde 50 FPS, amarillo de 30 a 49 y rojo debajo de 30. Se recuerda entre visitas, y `?fps=1` en la dirección también lo prende. Apagado no corre nada.
 
-**Como app (PWA):** el juego se puede instalar. En Chrome de Android, en titanhorde.com/, menú ⋮ > **Agregar a pantalla principal** (o **Instalar app**): queda un ícono con el yelmo y abre en pantalla completa, sin la barra del navegador (`public/manifest.webmanifest`, con `display: fullscreen`). El service worker (`public/sw.js`) solo atiende la carpeta /retroarena/, no el sitio principal, y siempre va primero a la red: cada deploy se ve enseguida y la copia guardada solo se usa sin conexión. Los íconos salen del yelmo propio (`assets/icons/helmet.svg`). Para el que juega en el navegador, **⛶ Pantalla completa** en el menú principal y en ⚙️ Opciones usa la Fullscreen API; en iPhone, que no la tiene, el botón no aparece (ahí se instala con Compartir > Agregar a inicio).
+**Como app (PWA):** el juego se puede instalar. En Chrome de Android, en titanhorde.com/, menú ⋮ > **Agregar a pantalla principal** (o **Instalar app**): queda un ícono con el yelmo y abre en pantalla completa, sin la barra del navegador (`public/manifest.webmanifest`, con `display: fullscreen`). El service worker (`public/sw.js`) solo atiende la carpeta /retroarena/, no el sitio principal, y siempre va primero a la red: cada deploy se ve enseguida y la copia guardada solo se usa sin conexión. Los íconos usan el nuevo yelmo del Paladín (`assets/icons/app-512.png`). Para el que juega en el navegador, **⛶ Pantalla completa** en el menú principal y en ⚙️ Opciones usa la Fullscreen API; en iPhone, que no la tiene, el botón no aparece (ahí se instala con Compartir > Agregar a inicio).
 
 **Enemigos:** las ratas salen del pack ["Monsters Creatures Fantasy 2" de luizmelo](https://luizmelo.itch.io/), licencia CC0 1.0 (dominio público, uso comercial permitido, sin atribución obligatoria; igual le damos el crédito). `scripts/build-rats.py` arma la rata común (marrón) y una hoja por elemento con el pelaje, la franja del lomo y los ojos del color del elemento. En el repo solo van las hojas procesadas (`public/assets/foes/`). El Paladín Titán está dibujado en código.
 
