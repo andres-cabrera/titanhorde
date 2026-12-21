@@ -37,7 +37,7 @@
     <script src="./terrain.js?v=1800003900" defer></script>
     <script src="./arena-art.js?v=1800003900" defer></script>
     <script src="./village-art.js?v=1800003900" defer></script>
-    <script src="./audio.js?v=1800003901" defer></script>
+    <script src="./audio.js?v=1800003902" defer></script>
     <script src="./combat.js?v=1800003900" defer></script>
     <script src="./bridge-body.js?v=1800003900" defer></script>
     <script src="./bridge-titan.js?v=1800003900" defer></script>
@@ -344,8 +344,8 @@
                 <div class="howto-box options-box">
                 <p id="menu-options-heading" class="howto-heading" data-i18n="options.button">⚙️ Opciones</p>
                 <div class="volume-sliders" data-volumes>
-                <label class="volume-row"><span data-i18n="volume.music">🎵 Música</span><input type="range" min="0" max="100" step="5" data-level="music" aria-label="Volumen de la música" data-i18n-aria="volume.music.aria" /><output data-level-out="music">100%</output></label>
-                <label class="volume-row"><span data-i18n="volume.sfx">💥 Efectos</span><input type="range" min="0" max="100" step="5" data-level="sfx" aria-label="Volumen de los efectos" data-i18n-aria="volume.sfx.aria" /><output data-level-out="sfx">100%</output></label>
+                <label class="volume-row"><span data-i18n="volume.sfx">💥 Efectos</span><input type="range" min="0" max="100" step="5" value="80" data-level="sfx" aria-label="Volumen de los efectos" data-i18n-aria="volume.sfx.aria" /><output data-level-out="sfx">80%</output></label>
+                <label class="volume-row"><span data-i18n="volume.music">🎵 Música</span><input type="range" min="0" max="100" step="5" value="100" data-level="music" aria-label="Volumen de la música" data-i18n-aria="volume.music.aria" /><output data-level-out="music">100%</output></label>
                 </div>
                 <div class="screen-extras"><button class="btn btn-ghost btn-sm" type="button" data-fullscreen hidden data-i18n="fullscreen.enter">⛶ Pantalla completa</button><label class="fps-switch"><input type="checkbox" data-fps-toggle /><span data-i18n="fps.label">📈 Mostrar FPS</span></label></div>
 
@@ -526,8 +526,8 @@
                     <div class="gear-pick-box">
                         <p id="options-title" class="gear-pick-title" data-i18n="options.title">Opciones</p>
                         <div class="volume-sliders" data-volumes>
-                            <label class="volume-row"><span data-i18n="volume.music">🎵 Música</span><input type="range" min="0" max="100" step="5" data-level="music" aria-label="Volumen de la música" data-i18n-aria="volume.music.aria" /><output data-level-out="music">100%</output></label>
-                            <label class="volume-row"><span data-i18n="volume.sfx">💥 Efectos</span><input type="range" min="0" max="100" step="5" data-level="sfx" aria-label="Volumen de los efectos" data-i18n-aria="volume.sfx.aria" /><output data-level-out="sfx">100%</output></label>
+                            <label class="volume-row"><span data-i18n="volume.sfx">💥 Efectos</span><input type="range" min="0" max="100" step="5" value="80" data-level="sfx" aria-label="Volumen de los efectos" data-i18n-aria="volume.sfx.aria" /><output data-level-out="sfx">80%</output></label>
+                            <label class="volume-row"><span data-i18n="volume.music">🎵 Música</span><input type="range" min="0" max="100" step="5" value="100" data-level="music" aria-label="Volumen de la música" data-i18n-aria="volume.music.aria" /><output data-level-out="music">100%</output></label>
                         </div>
                         <div class="lang-switch lang-drop" data-lang-drop>
                             <button class="btn btn-ghost btn-sm lang-toggle" type="button" aria-haspopup="menu" aria-expanded="false" data-lang-toggle aria-label="Idioma" data-i18n-aria="lang.aria"><span class="lang-globe" aria-hidden="true">🌐</span><span data-lang-current>Español</span> <span class="lang-caret" aria-hidden="true"></span></button>

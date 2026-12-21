@@ -16,11 +16,11 @@
     let sfxBus = null
     // volumen que elige la persona, por separado: música y efectos (0 a 1), guardados entre visitas
     const LEVELS_KEY = 'titanhorde.volume'
-    const levels = { music: 0.7, sfx: 1 } // de entrada la música un poco más baja, para que se oigan los golpes
+    const levels = { music: 1, sfx: 0.8 }
     try {
         const saved = JSON.parse(root.localStorage?.getItem(LEVELS_KEY) || '{}')
         for (const k of ['music', 'sfx']) if (Number.isFinite(saved[k])) levels[k] = Math.min(1, Math.max(0, saved[k]))
-    } catch (e) { /* sin localStorage: al máximo */ }
+    } catch (e) { /* sin localStorage: valores iniciales */ }
     let musicOut = null // toda la música (temas propios y de archivo) pasa por acá
     let sfxOut = null // todos los efectos pasan por acá
     let noise = null
