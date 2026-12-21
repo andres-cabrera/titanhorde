@@ -7,7 +7,7 @@ const Terrain = require('../public/terrain.js');
 const fs = require('fs');
 const path = require('path');
 
-const CLIENT = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+const CLIENT = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
 require('../public/i18n-ja.js'); // globalThis.I18N_JA: el japonés (v0.24), se carga antes que i18n.js como en la página
 require('../public/i18n.js'); // globalThis.I18n: los textos en español, inglés y japonés
 const I18N = globalThis.I18n;
@@ -296,7 +296,7 @@ test('balls fly straight: a target that moves away dodges them', () => {
 });
 
 test('champion direction rows follow the pack order E, SE, S, SW, W, NW, N, NE', () => {
-  const src = require('fs').readFileSync(require('path').join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../public/titan-horde.js'), 'utf8');
   const dirRow = eval(src.match(/const dirRow = (\(angle\) => [^\n]+)/)[1]);
   const q = Math.PI / 4;
   // ángulos en pantalla (y hacia abajo): E, SE, S, SW, W, NW, N, NE
@@ -304,7 +304,7 @@ test('champion direction rows follow the pack order E, SE, S, SW, W, NW, N, NE',
 });
 
 test('camera: the world is always bigger than the view, in portrait and landscape', () => {
-  const src = require('fs').readFileSync(require('path').join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../public/titan-horde.js'), 'utf8');
   const WORLD_MIN = +src.match(/const WORLD_MIN = (\d+)/)[1];
   const WORLD_MAX = +src.match(/const WORLD_MAX = (\d+)/)[1];
   const CAMERA_ZOOM = +src.match(/const CAMERA_ZOOM = ([\d.]+)/)[1];
@@ -493,8 +493,8 @@ test('play mode: a big meadow that wraps around, plain rats and special elementa
   assert.match(CLIENT, /this\.team = 'foes'/);
   // ratas del pack de luizmelo (CC0): una hoja por elemento, 4 filas de cuadros de 70x24
   const foes = path.join(__dirname, '../public/assets/foes');
-  assert.deepEqual(fs.readdirSync(foes).sort(), ['bat.png', 'mimic.png', 'rat-fire.png', 'rat-lightning.png', 'rat-nature.png', 'rat-plain.png', 'rat-shadow.png', 'rat-water.png', 'slime.png']);
-  const size = { 'bat.png': [87 * 11, 62 * 4], 'mimic.png': [75 * 12, 50 * 4], 'slime.png': [80 * 11, 42 * 4] };
+  assert.deepEqual(fs.readdirSync(foes).sort(), ['bat.png', 'bridge-titan.png', 'mimic.png', 'rat-fire.png', 'rat-lightning.png', 'rat-nature.png', 'rat-plain.png', 'rat-shadow.png', 'rat-water.png', 'slime.png']);
+  const size = { 'bridge-titan.png': [1792, 2240], 'bat.png': [87 * 11, 62 * 4], 'mimic.png': [75 * 12, 50 * 4], 'slime.png': [80 * 11, 42 * 4] };
   for (const f of fs.readdirSync(foes)) {
     const b = fs.readFileSync(path.join(foes, f));
     assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], size[f] || [70 * 12, 24 * 4], f);
@@ -560,7 +560,7 @@ test('gear: each level up pauses Play and offers 3 pieces; each piece gives a st
   assert.match(CLIENT, /const GEAR_CHOICES = 3/);
   for (const slot of ['weapon', 'shield', 'helmet', 'armor', 'gloves', 'pants', 'boots']) assert.match(CLIENT, new RegExp(`${slot}: \\{ icon`));
   assert.match(CLIENT, /queueGearPicks\(gained\)/, 'one pick per level gained');
-  assert.match(CLIENT, /if \(state\.choice \|\| state\.options \|\| state\.over \|\| introHold\(\) \|\| ts < \(state\.hitstopUntil \|\| 0\)\) \{\n[\s\S]{0,1100}?\n\s+state\.pausedMs \+=/, 'the game is paused while picking');
+  assert.match(CLIENT, /if \(state\.choice \|\| state\.options \|\| state\.over \|\| introHold\(\) \|\| ts < \(state\.hitstopUntil \|\| 0\)\) \{\n[\s\S]{0,2000}?\n\s+state\.pausedMs \+=/, 'the game is paused while picking');
   assert.match(CLIENT, /const GEAR_MAX = 10/); // v0.31: Andres eligió piezas de 10 niveles
   assert.match(CLIENT, /bolt: \{ icon: '✨', get label\(\) \{ return L\('Light bolt', 'Rayo de luz'\) \}/, 'the light bolt is a gear piece');
   assert.match(CLIENT, /function swordRules/, 'the sword swings by itself');
@@ -619,7 +619,7 @@ test('sound: an original epic theme and effects made with Web Audio, starting on
   assert.match(audio, /crisis: \{ src: '\.\/assets\/music\/crisis\.mp3'/, 'low-HP song: Crisis by PeriTune');
   assert.deepEqual(fs.readdirSync(path.join(__dirname, '../public/assets/music')).sort(), ['battlefield4.mp3', 'crisis.mp3', 'epic-battle-loop.ogg', 'epic-battle.mp3', 'epic.mp3', 'gothic-dark-intro.ogg', 'gothic-dark-loop.ogg', 'gothic-dark.mp3', 'prairie3-loop.ogg', 'prairie3.mp3'], 'only the licensed songs');
   // efectos: level-up (Universfield, Pixabay), los del 400 Sounds Pack (CC0) y los propios de scripts/build-sfx.py
-  const sfxFiles = ['bite.mp3', 'clone-death.mp3', 'curse.mp3', 'dash.mp3', 'death-bat.mp3', 'death-boss.mp3', 'death-mimic.mp3', 'death-rat-1.mp3', 'death-rat-2.mp3', 'death-rat-3.mp3', 'death-rat-big-1.mp3', 'death-rat-big-2.mp3', 'death-slime.mp3', 'gem-soft.mp3', 'gem.mp3', 'harsh-thud.mp3', 'hit-1.mp3', 'hit-2.mp3', 'hit-3.mp3', 'level-up-sting.mp3', 'level-up.mp3', 'roll.mp3', 'sword-clash-1.mp3', 'sword-clash-2.mp3', 'sword-light.mp3', 'sword-slice.mp3', 'sword-unsheath.mp3', 'titan-charge.mp3', 'titan-cry.mp3', 'titan-slash.mp3', 'titan-voice.mp3', 'titan-warning.mp3', 'titan-wave.mp3', 'ult-spin.mp3', 'ultimate.mp3', 'weapon-equip.mp3', 'weapon-upgrade.mp3'];
+  const sfxFiles = ['ascension.mp3', 'bite.mp3', 'clone-death.mp3', 'curse.mp3', 'dash.mp3', 'death-bat.mp3', 'death-boss.mp3', 'death-mimic.mp3', 'death-rat-1.mp3', 'death-rat-2.mp3', 'death-rat-3.mp3', 'death-rat-big-1.mp3', 'death-rat-big-2.mp3', 'death-slime.mp3', 'gem-soft.mp3', 'gem.mp3', 'harsh-thud.mp3', 'hit-1.mp3', 'hit-2.mp3', 'hit-3.mp3', 'level-up-sting.mp3', 'level-up.mp3', 'roll.mp3', 'sword-clash-1.mp3', 'sword-clash-2.mp3', 'sword-light.mp3', 'sword-slice.mp3', 'sword-unsheath.mp3', 'titan-charge.mp3', 'titan-cry.mp3', 'titan-slash.mp3', 'titan-voice.mp3', 'titan-warning.mp3', 'titan-wave.mp3', 'ult-spin.mp3', 'ultimate.mp3', 'weapon-equip.mp3', 'weapon-upgrade.mp3'];
   const songFiles = ['battlefield4.mp3', 'crisis.mp3', 'epic-battle-loop.ogg', 'epic-battle.mp3', 'epic.mp3', 'gothic-dark-intro.ogg', 'gothic-dark-loop.ogg', 'gothic-dark.mp3', 'prairie3-loop.ogg', 'prairie3.mp3', ...sfxFiles];
   assert.deepEqual(fs.readdirSync(path.join(__dirname, '../public/assets/sfx')).sort(), sfxFiles, 'only the licensed or self-made sound effects');
   for (const [, file] of audio.matchAll(/'[^']*?([\w-]+\.(?:mp3|ogg|wav|m4a))'/g)) assert.ok(songFiles.includes(file), `no other audio files (${file})`);
@@ -744,7 +744,7 @@ test('the lightning dash is a visible trip, not a blink: the knight travels the 
   assert.match(CLIENT, /function drawDashResidue\(d, view, g\)/, 'lingering electric trail along the path');
   assert.match(CLIENT, /function dashSteer\(p, now\)/);
   assert.match(CLIENT, /function dashStep\(p, now, x0, y0\)/);
-  assert.match(CLIENT, /dashSteer\(p, now\)[^]*const free = p\.move\(dt\)\s*dashStep\(p, now, x0, y0\)/, 'moves every frame and hits along the way');
+  assert.match(CLIENT, /dashSteer\(p, now\)[^]*p\.move\(dt\)\s*recordWingWake\(p, now, x0, y0\)\s*dashStep\(p, now, x0, y0\)/, 'moves every frame and hits along the way');
   assert.match(CLIENT, /function drawDashGhosts/, 'afterimages along the path');
 });
 
@@ -808,7 +808,7 @@ test('three languages (v0.24): browser language by default, a 🌐 dropdown with
 test('in a match the page background is the map being played, never the old fire arena', () => {
   const dir = path.join(__dirname, '../public');
   const css = fs.readFileSync(path.join(dir, 'styles.css'), 'utf8');
-  const js = fs.readFileSync(path.join(dir, 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(dir, 'titan-horde.js'), 'utf8');
   assert.doesNotMatch(css, /arena-fire\.png/);
   assert.equal(fs.existsSync(path.join(dir, 'assets/arena-fire.png')), false);
   assert.match(js, /function paintGame\(\)[\s\S]*?paint\(state\.mapId, 0\)/);
@@ -822,7 +822,7 @@ test('in a match the page background is the map being played, never the old fire
 test('New Game opens a level select: level 1 playable, forest, ruins and volcano coming soon, darkness last', () => {
   const dir = path.join(__dirname, '../public');
   const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
-  const js = fs.readFileSync(path.join(dir, 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(dir, 'titan-horde.js'), 'utf8');
   const screen = html.match(/<section id="select-level"[\s\S]*?<\/section>/)[0];
   const cards = screen.match(/<button class="level-card[\s\S]*?<\/button>/g);
   assert.equal(cards.length, 5);
@@ -844,7 +844,7 @@ test('New Game opens a level select: level 1 playable, forest, ruins and volcano
 });
 
 test('your knight has a golden ring on the ground, in Play and in the demo', () => {
-  const js = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   assert.match(js, /function drawHeroRing\(cx, feet, s, time, t = 1, boost = 0\)[\s\S]*?AURA_COLORS\.HOLY[\s\S]*?ctx\.ellipse\(cx, feet/);
   assert.match(js, /const HERO_RING = \{ fromLevel: 20, appearMs: 900 \}/);
   assert.match(js, /const RING = \{ spikes: 14, turnS: 14, rippleS: 1\.8, flat: 0\.3, tilt: 0\.6 \}/, 'floor ring: spikes, slow spin and ripples (Andres)');
@@ -857,7 +857,7 @@ test('your knight has a golden ring on the ground, in Play and in the demo', () 
 });
 
 test('three rat tiers in every map: normal, big (x2) and elite with the red ring (x3)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   assert.match(js, /big: \{ hp: 2, dmg: 2,/);
   assert.match(js, /elite: \{ hp: 3, dmg: 3,/);
   assert.match(js, /const ratTier = \(n, m = 10\) => \(n % HORDE\.eliteEvery === 0 \? 'elite'/);
@@ -871,7 +871,7 @@ test('three rat tiers in every map: normal, big (x2) and elite with the red ring
 });
 
 test('green rats poison, red rats burn, ice rats freeze, each with its own tint', () => {
-  const js = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   assert.match(js, /NATURE: \{ icon: '☠️'/, 'nature bites poison now, not thorns');
   assert.match(js, /\[\['FIRE', 'burnAt', 'burn'\], \['NATURE', 'poisonAt', 'poison'\]\]/, 'burn and poison both drain health over time');
   assert.match(js, /function hexFilter[\s\S]*?NATURE[\s\S]*?hue-rotate/);
@@ -883,7 +883,7 @@ test('green rats poison, red rats burn, ice rats freeze, each with its own tint'
 });
 
 test('the other three luizmelo creatures join the hordes: bat from minute 1, slime from 2, mimic from 3', () => {
-  const js = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   assert.match(js, /bat: \{ hp: 0\.5,[^\n]*flies: true[^\n]*from: 1/);
   assert.match(js, /slime: \{ hp: 1\.6,[^\n]*hops: true[^\n]*from: 2/);
   assert.match(js, /mimic: \{ hp: 4,[^\n]*from: 3/);
@@ -899,12 +899,12 @@ test('the other three luizmelo creatures join the hordes: bat from minute 1, sli
 });
 
 test('the sword swing plays a real sword strike, the light bolt keeps the shield move, and the minimap is bigger', () => {
-  const js = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   assert.match(js, /melee: \{ row: 7, ms: 40 \}/);
   assert.match(js, /p\.act\('melee', now, angle\)/, 'the sword uses the strike');
   assert.match(js, /c\.act\('attack', now, angle\)/, 'the bolt keeps the shield move');
   assert.match(js, /else if \(kind === 'melee'\) this\.swingAt = now/);
-  assert.match(js, /\?v=fk2`/, 'browsers fetch the new sheets');
+  assert.match(js, /\?v=fk3`/, 'browsers fetch the new sheets');
   for (const f of ['knight-1', 'knight-4', 'paladin-0', 'paladin-1', 'paladin-4', 'paladin-5']) {
     const b = fs.readFileSync(path.join(__dirname, `../public/assets/champions/${f}.png`));
     assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [84 * 8, 78 * 8 * 8], `${f}: 8 animations x 8 directions`);
@@ -914,7 +914,7 @@ test('the sword swing plays a real sword strike, the light bolt keeps the shield
 });
 
 test('trial: the wings turn with the knight (narrower and toward the back in profile), easy to switch off', () => {
-  const js = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   assert.match(js, /const WING_TURN = true/);
   assert.match(js, /const WING_SIDE_NARROW = 0\.2 /, 'in profile they keep 80% of their width');
   assert.match(js, /function drawWings\(c, cx, sy, d, size, t, dir = 2\)/);
@@ -922,7 +922,7 @@ test('trial: the wings turn with the knight (narrower and toward the back in pro
 });
 
 test('wings on the back (v0.24): facing away they go in front of the body, inside the sprite; flap synced with the flight; easy to switch off', () => {
-  const js = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   assert.match(js, /const WING_BACK = true/, 'false goes back to v0.23 (always behind)');
   assert.match(js, /const wingsInFront = \(dir\) => WING_BACK && Math\.sin\(\(dir \* Math\.PI\) \/ 4\) < -0\.3/, 'rows NW, N and NE show the back');
@@ -934,7 +934,7 @@ test('wings on the back (v0.24): facing away they go in front of the body, insid
 });
 
 test('a playable demo: the same demo as the automatic one, but you control the knight (off for now)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.match(html, /data-mode="demo"/, 'the automatic demo stays');
   assert.match(html, /class="mode-card is-locked" data-mode="demoplay" type="button" aria-disabled="true" hidden>/, 'out of the menu for now');
@@ -957,7 +957,7 @@ test('a playable demo: the same demo as the automatic one, but you control the k
 });
 
 test('a class select after New Game: only the paladin for now, necromancer and a mystery class coming soon (Andres: no sorcerer)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   const screen = html.match(/<section id="select-class"[\s\S]*?<\/section>/)[0];
   assert.equal((screen.match(/class="level-card class-card/g) || []).length, 3);
@@ -981,7 +981,7 @@ test('a class select after New Game: only the paladin for now, necromancer and a
 
 test('trial: the normal match has no level cap, the floor aura comes at 15 and beating the boss ends it with thanks; full game and VIP off, Buy game instead', () => {
   const fs = require('fs'); const path = require('path');
-  const js = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.match(js, /const TRIAL = \{ ringLevel: 15 \}/);
   assert.match(js, /state\.trial = demo \|\| state\.full \? null : \{\}/);
@@ -990,7 +990,7 @@ test('trial: the normal match has no level cap, the floor aura comes at 15 and b
   assert.match(js, /Llegaste al final de la prueba\. El juego completo está en desarrollo y todavía no está a la venta\./);
   assert.match(js, /if \(!state\.trial\) \{\n\s*ngWon = /, 'the trial does not unlock New Game+');
   // los 5 mapas: niveles al terminar cada uno, y el mapa 1 ajustado a ~15
-  assert.match(js, /const MAP_LEVELS = \[15, 26, 37, 48, 60\]/);
+  assert.match(js, /const XP_CURVE = \{ first: 60, grow: 1\.36/);
   assert.match(js, /xpToNext: \(level\) => Math\.round\(XP_CURVE\.first \* XP_CURVE\.grow \*\* \(level - 1\)\)/);
   // modo completo (y New Game+): apagados, fuera del menú y sin forma de llegar; el código queda para más adelante
   assert.doesNotMatch(html, /data-mode="full"/, 'no VIP card');
@@ -1016,7 +1016,7 @@ test('trial: the normal match has no level cap, the floor aura comes at 15 and b
 });
 
 test('boss: the Titan Paladin is a giant dark clone of your knight with telegraphed attacks and a rage phase', () => {
-  const src = require('fs').readFileSync(require('path').join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../public/titan-horde.js'), 'utf8');
   assert.doesNotMatch(src, /Rey Slime|Slime King|drawCrown/, 'no trace of the old boss');
   assert.match(src, /drawK: 4\.6/, 'titan sized');
   assert.match(src, /const titanSheet = /, 'uses your own knight sheet, darkened');
@@ -1039,17 +1039,17 @@ test('subir de nivel suena con "Level Up 08" de Universfield, por el bus de efec
   const fs = require('fs');
   const path = require('path');
   const audio = fs.readFileSync(path.join(__dirname, '../public/audio.js'), 'utf8');
-  const client = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const client = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   const readme = fs.readFileSync(path.join(__dirname, '../README.md'), 'utf8');
   const i18n = fs.readFileSync(path.join(__dirname, '../public/i18n.js'), 'utf8');
   assert.ok(fs.existsSync(path.join(__dirname, '../public/assets/sfx/level-up.mp3')), 'the processed level-up sound is in the repo');
   assert.match(audio, /levelUp: \{ src: '\.\/assets\/sfx\/level-up\.mp3'/, 'the level-up sound file');
   assert.match(audio, /g\.connect\(sfxBus\)/, 'it goes through the effects bus, so the effects volume and mute apply');
-  assert.match(audio, /if \(!playSample\('levelUp', t \+ \(sting \? 0\.3 : 0\), \{ vol: sting \? 0\.7 : 1 \}\) && !sting\) sfx\.fanfare\(true\)/, 'falls back to the synthesized fanfare');
-  // v0.34 (Andres): golpe fuerte propio al subir de nivel, antes del Level Up, y la música baja un momento
-  assert.match(audio, /levelUpSting: \{ src: '\.\/assets\/sfx\/level-up-sting\.mp3'/);
-  assert.match(audio, /const sting = playSample\('levelUpSting', t\)/);
-  assert.match(audio, /if \(sting\) duckMusic\(t, 1\.4\)/);
+  assert.match(audio, /playSample\('ascension', t/);
+  assert.match(audio, /music\.inCrisis \? 0\.38 : 1/);
+  assert.match(audio, /ascensionChoir\(t\)/);
+  assert.doesNotMatch(audio, /duckMusic\(/);
+  assert.doesNotMatch(client, /hold\('choice'/);
   assert.equal((client.match(/sound\?\.levelUp\(/g) || []).length, 1, 'only a real level up plays it');
   assert.match(client, /if \(gained > 0\) sound\?\.levelUp\(\)/, 'played whenever the player gains a level');
   assert.match(readme, /"Level Up 08" de Universfield.*Pixabay/, 'credited in the README with its license');
@@ -1094,7 +1094,7 @@ test('app: instalable (manifest y service worker) y con botón de pantalla compl
 test('celular: joystick flotante y botones grandes de ultimate y rodada; en la PC todo igual', () => {
   const fs = require('fs');
   const path = require('path');
-  const src = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   assert.match(html, /id="touch-stick" class="touch-stick" aria-hidden="true" hidden><div class="stick-knob"><\/div>/);
@@ -1112,7 +1112,7 @@ test('celular: joystick flotante y botones grandes de ultimate y rodada; en la P
 });
 
 test('alas: con la armadura de paladín quedan igual; con la clásica, carmesí con borde de acero', () => {
-  const src = require('fs').readFileSync(require('path').join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../public/titan-horde.js'), 'utf8');
   assert.match(src, /paladin: \{ fill: \[\[12, 12, 28\], \[20, 20, 46\], \[30, 28, 66\], \[42, 38, 90\], \[56, 48, 112\]\], edge: \[\[226, 150, 72\], \[176, 104, 46\]\]/, 'paladin wings unchanged');
   assert.match(src, /classic: \{ fill: \[\[28, 6, 10\]/);
   assert.match(src, /let WING_COLORS = WING_PALETTES\.paladin \/\/ las alas son las del paladín/, 'Wings of Paladin: always the paladin wings');
@@ -1122,7 +1122,7 @@ test('sonido al morir: cada bicho el suyo, sintetizado, con límite de voces par
   const fs = require('fs');
   const path = require('path');
   const vm = require('vm');
-  const src = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   assert.match(src, /else if \(killed && target\.foe\) sound\?\.death\?\.\(\.\.\.deathSound\(target\)\)/);
   const deathSound = eval(src.match(/const deathSound = (\(e\) => [^\n]+)/)[1]);
   assert.deepEqual(deathSound({ boss: true, kind: 'rat' }), ['boss']);
@@ -1158,7 +1158,7 @@ test('efectos en archivo: muertes, espada, golpes y el Titán, con más cuerpo y
   const path = require('path');
   const vm = require('vm');
   const audio = fs.readFileSync(path.join(__dirname, '../public/audio.js'), 'utf8');
-  const src = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   assert.match(audio, /"400 Sounds Pack" de ci \(itch\.io, CC0\)/, 'the weapon sounds say where they come from');
   assert.match(fs.readFileSync(path.join(__dirname, '../README.md'), 'utf8'), /400 Sounds Pack/, 'credited in the README');
   assert.ok(fs.existsSync(path.join(__dirname, '../scripts/build-sfx.py')), 'the script that builds the own sounds is in the repo');
@@ -1258,7 +1258,7 @@ test('nickname: se pide al abrir, se guarda solo en el navegador y online está 
 test('el cartel de entrada del mapa va en su propio lienzo, encima de nombres y barras de vida', () => {
   const INDEX = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   const CSS = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
-  assert.match(INDEX, /<div id="map-sprites" class="map-sprites" aria-hidden="true"><\/div>\s*<!--[^\n]*-->\s*<canvas id="map-intro" class="map-intro" aria-hidden="true"><\/canvas>/);
+  assert.match(INDEX, /<div id="map-sprites" class="map-sprites" aria-hidden="true"><\/div>\s*<canvas id="map-intro" class="map-intro" aria-hidden="true"><\/canvas>/);
   assert.match(CSS, /\.map-intro \{[^}]*z-index: 15;/);
   assert.match(CLIENT, /const introCtx = dom\.intro\?\.getContext\?\.\('2d'\) \|\| null/);
 });
@@ -1322,7 +1322,7 @@ test('master level: persistente, hasta 1000, en paralelo con la XP y no en la de
   const noWipe = CLIENT.slice(0, CLIENT.indexOf('const WIPE = {')) + CLIENT.slice(CLIENT.indexOf('const wipeDialog'));
   assert.doesNotMatch(noWipe, /localStorage\.removeItem\('retroarena\.master'|removeItem\(k\)/, 'saved progress is only wiped by Borrar progreso');
   assert.match(CLIENT, /const saveMaster = \(\) => progressStore\.save\(MASTER_KEY/, 'one place to plug a database in later');
-  assert.match(CLIENT, /const MASTER = \{ max: 1000, base: 200, k: 4, pow: 0\.75, afk: 0\.33 \}/, 'curve and AFK share');
+  assert.deepEqual(require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname,'../public/mastery.js'),'utf8')+';JSON.stringify(TitanMastery.rules)'),JSON.stringify({max:1000,base:200,k:4,pow:0.75,afk:0.33}));
   assert.match(CLIENT, /gainMaster\(amount\) \/\/ el master level suma en paralelo/, 'every gem also counts for master');
   assert.match(CLIENT, /if \(state\.demo \|\| !state\.waves \|\| master\.lv >= MASTER\.max/, 'not in the demo');
   assert.match(CLIENT, /masterLine\(\)/, 'shown at the end of the match');
@@ -1334,7 +1334,7 @@ test('modo AFK: juega torpe toda la partida, XP de partida completa y 33% de mas
   assert.match(HTML, /id="afk-badge"/, 'visible AFK label');
   assert.match(CLIENT, /const afk = mode === 'afk'/, 'a normal match');
   assert.doesNotMatch(CLIENT, /amount \*= AFK\.xp/, 'match XP stays at 100%');
-  assert.match(CLIENT, /master\.xp \+= amount \* \(afkOn\(\) \? MASTER\.afk : 1\)/, '33% master XP');
+  assert.match(CLIENT, /TitanMastery\.award\(master, amount, afkOn\(\)\)/);
   assert.ok(!/afkTakeOver|afk\.manual/.test(CLIENT), 'no way to take control');
   assert.match(CLIENT, /if \(afkOn\(\) && inArena\(\) && \(KEY_DIRS\[e\.key\] \|\| isSpace\(e\) \|\| e\.key === 'Shift' \|\| \/\^\[1-3\]\$\/\.test\(e\.key\)\)\) \{\s*e\.preventDefault\(\)\s*return/, 'game keys do nothing in AFK');
   assert.match(CLIENT, /if \(afkOn\(\) \|\| \(state\.demo && !state\.demo\.manual\)\) return \/\/ AFK y Demo automática: tocar el mapa no mueve al caballero/, 'touch does nothing');
@@ -1344,7 +1344,7 @@ test('modo AFK: juega torpe toda la partida, XP de partida completa y 33% de mas
 test('cartel de entrada del mapa: Praderas, Mapa 1', () => {
   assert.match(CLIENT, /MEADOW: \{ icon: '🌳', get label\(\) \{ return L\('Meadows', 'Praderas'\) \} \}/);
   assert.match(CLIENT, /MEADOW: \{ get sub\(\) \{ return L\('Map 1', 'Mapa 1'\) \}, top: '#fff1d5', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#2a120c'/, 'v0.34: gold like the kit titles, dark drop like "BEFORE THE STORM"');
-  assert.match(CLIENT, /DARK: \{ sub: '', top: '#ffd39a', mid: '#ffba64'/, 'Abismo: only the map name (Andres v0.27)');
+  assert.match(CLIENT, /DARK: \{ sub: '', eclipse: true, top: '#ffffff', mid: '#e6deff'/, 'Abismo: only the map name (Andres v0.27)');
   assert.match(CLIENT, /const slide = \(k\) => -\(\(1 - k\) \*\* 3\) \* width \* 0\.6 \+ outK \*\* 2 \* width \* 0\.35/, 'slides in from the left (Andres)');
   assert.match(CLIENT, /function mapIntroArt\(name, px, tw, pad, cfg, t, store = introArt\)/);
   assert.match(CLIENT, /state\.mapIntro = \{ at: performance\.now\(\) \+ MAP_INTRO\.delayMs, map: state\.mapId \}/);
@@ -1359,9 +1359,9 @@ test('cartel de entrada del mapa: Praderas, Mapa 1', () => {
 
 test('versión del juego en el menú y en la partida', () => {
   const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(CLIENT, /const GAME_VERSION = '0\.34'/);
+  assert.match(CLIENT, /const GAME_VERSION = '0\.39'/);
   assert.equal((HTML.match(/data-version/g) || []).length, 3, 'entry logo, menu and map');
-  assert.match(HTML, /<\/span><span class="game-version game-version--boot" data-version>v0\.34 alpha<\/span><\/div>/, 'v0.29 (Andres): the entry screen logo shows the version too');
+  assert.match(HTML, /<\/span><span class="game-version game-version--boot" data-version>v0\.39 alpha<\/span><\/div>/, 'v0.29 (Andres): the entry screen logo shows the version too');
 });
 
 test('inventario: master level desbloquea armaduras, espadas, escudos y las Wings of Paladin, con bonos chicos y tope', () => {
@@ -1382,7 +1382,7 @@ test('inventario: master level desbloquea armaduras, espadas, escudos y las Wing
   assert.match(CLIENT, /const invActive = \(c\) => Boolean\(c && c === state\.player && state\.waves\)/, 'Nueva partida, AFK and Demo');
   assert.match(CLIENT, /const runInv = \(\) => \(state\.demo \? DEMO_INV : inventory\)/, 'v0.29 (Andres): the demo uses the max Inventory, not yours');
   assert.match(CLIENT, /const DEMO_INV = \{ armor: INV\.armor\[INV\.armor\.length - 1\]\.id, wings: INV\.wings\[INV\.wings\.length - 1\]\.id \}/);
-  assert.match(CLIENT, /const FLIGHT = \{ lift: 0\.09, bob: 0\.03, hz: 0\.5, speed: 0\.08 \}/, 'wings: visible flight and +8% speed');
+  assert.match(CLIENT, /const FLIGHT = \{ lift: 0\.09, bob: 0\.03, hz: 0\.5, speed: 0\.18 \}/, 'wings: visible flight and +18% speed');
   assert.match(CLIENT, /const HERO_ARMOR = \(\) => equippedArmor\(\)/, 'menu shows the equipped set (v0.27)');
   assert.match(CLIENT, /if \(lift > 0\) \{/, 'shadow only while flying');
   assert.match(CLIENT, /flightSpeedK\(p\)/);
@@ -1402,26 +1402,26 @@ test('escala de poder: el daño y la vida crecen con el nivel y los enemigos nac
   assert.ok(Math.round(S(60) * 46) > 1000, 'demo hits in the thousands');
 });
 
-test('modo admin oculto: 15 toques en la versión, trucos escondidos', () => {
+test('producción sin controles de administración', () => {
   const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
   const CSS = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
-  assert.match(CLIENT, /const ADMIN = \{ taps: 15, gapMs: 1500, key: 'titanhorde\.admin' \}/);
-  assert.match(CLIENT, /function stepLevel\(delta\) \{\n\s+const p = state\.player\n\s+if \(!p \|\| !adminOn\(\)\) return/, 'level buttons');
-  assert.match(CLIENT, /m\.boss \|\| !adminOn\(\)\) return/, 'skip');
-  assert.match(CLIENT, /if \(!adminOn\(\)\) return 1/, '?level only in admin');
-  assert.match(CSS, /\.map-bar \.level-test \{ display: ?none/);
-  assert.match(CSS, /body\.is-admin \.map-bar \.level-test/);
-  // la versión va en una etiqueta bajo el logo (Andres), una sola vez en el menú; ahí están los 15 toques
+  assert.doesNotMatch(CLIENT, /adminOn|stepLevel|skipAhead|testLevel|titanhorde\.admin/);
+  assert.doesNotMatch(HTML, /level-test|skip-button/);
+  assert.doesNotMatch(CLIENT, /get\('skip'\)|get\('ascend'\)|get\('pulse'\)/);
+
+
+
+
   assert.match(HTML, /<h1 id="title-mode"[^\n]*class="game-version game-version--logo" data-version/);
   assert.doesNotMatch(HTML, /game-version--menu/);
-  assert.match(CLIENT, /document\.querySelector\('\.game-version--logo'\)/);
+
 });
 
 test('navidad: cartel y nieve en el menú, por fecha y con interruptor', () => {
   const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
   assert.match(CLIENT, /const XMAS = \{ enabled: true, lights: true, from: \[12, 1\], to: \[1, 6\] \}/);
   assert.match(CLIENT, /const xmasLights = \(\) => XMAS\.lights && xmasOn\(\)/, 'bush lights only on those dates, with a switch (Andres)');
-  assert.match(CLIENT, /ArenaArt\.render\(Terrain\.MAPS\[mapId\]\.grid, phase, themeOf\(mapId\), \{ lights, wrap: Terrain\.wraps\(mapId\) \}\)/);
+  assert.match(CLIENT, /ArenaArt\.render\(Terrain\.MAPS\[mapId\]\.grid, phase, themeOf\(mapId\), \{ lights, abyss: mapId === 'DARK' && abyssFloor, wrap: Terrain\.wraps\(mapId\) \}\)/);
   assert.match(HTML, /class="xmas-banner" data-xmas hidden/);
   assert.match(HTML, /class="xmas-snow" data-xmas/);
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'assets', 'icons', 'xmas-tree.svg')));
@@ -1607,7 +1607,7 @@ test('AFK con pericia: Novato por defecto, Aprendiz/Veterano/Experto con master 
   assert.match(CLIENT, /🔒 Master level \$\{r\.ml\}/, 'las bloqueadas dicen qué master level piden');
   assert.match(CLIENT, /btn\.dataset\.mode === 'afk' && screens\.afk \? afkSelect\.open\(\)/, 'elegir AFK abre la pericia');
   assert.match(CLIENT, /if \(cfg\.panic && p\.hp < p\.maxHp \* cfg\.panicHp && near >= 3/, 'rodada para escapar con poca vida');
-  assert.match(CLIENT, /afk: 0\.33/, 'el master level sigue al 33% con cualquier pericia');
+  assert.equal(require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname,'../public/mastery.js'),'utf8')+';TitanMastery.rules.afk'),0.33);
 });
 
 test('gemas: la normal suena fija y bajita (menu_blip) y las del imán en cadena (coin_2), del 400 Sounds Pack (CC0)', () => {
@@ -1687,7 +1687,7 @@ test('al abrir: pantalla "Conectando al servidor" con barra que sigue la carga r
 });
 
 test('espadas radiantes: aro trabajado, no un círculo simple (Andres)', () => {
-  const js = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   const body = js.slice(js.indexOf('function drawBlades('), js.indexOf('// ================= MINIMAPA'));
   assert.match(body, /setLineDash\(\[seg \* 0\.7, seg \* 0\.3\]\)/, 'anillo de segmentos');
   assert.match(body, /lineDashOffset = base \* r \* 0\.6/, 'que gira');
@@ -1707,7 +1707,7 @@ test('menú: el botón Inventario se destaca (dorado, brillo y pulso) porque ah�
 });
 
 test('menú: el botón del nickname muestra solo el usuario, íconos grandes y medidas fijas en los dos idiomas', () => {
-    const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8')
+    const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8')
     const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8')
     const i18n = fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n.js'), 'utf8')
     assert.match(js, /btn\.append\(ico, name\)/) // sin corona ni master level en el botón
@@ -1750,7 +1750,7 @@ test('idioma: la primera visita abre en el idioma del navegador; la elección gu
 })
 
 test('elegir clase: paladín animado y esencia oscura alrededor del nigromante', () => {
-    const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8')
+    const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8')
     const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8')
     assert.match(js, /function paintKnight\(/)
     assert.match(js, /SHEET\.anims\.melee/)
@@ -1765,7 +1765,7 @@ test('elegir clase: paladín animado y esencia oscura alrededor del nigromante',
 
 test('elegir clase: el Paladín en el centro y las demás a la derecha; auras sin marcos rectos', () => {
     const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8')
-    const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8')
+    const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8')
     assert.match(css, /\.levels\.classes \{[\s\S]*padding-left: calc\(50% - var\(--cw\) \/ 2\)/)
     assert.match(css, /overflow-x: clip/)
     assert.doesNotMatch(js.slice(js.indexOf('const AURA = {'), js.indexOf('let raf = 0', js.indexOf('const AURA = {'))), /strokeRect/)
@@ -1773,7 +1773,7 @@ test('elegir clase: el Paladín en el centro y las demás a la derecha; auras si
 })
 
 test('navidad: tocar el cartel hace una ráfaga con cascabeles, con límite', () => {
-    const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8')
+    const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8')
     const audio = fs.readFileSync(path.join(__dirname, '..', 'public', 'audio.js'), 'utf8')
     assert.match(js, /const BURST = \{ ms: 1500, cooldownMs: 4000, flakes: 18, stars: 8 \}/)
     assert.match(js, /if \(now < busyUntil \|\| !xmasOn\(\)\) return/)
@@ -1920,7 +1920,7 @@ test('cartel DEMO: dice que es una prueba de personaje con todo al máximo, en u
 
 test('Titan Coins: 0 TC always, top-up disabled, game costs 1000 TC, no real payments', () => {
   const fs = require('fs'), path = require('path');
-  const js = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   assert.match(js, /const TC = Object\.freeze\(\{ balance: 0, gamePrice: 1000 \}\)/);
@@ -1962,7 +1962,7 @@ test('lobby: on wide screens (1600 px+) the knight moves to the free space on th
 
 test('lobby knight: nickname alone above the head, crown + master level under the feet, TC balance stays top-left', () => {
   const fs = require('fs'), path = require('path');
-  const js = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   assert.match(js, /const WIDE_HERO = window\.matchMedia\?\.\('\(min-width: 1600px\) and \(min-height: 600px\)'\)/);
   assert.match(js, /if \(NICK && d >= 45\) nickTag\(cx, feet - lift - d \* \(wings \? 1\.2 : 0\.9\), d\)/);
@@ -1979,7 +1979,7 @@ test('lobby knight: nickname alone above the head, crown + master level under th
 
 test('options: delete progress wipes only the game keys, after typing the nickname and holding 3 s', () => {
   const fs = require('fs'), path = require('path');
-  const js = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.match(html, /class="howto-box options-box"[\s\S]*?data-wipe-open[\s\S]*?howto-close/);
   assert.match(html, /id="wipe-dialog"[\s\S]*?data-wipe-input[\s\S]*?data-wipe-hold disabled/);
@@ -2002,7 +2002,7 @@ test('options: delete progress wipes only the game keys, after typing the nickna
 
 test('corners: bigger TC balance and sound button, same style; bigger crown badge under the knight', () => {
   const fs = require('fs'), path = require('path');
-  const js = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   assert.match(css, /\.tc-pill \{[^}]*height: 52px/);
   assert.match(css, /\.sound-button \{[^}]*width: 54px;\s*height: 52px/);
@@ -2011,7 +2011,7 @@ test('corners: bigger TC balance and sound button, same style; bigger crown badg
 });
 
 test('demo: la barra, Crisis y el borde rojo van juntos; comida de rescate en vez de curarse de la nada (Andres)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   const audio = fs.readFileSync(path.join(__dirname, '..', 'public', 'audio.js'), 'utf8');
   // misma frontera que la barra roja (25%)
   assert.match(js, /enter: 0\.25,[^\n]*\n\s*leave: 0\.25,/);
@@ -2031,7 +2031,7 @@ test('demo: la barra, Crisis y el borde rojo van juntos; comida de rescate en ve
 });
 
 test('v0.29: con la vida en rojo, chance chica de un pollo cerca, igual en la partida y en la Demo (Andres)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   assert.match(js, /const RED_FOOD = \{\n    rollMs: 2000,[^\n]*\n    chance: 0\.12,[^\n]*\n    cooldownMs: 20000,[^\n]*\n    near: \[0\.1, 0\.16\],/);
   assert.match(js, /if \(!p \|\| p\.dead \|\| state\.over \|\| !state\.lowHp\?\.on\) return/, 'only with the bar in red');
   assert.match(js, /if \(Math\.random\(\) >= RED_FOOD\.chance\) return/, 'a small chance, not sure');
@@ -2040,7 +2040,7 @@ test('v0.29: con la vida en rojo, chance chica de un pollo cerca, igual en la pa
 });
 
 test('v0.29: imán azul y rojo con puntas grises, dibujo propio (Andres)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   assert.match(js, /const MAGNET_ART = \[\n    '\.\.oooooooo\.\.',\n    '\.ohhBBkRRro\.',/);
   assert.match(js, /B: '#2f7fd6'[^\n]*\/\/ brazo azul/);
   assert.match(js, /R: '#e2343a'[^\n]*\/\/ brazo rojo/);
@@ -2049,7 +2049,7 @@ test('v0.29: imán azul y rojo con puntas grises, dibujo propio (Andres)', () =>
 });
 
 test('v0.29: el pollo cura 25% al instante y 5% de a poco en 2 s (Andres)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   assert.match(js, /heal: 0\.25,[^\n]*\n    tail: 0\.05,[^\n]*\n    tailMs: 2000,/);
   assert.match(js, /const tail = Math\.max\(0, Math\.min\(p\.maxHp - p\.hp, p\.maxHp \* FOOD\.tail\)\)/, 'never over max HP');
   assert.match(js, /if \(p\.dead \|\| state\.over\) \{ p\.healTail = null; return \}/, 'stops if you die');
@@ -2057,9 +2057,9 @@ test('v0.29: el pollo cura 25% al instante y 5% de a poco en 2 s (Andres)', () =
 });
 
 test('v0.29: al subir de Nivel Dios se pausa y se elige una de 3 mejoras (solo visual); en la Demo elige el bot (Andres)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   assert.match(js, /const GOD_UPS = \[\n    \{ id: 'guardian'[^\n]*\n    \{ id: 'thrust'[^\n]*\n    \{ id: 'roll'/);
-  assert.match(js, /if \(g\.pickAt && now >= g\.pickAt && !state\.choice\) \{ g\.pickAt = 0; openGodPick\(\) \}/, 'opens after the God level banner');
+  assert.match(js, /g\.lv\+\+[^]*?openGodPick\(\)/);
   assert.match(js, /state\.choice = GOD_UPS\.map/, 'state.choice pauses the match, like the gear pick');
   assert.match(js, /pickMs: \[1800, 3200\]/, 'the bot takes a few seconds');
   assert.match(js, /if \(state\.choice\?\.god && !state\.options && demoAuto\(\)\) demoGodPick\(ts\)/);
@@ -2068,7 +2068,7 @@ test('v0.29: al subir de Nivel Dios se pausa y se elige una de 3 mejoras (solo v
 });
 
 test('v0.29: los avisos de titanes en letra pixel con franjas, borde y sombra, como el cartel del mapa (Andres)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   for (const fn of ['drawInvasionWarning', 'drawBossIntro', 'drawDarkWarning']) {
     const body = js.slice(js.indexOf(`function ${fn}(`), js.indexOf('\n}\n', js.indexOf(`function ${fn}(`)));
     assert.match(body, /drawPixelTitle\(c, /, `${fn} uses the pixel title`);
@@ -2078,7 +2078,7 @@ test('v0.29: los avisos de titanes en letra pixel con franjas, borde y sombra, c
 });
 
 test('demo automática: Experto que se pone torpe, muere y vuelve a empezar sola (Andres)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   assert.match(js, /bot: \{ rank: 'expert', clumsyAt: \[110000, 200000\], rampMs: 60000, rollOften: 0.45 \}/);
   assert.match(js, /death: \{ showAfterMs: 1200, restartMs: 6000 \}/);
   assert.match(js, /function afkThink\(now, a = state\.afk, cfg = afkCfg\(\)\)/, 'the AFK keeps its own AI and settings');
@@ -2091,19 +2091,19 @@ test('demo automática: Experto que se pone torpe, muere y vuelve a empezar sola
 });
 
 test('demo automática: Nivel Dios de mentira cada 60 a 90 s, solo visual (Andres)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   assert.match(js, /god: \{ everyMs: \[60000, 90000\], glow: 0\.15, maxGlow: 6, pickMs: \[1800, 3200\] \}/);
-  assert.match(js, /name: `\$\{L\('GOD LEVEL', 'NIVEL DIOS'\)\} \$\{roman\(g\.lv\)\}`, cfg: MAP_INTRO\.GOD/);
+  assert.match(js, /ascensionTitle\(L\('God level'[^\n]*roman\(g\.lv\)/);
   assert.match(js, /const godGlow = \(\) => \(state\.demo\?\.god \?/, 'only in the demo');
-  const rules = js.slice(js.indexOf('function demoGodRules('), js.indexOf('/**\n * Alma gemela iluminada'));
+  const rules = js.slice(js.indexOf('function demoGodRules('), js.indexOf('function demoGodPick'));
   assert.doesNotMatch(rules, /maxHp|levelUp\(p|Combat\.|dmg|power/, 'no stat changes');
-  assert.match(js, /drawMapIntro\('godIntro'\)/);
-  assert.match(js, /god: \{ lv: 0, nextAt: 0, at: -Infinity \} \} : null\n\s*state\.godIntro = null/, 'resets when the demo starts again');
+  assert.match(js, /state\.choice\.god = true/);
+  assert.match(js, /god: \{ lv: 0, nextAt: 0, at: -Infinity \} \} : null/, 'resets when the demo starts again');
   assert.match(js, /const introHold = \(\) => Boolean\(state\.mapIntro\)/, 'the God banner does not freeze the game');
 });
 
 test('titanes y ratas rodean los pozos y arbustos en vez de quedarse en el borde (Andres)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   assert.match(js, /function navField\(tag, size, tx, ty, now\)/);
   assert.match(js, /const nav = this\.flies \? null : navSteer\(this, 'foe'/, 'walking foes path around obstacles');
   assert.match(js, /now - b\.prog\.at > NAV\.bossStuckMs/, 'titans have an unstuck fallback');
@@ -2111,7 +2111,7 @@ test('titanes y ratas rodean los pozos y arbustos en vez de quedarse en el borde
 });
 
 test('alma gemela = soldado ángel: sale con el Ultimate, en todos los modos, y pega flojo (Andres, v0.25)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   assert.match(js, /const ANGEL = \{ splitMs: 650, fadeMs: 900, everyMs: 900, power: 0\.25, guard: 0\.3, ms: 4500,/);
   const rules = js.slice(js.indexOf('function angelRules('), js.indexOf('/** El alma gemela:'));
   assert.doesNotMatch(rules, /lowHp/, 'no longer tied to low life');
@@ -2121,12 +2121,12 @@ test('alma gemela = soldado ángel: sale con el Ultimate, en todos los modos, y 
   assert.match(rules, /sh\.el\?\.remove\(\)/, 'its sprite goes away, so it can come back the next time');
   const cast = js.slice(js.indexOf('function castUltimate('), js.indexOf('function castUltimate(') + 900);
   assert.match(cast, /state\.angelUntil = now \+ ANGEL\.ms/, 'the player\'s Ultimate calls it');
-  assert.match(js, /lowHpRules\(now\)\n\s*angelRules\(now\)/);
+  assert.match(js, /lowHpRules\(now, ts\)\n\s*angelRules\(now\)/);
   assert.match(js, /state\.angel = null\n\s*state\.angelCall = false\n\s*state\.angelUntil = 0/, 'resets on a new match');
 });
 
 test('rodada: la Demo la usa seguido desde el arranque y el salto de rayo termina en una explosión divina (Andres, v0.25)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   const audio = fs.readFileSync(path.join(__dirname, '..', 'public', 'audio.js'), 'utf8');
   // la Demo rueda seguido (no solo con los titanes) y apunta el salto de rayo a la fila de ratas más larga
   assert.match(js, /cfg\.rollOften = DEMO\.bot\.rollOften \* \(1 - 0\.5 \* c\)/);
@@ -2179,14 +2179,14 @@ test('la Demo se llama solo "Demo" en los tres idiomas (Andres, v0.27)', () => {
   assert.doesNotMatch(pub('i18n.js'), /Demo automática|Auto demo/)
   assert.doesNotMatch(pub('i18n-ja.js'), /オートデモ|"Auto demo"/)
   assert.match(pub('i18n-ja.js'), /"mode\.demo\.name": "デモ"/)
-  assert.doesNotMatch(pub('retro-arena.js'), /L\('Auto demo'/)
+  assert.doesNotMatch(pub('titan-horde.js'), /L\('Auto demo'/)
 })
 
 test('pueblo del lobby: los vecinos con bandera alientan a su país con un globito, de a uno (Andres, v0.27)', () => {
   const fs = require('fs')
   const path = require('path')
   const village = fs.readFileSync(path.join(__dirname, '..', 'public', 'village-art.js'), 'utf8')
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8')
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8')
   assert.match(village, /uy: \['¡Vamo arriba la celeste!'/)
   for (const code of ['uy', 'ar', 'br', 'cl', 'mx', 'co', 'py']) assert.match(village, new RegExp(`\\n        ${code}: \\['`), code)
   assert.match(village, /FLAGS, CHANTS, draw \}/)
@@ -2223,7 +2223,7 @@ test('firma de estudio: Andresoft Games en el pie y en los créditos, en los tre
   for (const s of [html, i18n, ja]) assert.doesNotMatch(s, /andres-cabrera/)
   assert.match(i18n, /Titan Horde, a game by<\/b> Andresoft Games/)
   // la voz del Titán sigue siendo de Andrés (es un crédito de persona)
-  assert.match(i18n, /Voz de los titanes y del guardián divino:<\/b> Andrés Cabrera/)
+  assert.match(i18n, /Voces de los titanes, el guardián divino y el coro de ascenso:<\/b> Andrés Cabrera/)
 })
 
 test('consejos que se desplazan en vez de la línea larga de controles, en los tres idiomas (Andres, v0.27)', () => {
@@ -2308,7 +2308,7 @@ test('las tarjetas de pericia del AFK quedan centradas, mismo alto, con el requi
 })
 
 test('el cartel del Abismo al iniciar la Demo muestra solo el nombre del mapa (Andres, v0.27)', () => {
-    assert.match(CLIENT, /DARK: \{ sub: '', top:/)
+    assert.match(CLIENT, /DARK: \{ sub: '', eclipse: true, top:/)
     assert.match(CLIENT, /if \(!hasSub\) \{ ic\.restore\(\); return \}/)
 })
 
@@ -2320,7 +2320,7 @@ test('el guardián divino muere con la voz de Andrés y explota; el panel del re
     const AUDIO = fs.readFileSync(path.join(__dirname, '..', 'public', 'audio.js'), 'utf8')
     assert.match(AUDIO, /cloneDeath: \{ src: \['clone-death\.mp3'\]/)
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'assets', 'sfx', 'clone-death.mp3')))
-    assert.match(I18N.TEXT['credits.list'].es, /guardián divino:<\/b> Andrés Cabrera/)
+    assert.match(I18N.TEXT['credits.list'].es, /guardián divino y el coro de ascenso:<\/b> Andrés Cabrera/)
     const CSS = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8')
     // v3 de la voz: menos ruido y un cántico divino sintetizado de fondo (sin samples)
     const BUILD = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'build-clone-voice.sh'), 'utf8')
@@ -2335,7 +2335,7 @@ test('el guardián divino muere con la voz de Andrés y explota; el panel del re
 test('v0.28: la pantalla de entrada espera el botón "Conectar al servidor" antes de arrancar el juego (Andres)', () => {
   const fs = require('node:fs'), path = require('node:path');
   const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   const audio = fs.readFileSync(path.join(__dirname, '..', 'public', 'audio.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
   assert.match(html, /class="boot-screen is-waiting"/, 'arranca esperando');
@@ -2347,7 +2347,7 @@ test('v0.28: la pantalla de entrada espera el botón "Conectar al servidor" ante
   assert.match(js, /if \(window\.TitanBoot\) window\.TitanBoot\.start\(init\)\nelse init\(\)\n$/, 'el juego arranca recién al conectar');
   assert.match(audio, /if \(root\.TitanBoot && !root\.TitanBoot\.connected\) return/, 'el sonido espera al botón');
   assert.match(css, /\.boot-screen\.is-waiting \.boot-bar/, 'antes del botón no se ve la barra');
-  assert.match(js, /const GAME_VERSION = '0\.3[34]'/);
+  assert.match(js, /const GAME_VERSION = '0\.39'/);
 });
 
 test('v0.28: volver al menú principal va directo al lobby, sin el botón de conectar', () => {
@@ -2386,7 +2386,7 @@ test('v0.29: la Demo es justa, sin vida mínima ni piso en los golpes de titán 
 
 test('v0.30: con ?demo=1 la Demo arranca recién cuando se va la pantalla de conexión (Andres)', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   assert.match(html, /boot\.whenShown = function \(fn\) \{ if \(boot\.shown\) fn\(\); else later\.push\(fn\) \}/);
   assert.equal((html.match(/box\.classList\.add\('is-out'\)\n\s+showGame\(\)/g) || []).length, 2, 'normal y vuelta al menú');
   assert.match(js, /if \(demoLink\(\)\) \(window\.TitanBoot\?\.whenShown \?\? \(\(fn\) => fn\(\)\)\)\(\(\) => startGame\('demo'\)\)/);
@@ -2427,7 +2427,7 @@ test('v0.30: árboles y pozos a 3 celdas de pasto o más entre sí, para no atas
 });
 
 test('v0.30: el AFK toca el cofre más rápido cuanto más pericia; el Experto como antes (Andres)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   const ms = ['novice', 'apprentice', 'veteran', 'expert'].map((id) => Number(js.match(new RegExp(`id: '${id}'[^\\n]*?tapMs: (\\d+)|id: '${id}'[^\\n]*\\n[^\\n]*?tapMs: (\\d+)`)).slice(1).find(Boolean)));
   assert.deepEqual(ms, [950, 650, 400, 220]);
   assert.match(js, /state\.afkTapAt = ts \+ afkRankOf\(state\.afk\?\.rank\)\.tapMs \* \(1 \+ \(Math\.random\(\) \* 2 - 1\) \* REVIVE\.tapJitter\)/);
@@ -2444,7 +2444,7 @@ test('v0.30: la elección al subir de nivel es un pergamino vertical con brisa d
 });
 
 test('v0.31: piezas de 10 niveles; las botas dependen solo de su nivel (+125% en la 10) (Andres)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   assert.match(js, /const BOOTS = \{ max: 1\.25 \}/);
   assert.match(js, /const bootsBonus = \(c, lv = gearLv\(c, 'boots'\)\) => \(lv \/ GEAR_MAX\) \* BOOTS\.max/);
   assert.match(js, /const gearBonus = \(c, slot\) => \(slot === 'boots' \? bootsBonus\(c\) : gearLv\(c, slot\) \* GEAR_SLOTS\[slot\]\.per\)/);
@@ -2456,12 +2456,12 @@ test('v0.31: piezas de 10 niveles; las botas dependen solo de su nivel (+125% en
 });
 
 test('v0.30: los números de daño recibido no quedan encima del pergamino ni de Opciones (Andres)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   assert.match(js, /function drawHurtNumbers\(\{ world, camX, camY, time \}\) \{\n[^\n]*\n(\s*\/\/[^\n]*\n)*\s*if \(state\.choice \|\| state\.options\) return/);
 });
 
 test('v0.31: con el link de la Demo no se pide el nickname encima; al volver al menú: nickname, clase y lobby (Andres)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   assert.match(js, /const demoLink = \(\) => new URLSearchParams\(location\.search\)\.has\('demo'\)/);
   assert.match(js, /if \(!NICK && !demoLink\(\)\) open\(false\)/, 'sin pedido encima de la Demo');
   assert.match(js, /if \(first && !playerClass\.chosen && screens\.mode\.classList\.contains\('is-active'\)\) classSelect\.open\(\)/, 'después del nickname, la clase');
@@ -2469,7 +2469,7 @@ test('v0.31: con el link de la Demo no se pide el nickname encima; al volver al 
 });
 
 test('v0.31 rendimiento: arenas en segundo plano, precarga durante la barra, números y gemas como imagen, grilla de bichos, calidad automática solo táctil', () => {
-  const js = fs.readFileSync(path.join(__dirname, '../public/retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   const worker = fs.readFileSync(path.join(__dirname, '../public/arena-worker.js'), 'utf8');
   assert.match(worker, /importScripts\('\.\/arena-art\.js/, 'el worker usa el mismo dibujo de arenas');
@@ -2486,7 +2486,7 @@ test('v0.31 rendimiento: arenas en segundo plano, precarga durante la barra, nú
 });
 
 test('v0.31: el arranque de Praderas se ablanda (mordida y ratas a la vez) hasta el minuto 6, solo en Praderas', () => {
-    const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8')
+    const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8')
     assert.match(js, /const EARLY = \{ untilMin: 6, bite: 0\.5, mercy: 4, alive: 0\.6 \}/)
     assert.match(js, /FOE\.mercyMs \* earlyK\(now, EARLY\.mercy\)/)
     assert.match(js, /if \(!state\.match \|\| state\.demo \|\| state\.ng \|\| state\.mapId !== LEVEL_1\.map\) return 1/)
@@ -2498,7 +2498,7 @@ test('v0.31: el arranque de Praderas se ablanda (mordida y ratas a la vez) hasta
 test('v0.32 (Andres, Google Play): Press Start 2P servida desde el sitio y sin compras en la app de Android', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic/, 'no Google Fonts');
   assert.match(css, /font-family: 'Press Start 2P';[\s\S]*?src: url\('\.\/assets\/fonts\/press-start-2p-latin\.woff2'\)/);
   assert.match(css, /press-start-2p-latin-ext\.woff2/);
@@ -2513,8 +2513,8 @@ test('v0.32 (Andres, Google Play): Press Start 2P servida desde el sitio y sin c
 });
 
 test('v0.33 (Andres, celular): ritmo parejo, calidad por escalones y menos trabajo por cuadro', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'retro-arena.js'), 'utf8');
-  assert.match(js, /const GAME_VERSION = '0\.3[34]'/);
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
+  assert.match(js, /const GAME_VERSION = '0\.39'/);
   assert.match(js, /const QUALITY = \{ sampleMs: 700, minFrames: 8, slowMs: 19\.5, verySlowK: 1\.8, strikes: 2, capMs: 1000 \/ 60, lowCapMs: 1000 \/ 30, slackMs: 3,\s+goodK: 1\.08, goodMs: 8000, probeMs: 8000, trialMs: 4000, maxWaitMs: 60000, graceMs: 2500 \}/);
   // la calidad también vuelve a subir (con espera que se duplica si la prueba falla) y no mide el arranque de la partida
   assert.match(js, /if \(level > floor && good >= wait\[level\]\) up\(now\)/);

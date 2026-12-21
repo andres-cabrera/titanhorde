@@ -1,4 +1,4 @@
-// Service worker de Titan Horde (antes RetroArena): hace que el juego se pueda instalar como app ("Agregar a pantalla
+
 // principal" en Chrome) y que abra aunque no haya red. Siempre va primero a la red, así cada deploy
 // se ve enseguida y nunca queda una versión vieja; la copia guardada solo se usa sin conexión.
 // Solo atiende pedidos de su carpeta (/titanhorde/): no toca el sitio principal.

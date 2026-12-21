@@ -258,6 +258,149 @@
      * phase (0, 1, 2…) anima la lava, el agua, los rayos o el vacío. theme: el elemento de la arena.
      * @returns {{ width: number, height: number, data: Uint8ClampedArray }}
      */
+
+    const remakeCache = new WeakMap(), hybridCache = new WeakMap()
+    function abyssArt(grid, phase, width, height, solid, hybrid) {
+        const abyssCache = hybrid ? hybridCache : remakeCache
+        const W=width,H=height,{abs,min,max,sin,cos,PI,hypot,floor,round}=Math
+        const at=(x,y)=>4*(mod(round(y),H)*W+mod(round(x),W))
+        const stone=(x,y)=>solid(round(x),round(y))
+        let cached=abyssCache.get(grid)
+        let pixels
+        const paint=(x,y,r,g,b,a=1)=>{
+            const i=at(x,y),k=1-a
+            pixels[i]=pixels[i]*k+r*a; pixels[i+1]=pixels[i+1]*k+g*a; pixels[i+2]=pixels[i+2]*k+b*a
+            pixels[i+3]=255
+        }
+        const fire=(x,y,r,strength)=>{
+            for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){
+                const k=max(0,1-(i*i+j*j)/(r*r))**3*strength
+                const p=at(x+i,y+j)
+                pixels[p]+=k*112; pixels[p+1]+=k*32; pixels[p+2]+=k*8
+            }
+        }
+        if(!cached){
+            pixels=new Uint8ClampedArray(W*H*4)
+            const embers=[],lamps=[]
+            const cx=floor(W/2),cy=floor(H/2)
+
+            for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+                const h=hash(x,y,27)
+                if(!solid(x,y)){
+                    let depth=0
+                    while(depth<13&&!solid(x,y-depth-1))depth++
+                    const lip=solid(x-1,y)||solid(x+1,y)||solid(x,y+1)||!depth
+                    const wall=max(0,1-depth/11),shade=hash(x,0,7)
+                    const ridge=wall*(.4+.6*shade)*(depth%4===3?.35:1)
+                    const glow=max(0,noise(x,y,7,29)-.48)*min(1,depth/6)
+                    paint(x,y,6+ridge*53+glow*110,4+ridge*25+glow*20,15+ridge*74+glow*100)
+                    if(lip)paint(x,y,78+h*51,39+h*22,116+h*65,.85)
+                    if(h>.989&&depth>2)embers.push([x,y])
+                    continue
+                }
+                if(hybrid){
+
+                    const [r,g,b]=THEMES.SHADOW.ground(x,y)
+                    paint(x,y,r*.93,g*.94,b+2)
+                }else{
+                    const q=noise(x,y,33,57),n=noise(x,y,4,11)
+                    const row=floor(y/15),xx=mod(x+round(hash(0,row,41)*24),W),tile=floor(xx/26.5)
+                    const u=floor(xx-tile*26.5),v=y%15
+                    const k=hash(tile,row,88)
+                    const joint=!u||!v||u+v<2
+                    const edge=u===1||v===1
+                    const crack=k>.57&&abs(u-7-v*.65-round(2*sin(v*1.1+k*5)))<.6&&v<11
+                    const light=round((q-.5)*8)*3+round((n-.5)*6)*2+round((h-.5)*8)+(k-.5)*13
+                    let l=light+(joint?-17:edge?9:v===14?-8:crack?-15:0)
+                    if(h>.983)l+=12
+                    paint(x,y,47+l+q*9,39+l*.83,67+l+8*(1-q))
+                }
+
+                for(let d=1;d<=4;d++){
+                    if(solid(x-d,y)&&solid(x+d,y)&&solid(x,y-d)&&solid(x,y+d))continue
+                    if(d===1)paint(x,y,16,10,30)
+                    else if(d===2)paint(x,y,112,81,139,.42+h*.4)
+                    else paint(x,y,55,24,77,.45)
+                    break
+                }
+            }
+
+            for(let y=0;y<H;y+=5)for(let x=0;x<W;x+=5){
+                if(solid(x,y))continue
+                for(const [dx,dy] of [[-1,0],[1,0],[0,1],[0,-1]]){
+                    const sx=x+2+dx*3,sy=y+2+dy*3
+                    if(!solid(sx,sy)||hash(sx,sy,15)<.79)continue
+                    let px=sx,py=sy
+                    const len=7+floor(hash(sx,sy,21)*17)
+                    for(let d=1;d<=len;d++){
+                        const roll=hash(px,py,716),side=roll<.32?-1:roll<.72?1:0
+                        px+=dx+dy*side;py+=dy+dx*side
+                        if(!solid(px,py))break
+                        const k=1-d/len
+                        if(solid(px+1,py+1))paint(px+1,py+1,135,106,140,.43*k)
+                        paint(px,py,12,6,23,.3+.65*k)
+                        if(d<4)paint(px,py,172,64,51,.92-d*.16)
+                        if(roll>.94&&solid(px-1,py))paint(px-1,py,15,9,26,k)
+                    }
+                }
+            }
+
+            function seal(x,y,r){
+                for(let j=-r-3;j<=r+3;j++)for(let i=-r-3;i<=r+3;i++){
+                    if(!solid(x+i,y+j))continue
+                    const dist=hypot(i,j),u=dist/r,theta=Math.atan2(j,i),t=abs(sin(4*theta))
+                    if(u>1.04)continue
+                    const h=hash(x+i,y+j,38),wear=noise(x+i,y+j,5,82)
+                    const ring=[.24,.31,.72,.81,.96,1].some(k=>abs(u-k)*r<.57)
+                    const ray=abs(u*(.28+t)-.20)*r<1.05&&u>.23&&u<.72
+                    const tick=u>.82&&u<.95&&abs(sin(theta*24))<.24
+                    const star=u<.23&&abs(i*j)<r*.13
+                    const intact=wear>.16&&h>.07
+                    if(u<.72)paint(x+i,y+j,27,18,46,.38)
+                    if (u>.31&&u<.7&&t<.11)paint(x+i,y+j,163,104,86,.34)
+                    if((ring||ray||tick||star)&&intact){
+                        const br=(.44+.45*h)*(.45+wear*.65)
+                        paint(x+i,y+j,167,113,77,br)
+                    }else if(abs(u-.76)<.03||u<.22)paint(x+i,y+j,17,10,28,.63)
+                }
+                for(let a=0;a<8;a++){
+                    const px=round(x+cos(a*PI/4)*r*.89),py=round(y+sin(a*PI/4)*r*.89)
+                    if(!solid(px,py))continue
+                    for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){
+                        if(!solid(px+i,py+j))continue
+                        const d=abs(i)+abs(j)
+                        if(d<=3)paint(px+i,py+j,...(d===3?[117,79,63]:d===0?[255,180,91]:[36,18,34]))
+                    }
+                    lamps.push([px,py])
+                }
+            }
+            for(let j=-1;j<=1;j++)for(let i=-2;i<=2;i++){
+                const x=cx+i*159,y=cy+j*185
+                if(!i&&!j)seal(x,y,54)
+                else if(i*j && solid(x,y) && solid(x+8,y) && solid(x-8,y))seal(x,y,24+4*abs(i))
+            }
+
+            for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+                if(solid(x,y)||!solid(x,y-1)||hash(x,y,77)<.92)continue
+                for(let j=0;j<17&&!solid(x,y+j);j++){
+                    const k=j%5,fade=1-j/18
+                    for(let i=-1;i<=1;i++)if(!solid(x+i,y+j)&&((k===1||k===2)?i!==0:i===0))
+                        paint(x+i,y+j,100,68,93,fade*(i>0?.55:1))
+                }
+            }
+            cached={base:pixels,lamps,embers}
+            abyssCache.set(grid,cached)
+        }
+        pixels=cached.base.slice()
+        for(const [x,y] of cached.lamps)fire(x,y,10,.32+.12*sin(phase*PI/2+x+y))
+        for(const [x,y] of cached.embers){
+            const k=(phase+x+y)%4,py=y-k
+            if(stone(x,py))continue
+            fire(x,py,5,.34)
+            paint(x,py,255,95+30*k,59,k===3?.35:.85)
+        }
+        return {width,height,data:pixels}
+    }
     function render(grid, phase = 0, theme = 'FIRE', opts = {}) {
         if (grid && grid.GRID) grid = grid.GRID // también acepta el módulo Terrain (arena de fuego)
         const th = THEMES[theme] || THEMES.FIRE
@@ -282,6 +425,7 @@
             wrap = null
         }
         function paintArena() {
+        if (theme === "SHADOW" && loop && opts.abyss) return abyssArt(grid, phase, width, height, solid, opts.abyss !== "remake")
         if (th.round) {
             // copas redondas: se suaviza la grilla (las esquinas de las celdas se recortan). Se mira cuánto
             // peligro hay en un cuadrado de (2R+1)² píxeles con una tabla de sumas acumuladas.

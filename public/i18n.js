@@ -9,10 +9,8 @@
  */
 ;(function (root) {
     'use strict'
-    // El juego se llamaba RetroArena (Andres lo renombró a Titan Horde en la v0.22). Lo guardado en el navegador
-    // usaba claves 'retroarena.*': la primera vez se copian a 'titanhorde.*' (sin pisar nada ni borrar las viejas),
-    // así el nick, el Master level, el Inventario, el idioma y el volumen siguen como estaban. Corre antes que el
-    // resto porque este es el primer script de la página.
+
+
     const OLD_PREFIX = 'retroarena.'
     const PREFIX = 'titanhorde.'
     try {
@@ -116,7 +114,7 @@
         'wipe.word': { es: 'BORRAR', en: 'DELETE' },
         'wipe.hold': { es: 'Mantené apretado 3 s para borrar', en: 'Hold for 3 s to delete' },
         'wipe.cancel': { es: '← Volver', en: '← Back' },
-        // modo completo: apagado por ahora (ENABLE_FULL_MODE en retro-arena.js); no se muestra en el juego
+
         'mode.full.name': { es: 'Modo completo (VIP)', en: 'Full game (VIP)' },
         'mode.full.desc': { es: 'Solo para jugadores que compraron el juego', en: 'Only for players who bought the game' },
         'mode.full.buy': { es: 'Solo para jugadores que compraron el juego. Comprale el juego a Andrés.', en: 'Only for players who bought the game. Buy it from Andrés.' },
@@ -178,7 +176,7 @@
                 '<li><b>Bichos:</b> ratas, murciélagos, slimes y mímicos del pack "Monsters Creatures Fantasy 2" de <a href="https://luizmelo.itch.io/" target="_blank" rel="noopener">luizmelo</a> (CC0).</li>',
                 '<li><b>Música:</b> "<a href="https://peritune.com/blog/2018/01/26/prairie3/" target="_blank" rel="noopener">Prairie3</a>" de PeriTune, con licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (pasada a 128 kbps). "Epic", "Epic Battle", "BattleField4", "Crisis" y "Gothic Dark" de <a href="https://peritune.com/" target="_blank" rel="noopener">PeriTune</a>, del pack "<a href="https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection" target="_blank" rel="noopener">Battle Tracks - JRPG Battle Music Collection</a>".</li>',
                 '<li><b>Sonidos:</b> espada, armas, golpes, materiales y gemas de experiencia del "<a href="https://ci.itch.io/400-sounds-pack" target="_blank" rel="noopener">400 Sounds Pack</a>" de ci (CC0). "Level Up 08" de Universfield, en <a href="https://pixabay.com/" target="_blank" rel="noopener">Pixabay</a> (licencia de contenido de Pixabay).</li>',
-                '<li><b>Voz de los titanes y del guardián divino:</b> Andrés Cabrera.</li>',
+                '<li><b>Voces de los titanes, el guardián divino y el coro de ascenso:</b> Andrés Cabrera.</li>',
                 '<li><b>Letra del juego:</b> fuente <a href="https://fonts.google.com/specimen/Press+Start+2P" target="_blank" rel="noopener">Press Start 2P</a>, de The Press Start 2P Project Authors (SIL Open Font License 1.1).</li>',
                 '<li><b>Títulos y textos:</b> fuentes <a href="https://fonts.google.com/specimen/Arvo" target="_blank" rel="noopener">Arvo</a>, de Anton Koovit, <a href="https://fonts.google.com/specimen/Jost" target="_blank" rel="noopener">Jost</a>, de The Jost Project Authors, y <a href="https://fonts.google.com/specimen/Courier+Prime" target="_blank" rel="noopener">Courier Prime</a>, de The Courier Prime Project Authors (SIL Open Font License 1.1).</li>',
                 '<li><b>Nombres de mapa y avisos:</b> fuente <a href="https://fonts.google.com/specimen/Libre+Baskerville" target="_blank" rel="noopener">Libre Baskerville</a>, de Pablo Impallari (SIL Open Font License 1.1), recortada.</li>',
@@ -192,7 +190,7 @@
                 '<li><b>Creatures:</b> rats, bats, slimes and mimics from the "Monsters Creatures Fantasy 2" pack by <a href="https://luizmelo.itch.io/" target="_blank" rel="noopener">luizmelo</a> (CC0).</li>',
                 '<li><b>Music:</b> "<a href="https://peritune.com/blog/2018/01/26/prairie3/" target="_blank" rel="noopener">Prairie3</a>" by PeriTune, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (converted to 128 kbps). "Epic", "Epic Battle", "BattleField4", "Crisis" and "Gothic Dark" by <a href="https://peritune.com/" target="_blank" rel="noopener">PeriTune</a>, from the "<a href="https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection" target="_blank" rel="noopener">Battle Tracks - JRPG Battle Music Collection</a>" pack.</li>',
                 '<li><b>Sounds:</b> sword, weapon, hit, material and XP gem sounds from the "<a href="https://ci.itch.io/400-sounds-pack" target="_blank" rel="noopener">400 Sounds Pack</a>" by ci (CC0). "Level Up 08" by Universfield, on <a href="https://pixabay.com/" target="_blank" rel="noopener">Pixabay</a> (Pixabay Content License).</li>',
-                '<li><b>Voice of the titans and the divine guardian:</b> Andrés Cabrera.</li>',
+                '<li><b>Voices of the titans, the divine guardian and the level-up choir:</b> Andrés Cabrera.</li>',
                 '<li><b>Game font:</b> <a href="https://fonts.google.com/specimen/Press+Start+2P" target="_blank" rel="noopener">Press Start 2P</a> font by The Press Start 2P Project Authors (SIL Open Font License 1.1).</li>',
                 '<li><b>Titles and text:</b> <a href="https://fonts.google.com/specimen/Arvo" target="_blank" rel="noopener">Arvo</a> by Anton Koovit, <a href="https://fonts.google.com/specimen/Jost" target="_blank" rel="noopener">Jost</a> by The Jost Project Authors and <a href="https://fonts.google.com/specimen/Courier+Prime" target="_blank" rel="noopener">Courier Prime</a> by The Courier Prime Project Authors (SIL Open Font License 1.1).</li>',
                 '<li><b>Map names and alerts:</b> <a href="https://fonts.google.com/specimen/Libre+Baskerville" target="_blank" rel="noopener">Libre Baskerville</a> by Pablo Impallari (SIL Open Font License 1.1), subset.</li>',

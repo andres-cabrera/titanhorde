@@ -78,7 +78,7 @@ const ARENA_FOE = { power: 2 } // solo para el cartel del cambio de arena (las a
 const BONUS_PCT = Math.round((ARENA_FOE.power - 1) * 100)
 // Versión del juego que se ve en el menú y, muy tenue, en la partida. Sube el número de después del punto con cada
 // PR que se publica (PR 17 = 0.17, PR 18 = 0.18…).
-const GAME_VERSION = '0.34'
+const GAME_VERSION = '0.39'
 // Navidad (Andres): cartel "¡Feliz Navidad!" bajo el título del menú y nieve suave detrás. Sale solo del 1 de
 // diciembre al 6 de enero (Reyes); para apagarlo antes, enabled: false.
 // lights: luces de colores en los arbustos de Praderas, solo en esas fechas (Andres: más adelante las va a querer sacar;
@@ -89,14 +89,8 @@ const xmasOn = (d = new Date()) => {
     const md = (d.getMonth() + 1) * 100 + d.getDate()
     return md >= XMAS.from[0] * 100 + XMAS.from[1] || md <= XMAS.to[0] * 100 + XMAS.to[1]
 }
-// Modo admin oculto (Andres): los trucos de prueba (armadura −/+, saltar al jefe ⏩, ?level=N en la dirección) no
-// los tiene el jugador. Se prenden y se apagan tocando 15 veces seguidas la versión del juego en el menú, y quedan
-// guardados en este navegador. Es un truco para probar, no seguridad: todo corre en el navegador.
-const ADMIN = { taps: 15, gapMs: 1500, key: 'titanhorde.admin' }
-let adminMem = false // por si el navegador no deja guardar
-const adminOn = () => {
-    try { return localStorage.getItem(ADMIN.key) === '1' } catch (e) { return adminMem }
-}
+
+
 const LEVEL_1 = { map: 'MEADOW' } // mapa fijo del nivel 1
 // Cartel al entrar a un mapa: el nombre en grande y, abajo, qué mapa es. Aparece, queda unos segundos y se va.
 // Para un mapa nuevo alcanza con sumarlo acá (el nombre sale de ARENAS).
@@ -108,7 +102,7 @@ const MAP_INTRO = {
     // v0.34: los nombres en oro de título como "HERE THEY COME" (contorno #0B0612, sombra cobriza); el tinte del mapa queda en la banda
     MEADOW: { get sub() { return L('Map 1', 'Mapa 1') }, top: '#fff1d5', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#2a120c', glow: '64, 150, 52', subColor: '#e7cbb2' },
     // Andres v0.27: al iniciar la Demo solo el nombre del mapa, sin la línea "Demo" abajo (el cartel DEMO ya lo dice)
-    DARK: { sub: '', top: '#ffd39a', mid: '#ffba64', low: '#bb825c', edge: '#0b0612', shade: '#2a120c', glow: '117, 74, 156', subColor: '#e7cbb2' },
+    DARK: { sub: '', eclipse: true, top: '#ffffff', mid: '#e6deff', low: '#9771da', edge: '#160b2b', shade: '#432575' },
     // Nivel Dios (Demo automática): dorado
     GOD: { get sub() { return L('Beyond level 60', 'Más allá del nivel 60') }, top: '#fff1d5', mid: '#ffd39a', low: '#ffba64', edge: '#0b0612', shade: '#2a120c', glow: '255, 186, 100', subColor: '#fff1d5' },
     inMs: 600,
@@ -269,14 +263,16 @@ const STEP_MS = 300 // un paso cada 0,3 s mientras camina (dos por vuelta de la 
 // el Paladín Titán; al derrotarlo ganás la partida y las alas, y se desbloquea New Game+ (empezás con alas, más difícil).
 // Si te matan, perdés la partida.
 const MATCH = { bossAt: MATCH_MIN * 60 * 1000, warnMs: 5000, skipTo: 5000, winHoldMs: 2500 }
+
+const meadowPreview = typeof location !== 'undefined' && new URLSearchParams(location.search).get('demo') === '2'
 const NG_KEY = 'titanhorde.ngplus' // vuelta más alta desbloqueada (0: ninguna)
 /** New Game+ (vuelta n): ratas con más vida, más daño, más rápidos y más seguidos; el jefe, más vida. */
 const ngMods = (n) => ({ hp: 1 + 0.6 * n, dmg: 1 + 0.3 * n, speed: 1 + 0.1 * n, rate: 1 + 0.25 * n })
 let ngWon = 0 // por si el navegador no deja guardar (vista previa): vale hasta recargar
 const ngUnlocked = () => {
     let saved = 0
-    try { saved = Number(localStorage.getItem(NG_KEY)) || 0 } catch (e) { /* sin localStorage */ }
-    return Math.max(0, saved, ngWon)
+    try { saved = meadowPreview ? 0 : Number(localStorage.getItem(NG_KEY)) || 0 } catch (e) { /* sin localStorage */ }
+    return Math.max(0, Number.isSafeInteger(saved) ? saved : 0, ngWon)
 }
 const BOSS = {
     get name() { return L('Titan Paladin', 'Paladín Titán') },
@@ -286,7 +282,7 @@ const BOSS = {
     sizeK: 2.6, // caja de golpe respecto a tu caballero (justa: se le pega desde afuera de su alcance de contacto)
     drawK: 4.6, // tamaño dibujado: un titán, 4,6 veces tu caballero
     hp: 1500,
-    level: 13, // un poco abajo de MAP_LEVELS[0], el nivel con el que llegás al final del mapa 1
+    level: 13,
     power: 1.8, // su contacto pega 1,8 veces lo que una rata de su nivel
     speedK: 0.42, // respecto a la velocidad del caballero
     lungeForMs: 450, // embestida: dura esto
@@ -350,7 +346,7 @@ const AFK_RANKS = [
 ]
 const AFK_RANK_KEY = 'titanhorde.afkRank'
 const afkRankOf = (id) => AFK_RANKS.find((r) => r.id === id) || AFK_RANKS[0]
-let afkRankChoice = (() => { try { return afkRankOf(localStorage.getItem(AFK_RANK_KEY)).id } catch (e) { return 'novice' } })()
+let afkRankChoice = meadowPreview ? 'novice' : (() => { try { return afkRankOf(localStorage.getItem(AFK_RANK_KEY)).id } catch (e) { return 'novice' } })()
 /** Los números del AFK con la pericia de esta partida encima. */
 const afkCfg = (rank = state.afk?.rank) => ({ ...AFK, panic: 0, panicHp: 0.4, pickRandom: 0.5, gemK: 1, hunt: 0, brave: 0.45, dangerR: 0.75, crowd: 0, wander: 1, heal: 0, ...afkRankOf(rank).ai })
 const afkOn = () => Boolean(state.afk)
@@ -374,14 +370,14 @@ const clock = () => performance.now() - (state.pausedMs || 0)
 // Para el Inventario hay dos hojas más (scripts/build-paladin-extra.py): la 0, la 1ª apagada (acero gris, bronce
 // gastado, escudo de madera), y la 5, la 4ª encendida (oro más cálido, escudo carmesí). Andres sacó la
 // armadura clásica como opción del jugador; sus hojas (knight-*.png) quedan solo para el Titán.
-// glow: el resplandor dorado alrededor del paladín en cada etapa de armadura (radio en px, opacidad).
+
 const KNIGHT_SKINS = {
-    paladin: { file: 'paladin', get label() { return L('Paladin', 'Paladín') }, glow: [null, [3, 0.25], [5, 0.4], [7, 0.55], [10, 0.75], [13, 0.9]] },
+    paladin: { file: 'paladin', get label() { return L('Paladin', 'Paladín') }, glow: [null, [3, 0.25], [5, 0.4], [7, 0.55], [10, 0.75], [13, 0.77]] },
 }
 /** Resplandor sagrado del paladín según su etapa de armadura. */
 const knightGlow = (stage) => {
     const g = SHEET.glow?.[stage]
-    return g ? `drop-shadow(0 0 ${g[0]}px rgba(255, 214, 120, ${g[1]}))` : ''
+    return g ? `drop-shadow(0 0 ${g[0]}px rgba(255, 251, 235, ${g[1]}))` : ''
 }
 // nickname: se pide al abrir el juego la primera vez y se guarda solo en este navegador (no va a ningún servidor)
 const NICK_KEY = 'titanhorde.nick'
@@ -402,31 +398,49 @@ let NICK = (() => {
 // todo el juego lee y escribe por acá.
 const MASTER_KEY = 'titanhorde.master'
 const progressStore = (() => {
-    const mem = new Map() // respaldo si el navegador no deja usar localStorage (modo privado, bloqueado)
+
+    const pending = new Map()
+    const decode = (key, raw) => {
+        if (!raw || raw.length > 16384) return null
+        const data = JSON.parse(raw)
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return null
+        if (key === MASTER_KEY) {
+            const number = (v, fallback) => {
+                if (typeof v !== 'number' && typeof v !== 'string') return fallback
+                return Number.isFinite(Number(v)) ? Number(v) : fallback
+            }
+            return { lv: number(data.lv, 1), xp: number(data.xp, 0) }
+        }
+
+        const result = Object.create(null)
+        for (const [slot, id] of Object.entries(data)) {
+            if (!/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(slot) || ['constructor', 'prototype'].includes(slot)) continue
+            if (id === null || (typeof id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(id))) result[slot] = id
+        }
+        return result
+    }
     return {
-        load: (key) => {
+        load(key) {
             try {
-                const raw = localStorage.getItem(key)
-                if (raw !== null) return JSON.parse(raw)
-            } catch (e) { /* sigue con el respaldo */ }
-            return mem.has(key) ? JSON.parse(mem.get(key)) : null
+                if (pending.has(key)) return decode(key, pending.get(key))
+                return meadowPreview ? null : decode(key, localStorage.getItem(key))
+            } catch { return null }
         },
-        save: (key, value) => {
+        save(key, value) {
             const raw = JSON.stringify(value)
-            mem.set(key, raw)
-            try { localStorage.setItem(key, raw) } catch (e) { /* queda en memoria */ }
+            pending.set(key, raw)
+            if (meadowPreview) return
+            try {
+                localStorage.setItem(key, raw)
+                pending.delete(key)
+            } catch {  }
         },
     }
 })()
-const MASTER = { max: 1000, base: 200, k: 4, pow: 0.75, afk: 0.33 }
-const masterNeed = (lv) => Math.round((MASTER.base + MASTER.k * lv ** MASTER.pow) / 10) * 10
+const { rules: MASTER, need: masterNeed } = TitanMastery
 const master = (() => {
-    try {
-        const o = progressStore.load(MASTER_KEY) || {}
-        const lv = Math.min(MASTER.max, Math.max(1, Math.floor(Number(o.lv) || 1)))
-        const xp = lv >= MASTER.max ? 0 : Math.min(masterNeed(lv) - 1, Math.max(0, Number(o.xp) || 0))
-        return { lv, xp }
-    } catch (e) { return { lv: 1, xp: 0 } }
+    try { return TitanMastery.restore(progressStore.load(MASTER_KEY)) }
+    catch { return TitanMastery.restore(null) }
 })()
 const saveMaster = () => progressStore.save(MASTER_KEY, { lv: master.lv, xp: Math.round(master.xp) })
 
@@ -505,7 +519,7 @@ function invBonus(inv = inventory) {
 /** Texto del bono de un ítem: "+2% daño · -3% daño recibido". */
 const invBonusText = (b) => [b.dmg ? L(`+${pctOf(b.dmg)}% damage`, `+${pctOf(b.dmg)}% de daño`, `ダメージ+${pctOf(b.dmg)}%`) : '', b.red ? L(`-${pctOf(b.red)}% damage taken`, `-${pctOf(b.red)}% de daño recibido`, `受けるダメージ-${pctOf(b.red)}%`) : ''].filter(Boolean).join(' · ')
 // v0.29 (Andres): la Demo usa de verdad lo máximo del Inventario, no el tuyo: Armadura del Sol Carmesí y Wings of
-// Paladin, con sus bonos reales (+10% de daño, -11% de daño recibido, dentro del tope) y el +8% de velocidad de las alas
+
 const DEMO_INV = { armor: INV.armor[INV.armor.length - 1].id, wings: INV.wings[INV.wings.length - 1].id }
 /** Los bonos cuentan en Nueva partida y AFK (tu Inventario) y en la Demo (DEMO_INV), para el caballero del jugador. */
 const invActive = (c) => Boolean(c && c === state.player && state.waves)
@@ -513,10 +527,10 @@ const runInv = () => (state.demo ? DEMO_INV : inventory)
 const invDmgK = (c) => (invActive(c) ? 1 + invBonus(runInv()).dmg : 1)
 const invRed = (c) => (invActive(c) ? invBonus(runInv()).red : 0)
 // Vuelo de las Wings of Paladin (sin sprites nuevos): el caballero flota a 0,12 de su tamaño sobre su sombra y
-// sube y baja despacio; rodando o al morir baja al piso. También caminás un 8% más rápido.
-const FLIGHT = { lift: 0.09, bob: 0.03, hz: 0.5, speed: 0.08 } // Andres: con 0,12 no se notaba, con 0,3 subía demasiado y con 0,18 seguía alto
+
+const FLIGHT = { lift: 0.09, bob: 0.03, hz: 0.5, speed: 0.18 } // Andres: con 0,12 no se notaba, con 0,3 subía demasiado y con 0,18 seguía alto
 // vuela siempre que tu caballero tenga alas: en Nueva partida y AFK con las Wings of Paladin, y en la demo desde que
-// le salen. El +8% de velocidad es solo de las Wings of Paladin.
+
 const flying = (c) => Boolean(c && c === state.player && !c.dead && lookWings(c.level) > 0)
 function flightLift(c, d, now) {
     if (!flying(c) || now < (c.rollUntil || 0)) return 0
@@ -566,7 +580,7 @@ Object.assign(SHEET, KNIGHT_SKINS[knightSkin()])
 const ARMOR_STAGES = [1, 5, 15, 30] // nivel desde el que se ve cada etapa
 const WINGS_FROM = 15
 const stageFor = (level) => ARMOR_STAGES.filter((from) => level >= from).length
-const sheetOf = (stage) => `./assets/champions/${SHEET.file}-${stage}.png?v=fk2` // ?v: que el navegador baje la hoja nueva
+const sheetOf = (stage) => `./assets/champions/${SHEET.file}-${stage}.png?v=fk3` // ?v: que el navegador baje la hoja nueva
 /** Tamaño de las alas: 0 sin alas, 1 al salir (nivel 15), 1,6 con la armadura dorada y un poco más hasta el 40. */
 const wingSize = (level) => (level < WINGS_FROM ? 0 : level < ARMOR_STAGES[3] ? 1 + (level - WINGS_FROM) * 0.02 : 1.4 + (Math.min(level, Combat.MAX_LEVEL) - ARMOR_STAGES[3]) * 0.03)
 // En la demo la progresión va comprimida hasta el nivel 10 (ver DEMO); en el juego normal, la de arriba
@@ -597,8 +611,8 @@ const screens = {
 const dom = {
     modeButtons: document.querySelectorAll('[data-mode]'),
     cards: $('cards-container'),
-    levelDown: $('level-down'),
-    levelUp: $('level-up'),
+
+
     hero: $('hero-knight'),
     mapTitle: $('title-map'),
     mapStatus: $('map-status'),
@@ -610,7 +624,7 @@ const dom = {
     leaveButton: $('leave-button'),
     options: $('options'),
     optionsButton: $('options-button'),
-    skipButton: $('skip-button'),
+
     matchTimer: $('match-timer'),
     matchHud: $('match-hud'),
     killCount: $('kill-count'),
@@ -666,6 +680,8 @@ const clamp = (v, min, max) => Math.min(Math.max(v, min), max)
 
 // Las 5 arenas (una por elemento) se dibujan con código (public/arena-art.js), en pixel art, a partir de
 // la grilla de cada mapa en terrain.js. Se arman unos cuadros con la lava/agua/etc. en distintas posiciones.
+const abyssStyle = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('abyss')
+const abyssFloor = abyssStyle === 'classic' ? false : abyssStyle === 'remake' ? 'remake' : 'hybrid'
 const ARENA_FRAMES = 4
 const ARENA_FRAME_MS = 220
 const VILLAGE_CROP = 1.6 // el pueblito (520 px de ancho) se ve de a ~325 px, como la pradera, y deja margen para el paseo de la cámara
@@ -690,7 +706,7 @@ function getArenaFrames(mapId = state.mapId) {
     if (!arenaFrames) {
         arenaFrames = arenaFramesCache[key] = []
         for (let phase = 0; phase < ARENA_FRAMES; phase++) {
-            const art = ArenaArt.render(Terrain.MAPS[mapId].grid, phase, themeOf(mapId), { lights, wrap: Terrain.wraps(mapId) })
+            const art = ArenaArt.render(Terrain.MAPS[mapId].grid, phase, themeOf(mapId), { lights, abyss: mapId === 'DARK' && abyssFloor, wrap: Terrain.wraps(mapId) })
             const canvas = document.createElement('canvas')
             canvas.width = art.width
             canvas.height = art.height
@@ -716,7 +732,7 @@ const arenaPrep = (() => {
         if (!Terrain.MAPS[mapId] || typeof Worker !== 'function' || typeof ImageData !== 'function') return Promise.resolve()
         pending[key] = new Promise((done) => {
             let w = null
-            try { w = new Worker('./arena-worker.js?v=032') } catch (e) { done(); return }
+            try { w = new Worker('./arena-worker.js?v=3811') } catch (e) { done(); return }
             const frames = []
             let got = 0
             const finish = () => { try { w.terminate() } catch (e) { /* nada */ } delete pending[key]; done() }
@@ -733,7 +749,7 @@ const arenaPrep = (() => {
                 }
             }
             w.onerror = finish
-            w.postMessage({ grid: Terrain.MAPS[mapId].grid, theme: themeOf(mapId), lights, wrap: Terrain.wraps(mapId), frames: ARENA_FRAMES })
+            w.postMessage({ grid: Terrain.MAPS[mapId].grid, theme: themeOf(mapId), lights, abyss: mapId === 'DARK' && abyssFloor, wrap: Terrain.wraps(mapId), frames: ARENA_FRAMES })
         })
         return pending[key]
     }
@@ -806,21 +822,14 @@ const AURA_COLORS = {
     NATURE: '95, 224, 107',
     LIGHTNING: '255, 225, 74',
     SHADOW: '178, 107, 255',
-    HOLY: '255, 214, 120',
+    HOLY: '248, 250, 255',
     PLAIN: '150, 120, 96', // rata común
 }
 
-/** El anillo dorado del piso aparece recién en el nivel 20, con un destello que se cierra en appearMs. */
+
 const HERO_RING = { fromLevel: 20, appearMs: 900 }
 
-/**
- * Anillo de tu caballero en el piso (diseño propio): brillo dorado que late, un aro principal, un aro de trazos que gira
- * despacio al revés, dos ondas que se abren hacia afuera y una corona de puntas (conos) alrededor del borde que giran
- * y se estiran en ola (Andres: mejor animación y puntas en los bordes). Todo se dibuja aplastado contra el piso. Solo
- * se ve (no hace nada); es tenue para no tapar a las ratas que pasan por encima. s: tamaño en pantalla.
- * t: cuánto apareció (0 recién en el nivel 20, 1 ya completo): crece desde más grande y se aclara.
- * Con "reducir movimiento" queda quieto (sin giro, ondas ni pulso).
- */
+
 const RING = { spikes: 14, turnS: 14, rippleS: 1.8, flat: 0.3, tilt: 0.6 }
 const ringStill = (() => {
     const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -913,7 +922,7 @@ function drawHeroRing(cx, feet, s, time, t = 1, boost = 0) {
         if (quality.low) ctx.fillStyle = `rgba(${rgb}, ${0.3 + 0.15 * wave})` // v0.33: calidad baja, color parejo
         else {
             const g = ctx.createLinearGradient(bx, by, tx, ty)
-            g.addColorStop(0, `rgba(255, 240, 200, ${0.45 + 0.25 * wave})`)
+            g.addColorStop(0, `rgba(255, 250, 229, ${0.45 + 0.25 * wave})`)
             g.addColorStop(0.5, `rgba(${rgb}, ${0.4 + 0.2 * wave})`)
             g.addColorStop(1, `rgba(${rgb}, 0.05)`)
             ctx.fillStyle = g
@@ -961,8 +970,8 @@ function drawEnergyAura(cx, feet, d, k, rgb, t, seed, g2 = ctx) {
     g2.globalCompositeOperation = 'lighter'
     // capa exterior del color del elemento
     let g = g2.createLinearGradient(0, feet, 0, top)
-    g.addColorStop(0, `rgba(${rgb}, 0.55)`)
-    g.addColorStop(0.6, `rgba(${rgb}, 0.3)`)
+    g.addColorStop(0, `rgba(${rgb}, 0.43)`)
+    g.addColorStop(0.6, `rgba(${rgb}, 0.24)`)
     g.addColorStop(1, `rgba(${rgb}, 0)`)
     g2.fillStyle = g
     shape(1, 0)
@@ -970,7 +979,7 @@ function drawEnergyAura(cx, feet, d, k, rgb, t, seed, g2 = ctx) {
     // núcleo más claro
     g = g2.createLinearGradient(0, feet, 0, top)
     g.addColorStop(0, 'rgba(255, 255, 255, 0.35)')
-    g.addColorStop(0.5, `rgba(${rgb}, 0.25)`)
+    g.addColorStop(0.5, `rgba(${rgb}, 0.19)`)
     g.addColorStop(1, `rgba(${rgb}, 0)`)
     g2.fillStyle = g
     shape(0.68, 2)
@@ -1058,15 +1067,6 @@ function wingSprite(size, step) {
     const oy = Math.floor(minY) - 2
     const w = Math.ceil(maxX) - ox + 3
     const h = Math.ceil(maxY) - oy + 3
-    const inside = (pts, x, y) => {
-        let hit = false
-        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-            const [xi, yi] = pts[i]
-            const [xj, yj] = pts[j]
-            if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit
-        }
-        return hit
-    }
     // qué pluma (la de más arriba) cubre cada píxel. v0.33: por filas (los cruces de cada fila con el borde de la pluma)
     // y no píxel por píxel contra cada pluma: el mismo resultado, unas 10 veces más rápido (al empezar una partida se
     // armaban las 24 poses del aleteo y el celular se trababa un par de segundos)
@@ -1156,6 +1156,55 @@ const WING_SIDE_NARROW = 0.2 // de perfil quedan al 80% del ancho (al 50% se ve�
 // Para volver a como estaba en la v0.23 (siempre detrás, sin sincronizar): WING_BACK = false.
 const WING_BACK = true
 const wingsInFront = (dir) => WING_BACK && Math.sin((dir * Math.PI) / 4) < -0.3 // filas NO, N y NE: se le ve la espalda
+
+const WING_WAKE_MS = 610
+function recordWingWake(p, now, x0, y0) {
+    if (!flying(p) || flightSpeedK(p) <= 1 || p.dash || now < (p.rollUntil || 0) || ringStill()) {
+        if (p.wake) p.wake.length = 0
+        return
+    }
+    const path = p.wake ??= []
+    while (path.length && now - path[0].at >= WING_WAKE_MS) path.shift()
+    const last = path[path.length - 1]
+    if (last && now - last.at < 24) return
+    if (Math.hypot(p.x-x0,p.y-y0) < 0.000001) return
+    if (last && Math.hypot(p.x-last.x,p.y-last.y)>p.size*.65) path.length=0
+    path.push({x:p.x,y:p.y,at:now})
+}
+function drawWingWake(p, view, cx, cy, d) {
+    const path=p.wake
+    if (!path?.length || p.dead || ringStill()) return
+    ctx.save()
+    ctx.globalCompositeOperation='lighter'
+    ctx.lineCap='round'
+    const base=ctx.globalAlpha
+    for (const side of [-1,1]) {
+        let x=cx+side*d*.44, y=cy+d*.06
+        for(let i=path.length-1;i>=0;i--){
+            const point=path[i], age=(view.time-point.at)/WING_WAKE_MS
+            if(age>=1) break
+            const k=1-age
+            const nx=cx+(point.x-p.x)*view.world+side*d*(.44+.18*age)
+            const ny=cy+(point.y-p.y)*view.world+d*(.06+.18*age+.035*Math.sin(age*7))
+            ctx.beginPath()
+            ctx.moveTo(x,y);ctx.lineTo(nx,ny)
+            ctx.globalAlpha=base*k*k*.24
+            ctx.lineWidth=Math.max(1,d*.092*k)
+            ctx.strokeStyle='#94baff';ctx.stroke()
+            ctx.globalAlpha=base*k*.8
+            ctx.lineWidth=Math.max(1,d*.025*k)
+            ctx.strokeStyle='#f3f8ff';ctx.stroke()
+            if(!quality.low && Math.floor(point.at/68)%3===0){
+                const r=Math.max(1,d*.027*k)
+                ctx.fillStyle='#ffe3ac'
+                ctx.fillRect(nx-r/2,ny-d*age*.21,r,r)
+            }
+            x=nx;y=ny
+        }
+    }
+    ctx.restore()
+}
+
 function drawWings(c, cx, sy, d, size, t, dir = 2) {
     if (!size) return
     const step = (Math.floor(t * WING_FPS) + (WING_BACK ? WING_STEPS / 2 : 0)) % WING_STEPS // medio aleteo corrido: abajo cuando el cuerpo está arriba
@@ -1357,7 +1406,11 @@ class Champion {
         // alas detrás del caballero (los hombros quedan a media altura del cuadro de la hoja)
         // (de espaldas van delante del cuerpo: las dibuja drawWingsFront más abajo, dentro del sprite)
         const wingY = feet - lift - s * vs * 1.35 * 0.43
+        if (this === state.player && lift) drawWingWake(this, view, cx, wingY, s * vs)
         if (!this.dead && !wingsInFront(this.dir)) drawWings(ctx, cx, wingY, s * vs, lookWings(this.level), view.time / 1000, this.dir)
+        if (state.demo && this === state.player && !this.dead && typeof Ascension !== 'undefined' && Ascension.enabled && Object.keys(EXC_SET).every(key => this.exc?.[key])) {
+            Ascension.draw(ctx, cx, wingY, s * vs, view.time, 15, this, quality.low)
+        }
 
         // tu caballero: un anillo de luz dorada en el piso, como el de las ratas pero sin el rojo de peligro
         // (Andres: cuando vuela, el anillo y el aura suben con él, a la altura de sus pies; en el piso queda la sombra)
@@ -1563,6 +1616,7 @@ function startGame(mode = 'single', ng = null) {
     // New Game+: la vuelta que diga el botón; desde el menú, la más alta desbloqueada (bloqueada: no arranca)
     if (mode === 'ngplus' && (!ngUnlocked() || !ENABLE_FULL_MODE) && !ng) return
     if ((mode === 'full' && !ENABLE_FULL_MODE) || (mode === 'demoplay' && !ENABLE_DEMO_PLAY)) return // apagados por ahora
+    sound?.music?.crisis?.(false)
     // música: el tema del mapa (pradera: Prairie3; oscuridad, o sea la demo: Crisis), en la demo a toda intensidad
     sound?.music?.play?.(themeOf(demo ? DEMO.map : LEVEL_1.map) === 'SHADOW' ? 'dark' : 'level1')
     sound?.music?.intensity?.(demo ? 1 : 0)
@@ -1573,11 +1627,10 @@ function startGame(mode = 'single', ng = null) {
     state.ng = demo ? 0 : Math.max(0, ng ?? (mode === 'ngplus' ? ngUnlocked() : 0))
     // Demo: el caballero al máximo contra una horda enorme (ver DEMO). Play: hordas de ratas en la pradera.
     state.practice = {}
-    state.player = new Champion(KNIGHT.name, { id: 'you', label: demo ? L('Paladin', 'Paladín') : NICK || L('You', 'Vos'), level: demo ? DEMO.maxLevel : Math.min(testLevel(), PLAY.maxLevel) })
+    state.player = new Champion(KNIGHT.name, { id: 'you', label: demo ? L('Paladin', 'Paladín') : NICK || L('You', 'Vos'), level: demo ? DEMO.maxLevel : 1 })
     Object.assign(state.player, Terrain.nearestSpot(Terrain.width() / 2 - SIZE / 2, Terrain.height() / 2 - SIZE / 2, SIZE)) // en el medio del mapa
     state.enemies = []
     state.demo = demo ? { manual: mode === 'demoplay', startAt: clock(), bot: { nextAt: 0, pickAt: 0, ultAt: 0, clumsyAt: clock() + DEMO.bot.clumsyAt[0] + Math.random() * (DEMO.bot.clumsyAt[1] - DEMO.bot.clumsyAt[0]), clumsy: 0 }, god: { lv: 0, nextAt: 0, at: -Infinity } } : null
-    state.godIntro = null
     state.player.team = 'hero'
     state.afk = afk ? { nextAt: 0, pickAt: 0, ultAt: 0, rank: afkRankOf(afkRankChoice).id } : null
     clearInput()
@@ -2545,7 +2598,7 @@ function minimapBase(mapId) {
     const img = g.createImageData(c.width, c.height)
     if (!img || !img.data) return null
     // colores del mapa: pasto y árboles en la pradera, piso violeta y vacío en la oscuridad
-    const [floor, block] = themeOf(mapId) === 'SHADOW' ? [[60, 48, 78], [10, 5, 20]] : [[64, 118, 52], [22, 58, 26]]
+    const [floor, block] = themeOf(mapId) === 'SHADOW' ? [[49, 39, 65], [12, 8, 22]] : [[46, 77, 59], [11, 26, 23]]
     for (let r = 0; r < c.height; r++)
         for (let k = 0; k < c.width; k++) {
             const col = grid[r][k] === '.' ? block : floor
@@ -2556,6 +2609,13 @@ function minimapBase(mapId) {
             img.data[i + 3] = 255
         }
     g.putImageData(img, 0, 0)
+
+    g.fillStyle = '#ffe6b42b'
+    for (let r=1; r<c.height; r++) for (let x=0; x<c.width; x++)
+        if (grid[r][x] === '.' && grid[r-1][x] !== '.') g.fillRect(x,r,1,1)
+    g.fillStyle = '#ffe3c012'
+    for (let x=1; x<8; x++) g.fillRect(Math.round(x*c.width/8),0,1,c.height)
+    for (let y=1; y<6; y++) g.fillRect(0,Math.round(y*c.height/6),c.width,1)
     minimapArt = { mapId, canvas: c }
     return c
 }
@@ -2596,9 +2656,19 @@ function paintMinimap(view, base, x0, y0, mw, mh, k, dotK, alpha) {
     ctx.drawImage(base, x0, y0, mw, mh)
     ctx.imageSmoothingEnabled = true
     ctx.globalAlpha = 1
-    ctx.strokeStyle = 'rgba(255, 228, 160, 0.8)'
-    ctx.lineWidth = Math.max(1, Math.round(k))
-    ctx.strokeRect(x0 - 0.5, y0 - 0.5, mw + 1, mh + 1)
+    const unit = Math.max(1,k)
+    ctx.lineWidth = unit
+    for (const [pad,color] of [[3,'#140a16'],[2,'#b87842'],[1,'#2c1521']]) {
+        ctx.strokeStyle = color
+        ctx.strokeRect(x0-pad*unit,y0-pad*unit,mw+2*pad*unit,mh+2*pad*unit)
+    }
+    ctx.fillStyle = '#ffda8b'
+    for (const dx of [0,mw]) for (const dy of [0,mh]) {
+        const x=x0+dx+(dx?2:-2)*unit, y=y0+dy+(dy?2:-2)*unit
+        ctx.fillRect(x-unit,y-unit,2*unit,2*unit)
+        ctx.fillRect(x,y,(dx?-10:10)*unit,unit)
+        ctx.fillRect(x,y,unit,(dy?-10:10)*unit)
+    }
     ctx.beginPath()
     ctx.rect(x0, y0, mw, mh)
     ctx.clip()
@@ -2608,8 +2678,14 @@ function paintMinimap(view, base, x0, y0, mw, mh, k, dotK, alpha) {
     const p = state.player
     const pcx = mx(p.x + p.size / 2)
     const pcy = my(p.y + p.size / 2)
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)'
-    for (const dx of [-mw, 0, mw]) for (const dy of [-mh, 0, mh]) ctx.strokeRect(pcx - vw / 2 + dx, pcy - vh / 2 + dy, vw, vh)
+    ctx.strokeStyle = '#ffe2a89c'
+    ctx.fillStyle = '#ffdc9915'
+    for (const dx of [-mw, 0, mw]) for (const dy of [-mh, 0, mh]) {
+        const x=pcx-vw/2+dx, y=pcy-vh/2+dy
+        if (x>x0+mw || x+vw<x0 || y>y0+mh || y+vh<y0) continue
+        ctx.fillRect(x,y,vw,vh)
+        ctx.strokeRect(x,y,vw,vh)
+    }
     const dot = (x, y, r, color) => { ctx.fillStyle = color; ctx.fillRect(Math.round(mx(x) - r), Math.round(my(y) - r), r * 2, r * 2) }
     const r1 = Math.max(1, Math.round(k * dotK))
     if (alpha < 0.85) ctx.globalAlpha = 0.9 // agrandado: los puntos un poco transparentes también
@@ -2618,10 +2694,15 @@ function paintMinimap(view, base, x0, y0, mw, mh, k, dotK, alpha) {
     for (const l of state.loot) dot(l.x, l.y, r1 + 1, '#46e0e6')
     for (const m of state.magnets || []) dot(m.x, m.y, r1 + 1, '#ffffff') // imán: blanco, distinto de gemas y ratas
     for (const boss of state.enemies) if (boss.boss && !boss.dead) dot(boss.x + boss.size / 2, boss.y + boss.size / 2, r1 + 2, '#c27bff')
-    ctx.fillStyle = '#10141c'
-    ctx.fillRect(Math.round(pcx - r1 - 2), Math.round(pcy - r1 - 2), (r1 + 2) * 2, (r1 + 2) * 2)
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(Math.round(pcx - r1 - 1), Math.round(pcy - r1 - 1), (r1 + 1) * 2, (r1 + 1) * 2)
+    ctx.translate(pcx,pcy)
+    ctx.rotate(Math.PI/4)
+    const radius = 3*unit + r1
+    ctx.fillStyle = '#180b14'
+    ctx.fillRect(-radius,-radius,2*radius,2*radius)
+    ctx.fillStyle = '#ffb345'
+    ctx.fillRect(unit-radius,unit-radius,2*(radius-unit),2*(radius-unit))
+    ctx.fillStyle = '#fffce3'
+    ctx.fillRect(-radius/2,-radius/2,radius,radius)
     ctx.restore()
 }
 
@@ -2662,7 +2743,7 @@ function drawSlashArc(view, sl, pale = false) {
     // media luna rellena: más ancha en el medio, afinada en las puntas
     const inner = r * 0.5
     const steps = 18
-    ctx.fillStyle = pale ? `rgba(255, 245, 215, ${0.3 * fade})` : `rgba(255, 214, 120, ${0.32 * fade})`
+    ctx.fillStyle = pale ? `rgba(255, 245, 215, ${0.3 * fade})` : `rgba(250, 248, 233, ${0.32 * fade})`
     ctx.beginPath()
     for (let i = 0; i <= steps; i++) {
         const a = a0 + (sweep * i) / steps
@@ -2682,7 +2763,7 @@ function drawSlashArc(view, sl, pale = false) {
     ctx.beginPath()
     ctx.arc(x, y, r * 0.92, a0, a0 + sweep)
     ctx.stroke()
-    ctx.strokeStyle = pale ? `rgba(255, 225, 150, ${0.7 * fade})` : `rgba(255, 190, 80, ${0.7 * fade})`
+    ctx.strokeStyle = pale ? `rgba(255, 225, 150, ${0.7 * fade})` : `rgba(255, 230, 171, ${0.7 * fade})`
     ctx.lineWidth = Math.max(2, r * 0.07)
     ctx.beginPath()
     ctx.arc(x, y, r * 1.06, a0, a0 + sweep)
@@ -2958,14 +3039,7 @@ function gainXp(amount) {
 /** Suma al master level (solo en Nueva partida; en AFK, el 33%). Se guarda enseguida para no perderlo. */
 function gainMaster(amount) {
     if (state.demo || !state.waves || master.lv >= MASTER.max || !(amount > 0)) return
-    master.xp += amount * (afkOn() ? MASTER.afk : 1)
-    let up = 0
-    while (master.lv < MASTER.max && master.xp >= masterNeed(master.lv)) {
-        master.xp -= masterNeed(master.lv)
-        master.lv++
-        up++
-    }
-    if (master.lv >= MASTER.max) master.xp = 0
+    const up = TitanMastery.award(master, amount, afkOn())
     saveMaster()
     if (!up) return
     if (state.match) state.match.masterUp = (state.match.masterUp || 0) + up
@@ -3130,7 +3204,8 @@ function contactRules(now) {
     for (const e of state.enemies) {
         if (!e.foe || e.dead) continue
         const d = Math.hypot(e.x + e.size / 2 - pc.x, e.y + e.size / 2 - pc.y)
-        if (d > touchDist(e, p) * 1.15 || now < (e.biteAt || 0)) continue
+        if (now < (e.biteAt || 0) || (e.invader && now < e.lungeUntil)) continue
+        if (!bodyContact(e, p, now, d, 1.15)) continue
         if (now < (p.mercyUntil || 0)) continue // recién mordido: un instante en que no te vuelven a morder
         e.biteAt = now + FOE.tickMs
         if (!Combat.canBeHit(p, now)) continue // rodando o recién reaparecido: no te toca
@@ -3190,16 +3265,18 @@ function demoGodRules(now) {
     const p = state.player
     if (!g || !p || p.dead || state.over) return
     const gap = () => DEMO.god.everyMs[0] + Math.random() * (DEMO.god.everyMs[1] - DEMO.god.everyMs[0])
-    if (!g.nextAt) g.nextAt = now + gap()
-    if (g.pickAt && now >= g.pickAt && !state.choice) { g.pickAt = 0; openGodPick() }
-    if (now < g.nextAt) return
+    if (!g.nextAt) {
+        g.nextAt = now + gap()
+
+    }
+    if (now < g.nextAt || state.choice) return
     g.lv++
     g.at = now
     g.nextAt = now + gap()
     sound?.levelUp?.()
     p.ringAt = now // el anillo de luz vuelve a abrirse con su destello, como al subir de nivel
-    state.godIntro = { at: performance.now(), name: `${L('GOD LEVEL', 'NIVEL DIOS')} ${roman(g.lv)}`, cfg: MAP_INTRO.GOD }
-    g.pickAt = now + MAP_INTRO.inMs + MAP_INTRO.holdMs + MAP_INTRO.outMs // v0.29: al terminar el cartel, la elección
+
+    openGodPick()
 }
 
 // v0.29 (Andres): al subir de Nivel Dios la partida se pausa y hay que elegir una de 3 mejoras. Por ahora es solo
@@ -3213,6 +3290,27 @@ const GOD_UPS = [
 const demoAuto = () => Boolean(state.demo && !state.demo.manual)
 
 /** Abre la elección de Nivel Dios (usa la misma ventana que la elección de equipo, que pausa la partida). */
+function ascensionTitle(label, auto, count = 1) {
+    const title = dom.gearPick.querySelector('.gear-pick-title')
+    const hint = dom.gearPick.querySelector('.ascension-hint')
+    title.textContent = label
+    if (state.choice?.god) {
+        const split = label.indexOf(' ')
+        const upper = document.createElement('span')
+        const lower = document.createElement('span')
+        upper.textContent = label.slice(0, split)
+        lower.textContent = label.slice(split + 1)
+        title.replaceChildren(upper, ' ', lower)
+    }
+    hint.textContent = (auto ? L('Automatic selection', 'Elección automática', '自動でえらぶ') :
+        L('Choose an upgrade', 'Elegí una mejora', '強化を1つ選んでください')) +
+        (count > 1 ? L(' · ' + count + ' left', ' · Quedan ' + count, ' · 残り' + count) : '')
+}
+const godGlyph = {
+    guardian: 'M16 2L20 12L29 15L20 18L16 30L12 18L3 15L12 12Z M16 9V22 M6 4V10M3 7H9 M26 21V27M23 24H29',
+    thrust: 'M9 19L22 5L29 3L27 10L13 23Z M16 16L26 6 M5 16L16 27 M10 22L4 28 M3 26L6 29',
+    roll: 'M26 11A12 12 0 1 0 27 21 M26 11L25 4M26 11L19 10 M23 17A7 7 0 1 1 14 10 M12 17L16 13L20 17L16 21Z',
+}
 function openGodPick() {
     const g = state.demo?.god
     if (!g || !dom.gearPick) return
@@ -3226,16 +3324,16 @@ function openGodPick() {
         const btn = document.createElement('button')
         btn.type = 'button'
         btn.className = 'gear-card gear-card--god'
+        btn.dataset.art = u.id
         btn.style.setProperty('--el-rgb', '255, 190, 70')
         btn.innerHTML = `<span class="gear-key">${i + 1}</span>`
-            + `<span class="gear-icon">${u.icon}</span>`
+            + `<span class="gear-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${godGlyph[u.id]}"/></svg></span>`
             + `<span class="gear-name">${u.name()}</span>`
             + `<span class="gear-note">${L(`Up to god level ${now + 1}`, `Sube a Nivel Dios ${now + 1}`, `神レベル${now + 1}へ`)}</span>`
         btn.addEventListener('click', () => { if (!demoAuto()) pickGod(i) }) // en la Demo elige el bot
         dom.gearCards.appendChild(btn)
     })
-    const title = dom.gearPick.querySelector('.gear-pick-title')
-    if (title) title.textContent = L(`God level ${roman(g.lv)}! Pick an upgrade`, `¡Nivel Dios ${roman(g.lv)}! Elegí una mejora`, `神レベル${roman(g.lv)}！強化を1つ選んでください`)
+    ascensionTitle(L('God level', 'Nivel Dios', '神レベル') + ' ' + roman(g.lv), demoAuto())
     dom.gearPick.classList.add('is-god')
     dom.gearPick.hidden = false
     unrollPick()
@@ -3248,6 +3346,7 @@ function pickGod(i) {
     const opt = state.choice?.[i]
     if (!g || !opt?.god) return
     const u = GOD_UPS.find((x) => x.id === opt.god)
+
     g.ups[u.id] = (g.ups[u.id] || 0) + 1
     const card = dom.gearCards.children[i]
     card?.classList.add('is-picked')
@@ -3686,15 +3785,25 @@ function drawBlind(view) {
 /** Distancia entre centros a la que un enemigo ya te está tocando. */
 const touchDist = (e, p) => (e.size + p.size) / 2 * 0.62
 
+function bodyContact(e, p, now, distance, factor) {
+    if (e.invader && typeof BridgeTitan !== 'undefined') {
+        e.dir = dirRow(e.face)
+        const dx = p.x + p.size / 2 - e.x - e.size / 2
+        const dy = p.y + p.size * 0.95 - flightLift(p, p.size * p.scale * SPRITE_ZOOM, now) - e.y - e.size * 0.95
+        const h = SIZE * SPRITE_ZOOM * SHEET.hK * e.drawK
+        const hit = BridgeTitan.contact(e, now, h, dx, dy, p.size * p.scale)
+        if (hit !== null) return hit
+    }
+    return distance <= touchDist(e, p) * factor
+}
+
+
 // ================= DEMO =================
 // El caballero juega solo, para mirar: arranca en el nivel máximo, con todo el equipo al máximo, el set Excellent
 // completo y las alas, contra una horda enorme de ratas que no para. No recibe daño.
 // Play: hasta el nivel 30 en la partida. Cada rata da 1 de experiencia (las grandes, más) y cada nivel pide un poco más.
-// Niveles a los que se llega al terminar cada mapa (unos 15 minutos cada uno). Solo el mapa 1 se juega hoy;
-// los próximos se ajustan a esta tabla. El jefe final está al terminar el mapa 5.
-const MAP_LEVELS = [15, 26, 37, 48, 60]
 // Experiencia: cada nivel pide XP_CURVE.grow veces más que el anterior (las hordas crecen mucho al final), así el
-// mapa 1 termina cerca de MAP_LEVELS[0]. Las ratas suben de nivel a FOE_LEVEL_K de la curva de antes (1 a 27).
+
 // v0.31 (Andres: el AFK Novato llegaba al nivel 10 en el minuto 3, "sube muy rápido"): first 30 → 60 y grow
 // 1,23 → 1,36. Los primeros niveles siguen llegando pronto (con 210 fijo el Novato moría en el nivel 1 antes del
 // minuto 1, sin ninguna pieza) y después se sube cerca de un nivel por minuto: 3 al minuto 1, 5 al 2, 10 al 7 y
@@ -3955,7 +4064,8 @@ function updateAfkBadge() {
         small.textContent = L('Full-build character test with maxed stats', 'Prueba de personaje con build completa y stats al máximo')
         small.style.setProperty('--chars', String(small.textContent.length))
         el.replaceChildren(big, small)
-    } else el.textContent = L(`AFK · ${afkRankOf(state.afk?.rank).name} · 33% Master Lv. XP · Esc for the menu`, `AFK · ${afkRankOf(state.afk?.rank).name} · 33% XP de Master Lv. · Esc para el menú`, `AFK · ${afkRankOf(state.afk?.rank).name} · Master Lv.経験値33% · Escでメニュー`)
+    } else if (meadowPreview) el.textContent = L('DEMO 2 · Meadows · AFK · Not saved', 'DEMO 2 · Praderas · AFK · Sin guardado', 'デモ 2 · 草原 · AFK · 保存なし')
+    else el.textContent = L(`AFK · ${afkRankOf(state.afk?.rank).name} · 33% Master Lv. XP · Esc for the menu`, `AFK · ${afkRankOf(state.afk?.rank).name} · 33% XP de Master Lv. · Esc para el menú`, `AFK · ${afkRankOf(state.afk?.rank).name} · Master Lv.経験値33% · Escでメニュー`)
 }
 
 
@@ -4068,10 +4178,6 @@ const EXC_SET = {
 }
 const excChance = (p) => EXC.chance + EXC.per * Object.keys((p && p.exc) || {}).length
 
-const rgbShade = (rgb, k) => `rgb(${rgb.split(',').map((v) => Math.round(Math.min(255, Number(v) * k))).join(', ')})`
-
-// Ratas de la horda: hojas del pack "Monsters Creatures Fantasy 2" de luizmelo (CC0), teñidas con el color de cada
-// elemento (pelaje, franja del lomo y ojos). Cuadros de 70x24 mirando a la derecha; filas: correr, morder, golpe, muerte.
 const RAT = {
     fw: 70, fh: 24, footX: 36, footY: 23, // dónde están las patas dentro del cuadro
     drawK: 2.3, // ancho del cuadro respecto al tamaño del enemigo
@@ -4081,13 +4187,13 @@ const RAT = {
 const MONSTER = {
     bat: { fw: 87, fh: 62, footX: 48, footY: 56, drawK: 2.86, hover: 0.45, rows: { run: [0, 11, 55], bite: [1, 11, 50], hurt: [2, 3, 60], die: [3, 4, 110] } },
     slime: { fw: 80, fh: 42, footX: 37, footY: 39, drawK: 2.95, rows: { run: [0, 6, 100], bite: [1, 9, 60], hurt: [2, 3, 70], die: [3, 11, 70] } },
-    mimic: { fw: 75, fh: 50, footX: 38, footY: 47, drawK: 3.1, rows: { run: [0, 6, 120], bite: [1, 12, 55], hurt: [2, 3, 70], die: [3, 6, 110] } },
+    mimic: { fw: 75, fh: 50, footX: 38, footY: 47, drawK: 2.325, rows: { run: [0, 6, 120], bite: [1, 12, 55], hurt: [2, 3, 70], die: [3, 6, 110] } },
 }
 const monsterSheets = {}
 function monsterSheet(kind) {
     if (!monsterSheets[kind] && typeof Image === 'function') {
         monsterSheets[kind] = new Image()
-        monsterSheets[kind].src = `./assets/foes/${kind}.png?v=mon1`
+        monsterSheets[kind].src = `./assets/foes/${kind}.png?v=mon2`
     }
     return monsterSheets[kind]
 }
@@ -4095,7 +4201,7 @@ const ratSheets = {}
 function ratSheet(element) {
     if (!ratSheets[element] && typeof Image === 'function') {
         ratSheets[element] = new Image()
-        ratSheets[element].src = `./assets/foes/rat-${element.toLowerCase()}.png?v=rat1`
+        ratSheets[element].src = `./assets/foes/rat-${element.toLowerCase()}.png?v=rat2`
     }
     return ratSheets[element]
 }
@@ -4465,7 +4571,6 @@ class Boss extends Foe {
 
     draw(_color, view) {
         const now = view.time
-        const s = this.size * view.world
         const cx = Math.round((this.x + this.size / 2) * view.world - view.camX)
         const feet = Math.round((this.y + this.size * 0.95) * view.world - view.camY)
         const h = SIZE * view.world * SPRITE_ZOOM * SHEET.hK * this.drawK // un titán: BOSS.drawK veces tu caballero (los invasores, menos)
@@ -4487,6 +4592,7 @@ class Boss extends Foe {
         const rage = this.enraged ? 1 : 0
         const pulse = 0.5 + 0.5 * Math.sin(now / 220)
         if (!this.dead) this.drawTelegraph(view, cx, feet)
+        if (this.invader && typeof BridgeTitan !== "undefined" && BridgeTitan.draw(ctx, this, now, cx, feet, h, fade, Math.floor(pose.row / 8) === SHEET.anims.run.row)) return
         ctx.save()
         ctx.globalAlpha = fade
         // aura oscura detrás (roja cuando se enfurece) y humo que sube
@@ -4682,7 +4788,7 @@ function titanRules(b, now) {
     const pace = b.enraged ? BOSS.rage.pace : 1
     // la embestida pega una vez si te alcanza
     if (now < (b.lungeUntil || 0)) {
-        if (!b.lungeHit && dist < touchDist(b, p) * 1.3 && titanHit(b, p, BOSS.charge.hit, now)) b.lungeHit = true
+        if (!b.lungeHit && bodyContact(b, p, now, dist, 1.3) && titanHit(b, p, BOSS.charge.hit, now)) b.lungeHit = true
         return
     }
     // la onda sigue creciendo: pega una vez cuando el aro te pasa por encima
@@ -4737,7 +4843,7 @@ function bossDefeated(now) {
     // New Game+: se desbloquea la vuelta siguiente (es parte del juego completo: la prueba no lo abre)
     if (!state.trial) {
         ngWon = Math.max(ngUnlocked(), (state.ng || 0) + 1)
-        try { localStorage.setItem(NG_KEY, String(ngWon)) } catch (e) { /* nada */ }
+        try { if (!meadowPreview) localStorage.setItem(NG_KEY, String(ngWon)) } catch (e) { /* nada */ }
     }
     if (!p) return
     for (let i = 0; i < 3; i++) state.bursts.push({ id: p.id, element: 'HOLY', at: now + i * 150 })
@@ -4889,6 +4995,98 @@ function overlayBegin() {
     if (dom.intro.width !== w || dom.intro.height !== h) { dom.intro.width = w; dom.intro.height = h; introShown = true }
     if (introShown) { introCtx.clearRect(0, 0, w, h); introShown = false }
 }
+
+function abyssTitle(c, name, cfg, w, y, size, t, opacity) {
+    const still = ringStill()
+    const px = Math.round(size * (w < c.canvas.height ? 1.02 : .86))
+    const art = mapIntroArt(name, px, 0, 0, cfg, t)
+    const k = Math.min(1, (w * .87) / art.width)
+    const u = size*k
+    const breath = still ? .5 : .5 - .5*Math.cos(t*.003)
+    c.save()
+    c.globalAlpha = opacity
+    c.translate(w/2, y)
+    c.scale(w*.58, u*1.83)
+    const veil=c.createRadialGradient(0,0,0,0,0,1)
+    veil.addColorStop(0,'#0a0419')
+    veil.addColorStop(.48,'rgba(12,5,27,.90)')
+    veil.addColorStop(1,'rgba(13,5,30,0)')
+    c.fillStyle=veil
+    c.fillRect(-1,-1,2,2)
+    c.restore()
+    c.save()
+    c.translate(Math.round(w/2),Math.round(y))
+    c.globalAlpha=opacity
+    const reach=Math.min(w*.46,art.width*k*.5+u*1.5)
+    const ink=c.createLinearGradient(-reach,0,reach,0)
+    for(const [f,color] of [[0,'#9755ff00'],[.26,'#a572f5'],[.5,'#f1eaff'],[.74,'#a572f5'],[1,'#9755ff00']]) ink.addColorStop(f,color)
+    c.lineWidth=Math.max(1,u*.016)
+    c.strokeStyle=ink
+    c.fillStyle=ink
+    for(const side of [-1,1]){
+        const h=side*u*.76
+        c.beginPath()
+        for(const dir of [-1,1]){
+            c.moveTo(dir*reach,h)
+            c.lineTo(dir*u*.35,h)
+            c.lineTo(dir*u*.19,h+side*u*.07)
+            c.lineTo(0,h+side*u*.07)
+            for(const x of [.44,.56,.68]){
+                const r=u*(x===.56?.052:.026),cx=dir*x*u
+                c.moveTo(cx-r,h);c.lineTo(cx,h-r);c.lineTo(cx+r,h);c.lineTo(cx,h+r);c.closePath()
+            }
+        }
+        c.stroke()
+    }
+    c.save()
+    c.translate(0,-u*.83)
+    c.shadowColor='#af62ff'
+    c.shadowBlur=u*.19
+    c.fillStyle='#0e061e'
+    c.beginPath();c.arc(0,0,u*.185,0,Math.PI*2);c.fill();c.stroke()
+    c.beginPath();c.arc(0,-u*.032,u*.139,.2,Math.PI-.2);c.stroke()
+    c.restore()
+    const star=(x,y,r)=>{
+        c.beginPath()
+        for(let i=0;i<8;i++){
+            const d=i%2?r*.22:r
+            c.lineTo(x+Math.cos(i*Math.PI/4)*d*.66,y+Math.sin(i*Math.PI/4)*d)
+        }
+        c.closePath();c.fill()
+    }
+    star(0,-u*1.01,u*.13)
+    star(0,u*.83,u*.16)
+    for(let i=0;i<42;i++){
+        const p=(i*.618034+(still?0:t*.00024))%1
+        const x=reach*(.25+.67*((i*37%43)/43))*(i%2?1:-1)
+        c.globalAlpha=opacity*.77*Math.sin(p*Math.PI)
+        star(x,(.55-p)*u*2.4,u*(i%5?.021:.052))
+    }
+    c.globalAlpha=opacity
+    c.scale(k,k)
+    const x=Math.round(-art.width/2), top=Math.round(-art.height/2)
+    c.shadowColor='#9241ff'
+    c.shadowBlur=px*(.24+.12*breath)
+    c.drawImage(art.canvas,x,top)
+    c.shadowColor='#bf91ff'
+    c.shadowBlur=px*.09
+    c.drawImage(art.canvas,x,top)
+    c.shadowBlur=0
+    const f=(t-520)/2050
+    if(!still && f>0 && f<1){
+        const glow=introArt.glint, g=glow.getContext('2d')
+        g.clearRect(0,0,glow.width,glow.height)
+        g.drawImage(introArt.face,0,0)
+        g.globalCompositeOperation='source-in'
+        const pos=f*(glow.width+px*2)-px
+        const shine=g.createLinearGradient(pos-px*.66,0,pos+px*.66,px*.4)
+        shine.addColorStop(0,'#f3eaff00');shine.addColorStop(.5,'#ffffffaa');shine.addColorStop(1,'#eeeaff00')
+        g.fillStyle=shine;g.fillRect(0,0,glow.width,glow.height)
+        g.globalCompositeOperation='source-over'
+        c.drawImage(glow,x,top)
+    }
+    c.restore()
+}
 function drawMapIntro(key = 'mapIntro') {
     const ic = introCtx || ctx
     const it = state[key]
@@ -4908,6 +5106,7 @@ function drawMapIntro(key = 'mapIntro') {
     const outK = clamp((t - MAP_INTRO.inMs - MAP_INTRO.holdMs) / MAP_INTRO.outMs, 0, 1)
     const pop = 1
     const y = height * 0.36
+    if (cfg.eclipse) return abyssTitle(ic, name, cfg, width, y, big, t, a*a*(3-2*a))
     // Andres: entra deslizándose desde la izquierda (frena al llegar al centro) y se va hacia la derecha; el texto
     // chico llega un poquito después que el nombre
     const slide = (k) => -((1 - k) ** 3) * width * 0.6 + outK ** 2 * width * 0.35
@@ -4983,7 +5182,7 @@ function mapIntroArt(name, px, tw, pad, cfg, t, store = introArt) {
     const cv = store.canvas
     const m = cv.getContext('2d')
     m.font = font
-    if ('letterSpacing' in m) m.letterSpacing = `${Math.round(px * 0.02)}px`
+    if ('letterSpacing' in m) m.letterSpacing = `${Math.round(px * (cfg.eclipse ? .095 : .02))}px`
     const line = Math.max(2, Math.round(px * 0.09)) // contorno fino (el ancho del trazo es el doble: la mitad queda afuera)
     const drop = Math.max(1, Math.round(px * 0.06)) // sombra abajo
     const w = Math.ceil(m.measureText(name).width) + line * 2 + 6
@@ -4992,7 +5191,7 @@ function mapIntroArt(name, px, tw, pad, cfg, t, store = introArt) {
     cv.height = h
     const c = cv.getContext('2d')
     c.font = font
-    if ('letterSpacing' in c) c.letterSpacing = `${Math.round(px * 0.02)}px`
+    if ('letterSpacing' in c) c.letterSpacing = `${Math.round(px * (cfg.eclipse ? .095 : .02))}px`
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.lineJoin = 'round'
@@ -5012,7 +5211,24 @@ function mapIntroArt(name, px, tw, pad, cfg, t, store = introArt) {
     const g = c.createLinearGradient(0, cy - px * 0.5, 0, cy + px * 0.45)
     g.addColorStop(0, cfg.top)
     g.addColorStop(0.45, cfg.mid)
-    g.addColorStop(1, cfg.mid)
+    if (cfg.eclipse) {
+        g.addColorStop(.52, '#fdfaff')
+        g.addColorStop(.57, '#bda3f3')
+        g.addColorStop(.84, cfg.low)
+        g.addColorStop(1, '#eee4ff')
+        store.glint ??= document.createElement('canvas')
+        store.glint.width = w
+        store.glint.height = h
+        store.face ??= document.createElement('canvas')
+        store.face.width = w
+        store.face.height = h
+        const mask = store.face.getContext('2d')
+        mask.font = font
+        mask.textAlign = 'center'
+        mask.textBaseline = 'middle'
+        if ('letterSpacing' in mask) mask.letterSpacing = c.letterSpacing
+        mask.fillText(name, cx, cy)
+    } else g.addColorStop(1, cfg.mid)
     c.fillStyle = g
     c.fillText(name, cx, cy)
     store.key = key
@@ -5342,48 +5558,6 @@ function fmtNum(n) {
     return (v / d).toLocaleString(locale, { maximumFractionDigits: v / d < 100 ? 1 : 0 }) + u
 }
 
-/** Botón de prueba ⏩: adelanta el reloj hasta 5 s antes de que llegue el jefe. */
-function skipAhead() {
-    const m = state.match
-    if (!m || state.over || m.boss || !adminOn()) return // truco: solo en el modo admin
-    const now = clock()
-    const target = MATCH.bossAt - MATCH.skipTo
-    if (now - m.at < target) m.at = now - target
-}
-
-/** Modo admin: 15 toques seguidos (menos de 1,5 s entre uno y otro) en la versión del menú lo prenden o lo apagan. */
-const adminMode = (() => {
-    let n = 0
-    let last = 0
-    const apply = () => document.body.classList.toggle('is-admin', adminOn())
-    const toast = (text) => {
-        const el = document.createElement('div')
-        el.className = 'admin-toast'
-        el.setAttribute('role', 'status')
-        el.textContent = text
-        document.body.appendChild(el)
-        setTimeout(() => el.remove(), 2200)
-    }
-    const flip = () => {
-        const on = !adminOn()
-        adminMem = on
-        try { on ? localStorage.setItem(ADMIN.key, '1') : localStorage.removeItem(ADMIN.key) } catch (e) { /* sin localStorage */ }
-        apply()
-        toast(on ? L('Admin mode on · test tricks in the match', 'Modo admin activado · trucos de prueba en la partida') : L('Admin mode off', 'Modo admin desactivado'))
-    }
-    return {
-        init() {
-            apply()
-            const el = document.querySelector('.game-version--logo') // la etiqueta de la versión bajo el logo
-            el?.addEventListener('pointerdown', () => {
-                const now = performance.now()
-                n = now - last < ADMIN.gapMs ? n + 1 : 1
-                last = now
-                if (n >= ADMIN.taps) { n = 0; flip() }
-            })
-        },
-    }
-})()
 
 /** Navidad: muestra el cartel y la nieve del menú solo en fecha (ver XMAS). */
 function xmasDecor() {
@@ -5715,11 +5889,10 @@ function spawnPack(now) {
     const alive = state.enemies.filter((e) => e.foe && !e.dead).length
     const room = Math.round(HORDE.maxAlive(m) * earlyK(now, EARLY.alive)) - alive
     if (room <= 0) return
-    // nivel 1: ratas comunes y, cada tanto, una especial con elemento. Para los próximos niveles queda la mezcla
-    // de elementos (un tercio del elemento del escenario).
-    const element = levelElement() || (ELEMENTS[arenaElement()] && Math.random() < 0.34 ? arenaElement() : randomOf(ELEMENT_IDS))
+
+    const affinity = specialAffinity(state.mapId)
     w.specialAt ??= state.match.at + SPECIAL.firstMs
-    const special = now >= w.specialAt
+    const special = affinity && now >= w.specialAt
     if (special) w.specialAt = now + SPECIAL.every(m)
     const n = Math.min(room, HORDE.pack(m))
     const level = Math.min(Combat.MAX_LEVEL, HORDE.level(m))
@@ -5729,20 +5902,24 @@ function spawnPack(now) {
         if (!Terrain.canStand(spot.x, spot.y, SIZE)) spot = at
         w.n++
         if (special && i === 0) {
-            state.enemies.push(new Foe(w.n, level, randomOf(ELEMENT_IDS), spot, false, true))
+            state.enemies.push(new Foe(w.n, level, affinity, spot, false, true))
             sound?.ratHiss?.() // siseo: llegó una rata especial
         }
         else {
             const tier = ratTier(w.n, realMin)
-            state.enemies.push(new Foe(w.n, level, element, spot, tier))
+            state.enemies.push(new Foe(w.n, level, PLAIN, spot, tier))
             if (tier === 'elite') sound?.ratHiss?.() // siseo: llegó una rata élite
         }
     }
     w.spawned = (w.spawned || 0) + n
 }
 
-/** Elemento de las ratas del nivel: en la pradera, comunes (null: mezclados, para niveles futuros). */
-const levelElement = () => (state.match && state.mapId === LEVEL_1.map ? PLAIN : null)
+
+function specialAffinity(mapId) {
+    const theme = themeOf(mapId)
+    if (theme === 'MEADOW') return 'NATURE'
+    return ELEMENT_IDS.includes(theme) ? theme : null
+}
 
 /** Anillo: un círculo de ratas te encierra (hay que abrirse paso con la espada o la rodada). */
 function spawnRing(now) {
@@ -5753,14 +5930,13 @@ function spawnRing(now) {
     const n = Math.min(HORDE.ring(m), HORDE.maxAlive(m) + 15 - alive)
     if (n <= 0 || !p) return
     const level = Math.min(Combat.MAX_LEVEL, HORDE.level(m))
-    const element = levelElement() || randomOf(ELEMENT_IDS)
     const r = 0.36 / CAMERA_ZOOM
     for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2
         const spot = { x: clampX(p.x + Math.cos(a) * r, SIZE), y: clampY(p.y + Math.sin(a) * r, SIZE) }
         if (!Terrain.canStand(spot.x, spot.y, SIZE)) continue
         w.n++
-        state.enemies.push(new Foe(w.n, level, element, spot))
+        state.enemies.push(new Foe(w.n, level, PLAIN, spot))
         w.spawned = (w.spawned || 0) + 1
     }
     showMapMessage(L('The horde surrounds you!', '¡La horda te rodea!'), 2000)
@@ -5980,6 +6156,7 @@ function wrapWorld() {
     p.x = ((p.x % W) + W) % W
     p.y = ((p.y % H) + H) % H
     const fit = (o) => { o.x = nearCopy(o.x, p.x, W); o.y = nearCopy(o.y, p.y, H) }
+    p.wake?.forEach(fit)
     state.enemies.forEach(fit)
     state.projectiles.forEach(fit)
     state.food.forEach(fit)
@@ -6061,7 +6238,11 @@ function waveRules(now, dt) {
     if (!w || (!state.match && !state.demo)) return
     const crowd = state.enemies.filter((e) => e.foe && !e.dead)
     crowd.grid = crowdGrid(crowd) // v0.31: cada bicho solo mira a los de su zona para separarse (antes, a todos)
-    for (const e of crowd) e.think(now, dt, crowd)
+    for (const e of crowd) {
+        const x = e.x, y = e.y
+        e.think(now, dt, crowd)
+        if (e.invader) e.bodyMoving = Math.hypot(e.x - x, e.y - y) > 0.00005
+    }
     hordeNoise(now, crowd)
     // comida: si no la juntás, desaparece; con la vida en rojo puede aparecer un pollo cerca (Play y Demo)
     state.food = state.food.filter((f) => now - f.at < FOOD.lifeMs)
@@ -6301,6 +6482,13 @@ function placeTopBadge(now) {
  * Devuelve false si no hay lugar para ninguno de los dos (queda arriba, como el cartel AFK).
  */
 function placeDemoBadge(el, cv) {
+    if (cv.width < 620) {
+        el.classList.remove("is-left")
+        el.classList.add("is-bottom", "is-compact")
+        el.style.left = el.style.top = ""
+        return true
+    }
+    el.classList.remove("is-compact")
     const w = el.offsetWidth
     const h = el.offsetHeight
     const box = { left: cv.left + cv.width / 2 - w / 2, right: cv.left + cv.width / 2 + w / 2, top: cv.bottom - 10 - h, bottom: cv.bottom - 10 }
@@ -6492,6 +6680,7 @@ function openGearPick() {
         const btn = document.createElement('button')
         btn.type = 'button'
         btn.className = 'gear-card'
+        btn.dataset.art = opt.slot
         btn.style.setProperty('--el-rgb', AURA_COLORS.HOLY)
         btn.innerHTML = `<span class="gear-key">${i + 1}</span>`
             + `<span class="gear-icon">${slot.icon}</span>`
@@ -6500,8 +6689,7 @@ function openGearPick() {
         btn.addEventListener('click', () => { if (!afkOn()) pickGear(i) }) // en AFK elige el caballero
         dom.gearCards.appendChild(btn)
     })
-    const title = dom.gearPick.querySelector('.gear-pick-title')
-    if (title) title.textContent = L(`Level ${p.level}! Pick one${state.picks > 1 ? ` (${state.picks} to pick)` : ''}`, `¡Nivel ${p.level}! Elegí una${state.picks > 1 ? ` (te quedan ${state.picks})` : ''}`, `レベル${p.level}！1つ選んでください${state.picks > 1 ? `（残り${state.picks}回）` : ''}`)
+    ascensionTitle(L('Level', 'Nivel', 'レベル') + ' ' + p.level, afkOn(), state.picks)
     dom.gearPick.hidden = false
     unrollPick()
     dom.gearCards.firstChild?.focus?.()
@@ -6516,7 +6704,7 @@ function unrollPick() {
 
 function closeGearPick() {
     state.choice = null
-    if (dom.gearPick) { dom.gearPick.hidden = true; dom.gearPick.classList.remove('is-god') }
+    if (dom.gearPick) { dom.gearPick.hidden = true; dom.gearPick.style.removeProperty('--blood'); dom.gearPick.classList.remove('is-god') }
 }
 
 /** Equipa la pieza elegida y sigue la partida (o abre la próxima elección). */
@@ -6556,9 +6744,8 @@ function updateGearBar() {
     if (bar.hidden) return
     bar.innerHTML = Object.entries(GEAR_SLOTS).filter(([id, slot]) => !slot.late || gearLv(p, id)).map(([id, slot]) => {
         const lv = gearLv(p, id)
-        return lv
-            ? `<span class="gear-slot" title="${slot.label} Lv ${lv}: ${slot.text(gearValue(p, id, lv), lv)}">${slot.icon}<b>${lv}</b></span>`
-            : `<span class="gear-slot is-empty" title="${slot.label}">${slot.icon}</span>`
+        const title = lv ? `${slot.label} Lv ${lv}: ${slot.text(gearValue(p, id, lv), lv)}` : slot.label
+        return `<span class="gear-slot${lv ? '' : ' is-empty'}" data-art="${id}" title="${title}" aria-label="${title}">${lv ? '<b>' + lv + '</b>' : ''}</span>`
     }).join('') + excBadge(p)
 }
 
@@ -6738,6 +6925,7 @@ function castUltimate(c, now) {
     if (!Combat.canUltimate(c, now)) return false
     const balls = Combat.ultimate(c, now, state.nextProjectileId, arenaElement())
     if (c === state.player) {
+        if (state.demo) c.ascensionAt = now
         c.ultCd = Math.round(Combat.ULTIMATE_COOLDOWN_MS * (1 - gearBonus(c, 'helmet')))
         c.nextUltimateAt = now + c.ultCd
         state.angelUntil = now + ANGEL.ms // el soldado ángel (Andres v0.25)
@@ -6876,11 +7064,6 @@ function resumeMap() {
     state.rafId = requestAnimationFrame(gameLoop)
 }
 
-function pauseMap() {
-    cancelAnimationFrame(state.rafId)
-    state.rafId = null
-    clearInput()
-}
 
 function gameLoop(ts) {
     // v0.33: en el celular, como mucho 60 cuadros por segundo (o 30 si no da), parejos (ver QUALITY)
@@ -6899,6 +7082,10 @@ function gameStep(ts) {
     // eligiendo una pieza: la partida queda quieta (el reloj del juego no avanza) y solo se redibuja
     // cartel del mapa al empezar: igual, quieta hasta que termina (introHold)
     if (state.choice || state.options || state.over || introHold() || ts < (state.hitstopUntil || 0)) {
+
+        if (state.choice && !state.options && !state.over && !document.hidden) {
+            lowHpRules(state.lastFrame - state.pausedMs, ts)
+        }
         if (state.choice?.god && !state.options && demoAuto()) demoGodPick(ts) // Demo: el bot elige la mejora de Nivel Dios
         else if (state.choice && !state.options && afkOn()) afkPick(ts) // AFK: elige la pieza solo (la partida está quieta)
         if (state.over && state.revive && ts >= state.revive.at) {
@@ -6953,7 +7140,8 @@ function gameStep(ts) {
     if (!p.dead) {
         const x0 = p.x
         const y0 = p.y
-        const free = p.move(dt)
+        p.move(dt)
+        recordWingWake(p, now, x0, y0)
         dashStep(p, now, x0, y0)
         // pasos: uno cada STEP_MS mientras camina (no rodando)
         const walking = (p.vx || p.vy) && Math.hypot(p.x - x0, p.y - y0) > 0 && now >= (p.rollUntil || 0)
@@ -6972,7 +7160,7 @@ function gameStep(ts) {
     gemRules(now, dt)
     matchRules(now)
     updateCombat(now, dt)
-    lowHpRules(now)
+    lowHpRules(now, ts)
     angelRules(now)
     demoDeathRules(now)
     demoGodRules(now)
@@ -7078,18 +7266,47 @@ const ANGEL = { splitMs: 650, fadeMs: 900, everyMs: 900, power: 0.25, guard: 0.3
  * crece parejo con cada nivel del casco y en el casco 10 (y en la Demo) queda como antes.
  */
 const angelK = (p) => (state.demo ? 1 : 0.35 + 0.65 * (gearLv(p, 'helmet') / GEAR_MAX))
-function lowHpRules(now) {
+
+const CRISIS_HIT_S = 49.90
+const CRISIS_FADE_S = 2.4
+function heartCycle(lo, now, hp, seconds) {
+    const depth = clamp((LOW_HP.enter - hp) / (LOW_HP.enter - LOW_HP.deep), 0, 1)
+    const rise = lo.rise || seconds >= CRISIS_HIT_S ? 1 : 0
+    const drive = rise ? 0.84 + 0.16 * depth : 0.35 * depth
+    const crossing = rise > 0 && !lo.rise
+
+    const t = clamp((seconds - CRISIS_HIT_S) / CRISIS_FADE_S, 0, 1)
+    lo.tint = rise ? Math.max(lo.tint || 0, t * t * (3 - 2 * t)) : 0
+    lo.rise = rise
+    lo.depth = depth
+    if (lo.at == null || now >= lo.next || crossing) {
+        lo.at = now
+        lo.next = now + 1100 - 530 * drive
+        lo.echo = 218 - 70 * drive
+        lo.second = false
+        sound?.heartHit?.(drive, false)
+    } else if (!lo.second && now - lo.at >= lo.echo) {
+        lo.second = true
+        if (now - lo.at < lo.echo + 130) sound?.heartHit?.(drive, true)
+    }
+}
+let previewPulse = false
+
+function lowHpRules(now, pulseTime = now) {
     const p = state.player
     const lo = (state.lowHp ??= { on: false, since: 0 })
-    const hp = p && !state.over && !p.dead ? p.hp / p.maxHp : 1
+    const preview = previewPulse && state.demo && sound?.ready
+    const hp = p && !state.over && !p.dead ? (preview ? 0.12 : p.hp / p.maxHp) : 1
     if (!lo.on && hp <= LOW_HP.enter) { lo.on = true; lo.since = now }
     else if (lo.on && (hp > LOW_HP.leave || state.over) && (now - lo.since >= LOW_HP.minMs || hp > LOW_HP.jump || state.over)) lo.on = false
     const music = sound?.music
     if (!music?.crisis) return
-    const titan = Boolean(state.match?.boss) // llegó el Paladín Titán del mapa 1 (hasta que termina la partida)
-    const warning = state.invasion && !state.invasion.active && state.invasion.warnAt !== null
-    const want = lo.on && !titan && !warning && music.track !== 'menu'
+    const want = lo.on && music.track !== 'menu'
     if (want !== music.inCrisis) music.crisis(want)
+    lo.pulseTime = pulseTime
+    if (lo.on) heartCycle(lo, pulseTime, hp, music.crisisTime || 0)
+    else { lo.at = null; lo.rise = 0; lo.tint = 0 }
+    if (state.choice && !lo.on) dom.gearPick.style.removeProperty('--blood')
 }
 /** Bordes rojos con poca vida: más adentro cuanto menos vida, latiendo (quieto con "reducir movimiento"). */
 function drawLowHp({ time }) {
@@ -7114,13 +7331,26 @@ function drawLowHp({ time }) {
         ctx.fillRect(-1.5, -1.5, 3, 3)
     }
     if (lo?.on) {
-        const hp = clamp(p.hp / p.maxHp, 0, 1)
-        const d = clamp((LOW_HP.enter - hp) / (LOW_HP.enter - LOW_HP.deep), 0, 1) // 0 con 25% (borde fino), 1 con 5%
-        const r0 = Math.max(LOW_HP.clear, 0.82 - (0.82 - LOW_HP.clear) * d) // el rojo empieza cada vez más adentro
-        const beatMs = 900 - 420 * d // late más rápido con menos vida
-        const beat = still ? 0.6 : 0.5 + 0.5 * Math.sin((time / beatMs) * Math.PI * 2)
-        const pulse = still ? 0 : 0.04 * beat * (1 - d * 0.5) // el borde respira un poco hacia adentro
-        paint(Math.max(LOW_HP.clear, r0 - pulse), r0 + (1 - r0) * 0.5 - pulse, (0.38 + 0.3 * d) * (0.72 + 0.28 * beat))
+        const d = lo.depth ?? 0
+        const rise = lo.tint || 0
+        const elapsed = lo.pulseTime - (lo.at ?? lo.pulseTime)
+        const wave = t => t < 0 ? 0 : Math.min(1, t / 58) * Math.exp(-Math.max(0,t-58) / 148)
+        const beat = still ? 0.35 : wave(elapsed) + 0.68 * wave(elapsed - (lo.echo ?? 200))
+        const pressure = (1 - rise) * (0.56 * d) + rise * (0.78 + 0.22 * d)
+        const edge = Math.max(LOW_HP.clear, 0.79 - 0.44 * pressure - 0.095 * beat)
+        if (state.choice) {
+            dom.gearPick.style.setProperty('--blood', (0.28 + 0.42 * pressure + 0.18 * beat).toFixed(3))
+            dom.gearPick.style.setProperty('--clear', Math.round(65 * edge) + '%')
+        }
+        paint(edge, edge + (1 - edge) * 0.48, 0.32 + 0.34 * pressure + 0.15 * beat)
+
+        if (rise > 0) {
+            const shade = ctx.createRadialGradient(0,0,0.74,0,0,1.38)
+            shade.addColorStop(0,'rgba(23,0,9,0)')
+            shade.addColorStop(1,'rgba(23,0,9,' + (rise * 0.72) + ')')
+            ctx.fillStyle = shade
+            ctx.fillRect(-1,-1,2,2)
+        }
     }
     if (flash <= LOW_HP.flashMs) paint(0.7, 0.9, 0.5 * (1 - flash / LOW_HP.flashMs))
     ctx.restore()
@@ -7660,7 +7890,6 @@ function draw() {
     drawBossIntro()
     drawHurtNumbers(view)
     drawMapIntro()
-    drawMapIntro('godIntro') // Nivel Dios: el mismo cartel, en dorado, sin frenar la partida
     // quita del DOM a los campeones que ya no están en el mapa
     for (const el of [...dom.sprites.children]) {
         if (el._frame !== view.frame) el.remove()
@@ -7691,10 +7920,12 @@ function drawFoes(view) {
         ctx.save()
         ctx.imageSmoothingEnabled = false
         foeBase = ctx.getTransform()
-        for (const e of state.enemies) e.draw('#ff8a80', view) // los titanes y el jefe van acá, en su orden de siempre
+        for (const e of state.enemies) if (!e.invader) e.draw('#ff8a80', view)
         ctx.restore()
         foePass = 'bar'
         for (const e of plain) e.draw('#ff8a80', view)
+
+        for (const e of state.enemies) if (e.invader) e.draw('#ff8a80', view)
     } finally { foePass = 'all' }
 }
 
@@ -7876,19 +8107,6 @@ const ngLockedCard = noticeCard(() => I18n.t('mode.ng.locked'))
 // Por ahora no hay enemigos para subir de nivel: en la arena, los botones − y + de la barra de arriba
 // (o ?level=30 en la dirección) saltan entre las etapas de la armadura para probarlas.
 const levelSteps = () => (state.demo ? [...DEMO.armor, DEMO.maxLevel] : [...PLAY.armor, PLAY.maxLevel])
-function testLevel() {
-    if (!adminOn()) return 1 // ?level=N es un truco: solo en el modo admin
-    const n = Number(new URLSearchParams(location.search).get('level'))
-    return Number.isFinite(n) && n >= 1 ? Combat.clampLevel(Math.floor(n)) : 1
-}
-function stepLevel(delta) {
-    const p = state.player
-    if (!p || !adminOn()) return // truco: solo en el modo admin
-    const steps = levelSteps()
-    const next = delta > 0 ? steps.find((l) => l > p.level) : [...steps].reverse().find((l) => l < p.level)
-    if (!next) return
-    setPlayerLevel(next, next === 1 ? L('Original armor', 'Armadura original') : demoStageText(next))
-}
 
 function setPlayerLevel(level, reason) {
     const gained = level - state.player.level
@@ -7901,7 +8119,7 @@ function setPlayerLevel(level, reason) {
         fitGearHp(p)
         state.xp = 0
     }
-    showMapMessage(`Lv ${level} · ${reason}`)
+    if (!state.waves || gained <= 0) showMapMessage(`Lv ${level} · ${reason}`)
     if (gained > 0) sound?.levelUp()
     queueGearPicks(gained) // en Play, una pieza por cada nivel ganado
 }
@@ -8585,7 +8803,7 @@ const classSelect = (() => {
     // Con movimiento reducido quedan quietas.
     const AURA = {
         dark: { blobs: ['10, 2, 16', '58, 18, 84'], alpha: [0.92, 0.6], mote: '120, 230, 140', add: false, ring: '10, 0, 18' },
-        light: { blobs: ['255, 214, 120', '255, 246, 214'], alpha: [0.42, 0.34], mote: '255, 226, 140', add: true, ring: '255, 214, 120' },
+        light: { blobs: ['235, 242, 255', '255, 249, 227'], alpha: [0.42, 0.34], mote: '255, 252, 235', add: true, ring: '235, 242, 255' },
     }
     const aura = { canvas: null, list: [], last: 0 }
     const PAD = 40 // cuánto sobresale el canvas de las tarjetas (igual que en styles.css)
@@ -8931,7 +9149,6 @@ const CLASS_THUMB = { paladin: 'knight' }
 const HERO_ARMOR = () => equippedArmor()
 // mismo corte que el CSS: desde ahí el paladín va a la izquierda con su nickname encima
 const WIDE_HERO = window.matchMedia?.('(min-width: 1600px) and (min-height: 600px)')
-const NICK_CROWN = [[0, 0], [4, 0], [8, 0], [0, 1], [3, 1], [4, 1], [5, 1], [8, 1], [0, 2], [1, 2], [3, 2], [4, 2], [5, 2], [7, 2], [8, 2]]
 
 const heroKnight = (() => {
     const canvas = dom.hero
@@ -9150,6 +9367,7 @@ function setupVolumeSliders() {
 function openOptions() {
     if (!inArena() || state.options || state.over || state.choice) return
     state.options = true
+    sound?.music?.hold?.('options', true)
     clearInput()
     dom.options.hidden = false
     dom.options.querySelector('input[data-level]')?.focus()
@@ -9158,6 +9376,7 @@ function openOptions() {
 function closeOptions() {
     if (!state.options) return
     state.options = false
+    sound?.music?.hold?.('options', false)
     dom.options.hidden = true
     clearInput()
     dom.optionsButton?.blur()
@@ -9489,7 +9708,7 @@ const invDialog = (() => {
             : L(`⭐ Master level ${lv} · ${Math.floor(master.xp)}/${masterNeed(lv)} XP to the next`, `⭐ Master level ${lv} · ${Math.floor(master.xp)}/${masterNeed(lv)} XP para el siguiente`, `⭐ Master Lv.${lv} · 次まで ${Math.floor(master.xp)}/${masterNeed(lv)} XP`)
         const b = invBonus()
         const total = invBonusText(b) || L('no bonus', 'sin bono')
-        const fly = wingsOn() ? L(' · flies, +8% speed', ' · vuela, +8% de velocidad') : ''
+        const fly = wingsOn() ? L(' · flies, +18% speed', ' · vuela, +18% de velocidad') : ''
         wrap.querySelector('[data-inv-total]').textContent = `${equippedArmor().name}\n${L('Equipped', 'Puesto')}: ${total}${fly}\n${L(`Cap: ${pctOf(INV.cap.dmg)}% each`, `Tope: ${pctOf(INV.cap.dmg)}% cada uno`, `上限：それぞれ${pctOf(INV.cap.dmg)}%`)}`
         painters = [previewPainter(wrap.querySelector('[data-inv-knight]'))]
         const slots = wrap.querySelector('[data-inv-slots]')
@@ -9523,7 +9742,7 @@ const invDialog = (() => {
                     icon.append(cv)
                 } else icon.textContent = ICON[slot]
                 const text = document.createElement('span')
-                const extra = slot === 'wings' ? L(' · flies, +8% speed', ' · vuela, +8% de velocidad') : ''
+                const extra = slot === 'wings' ? L(' · flies, +18% speed', ' · vuela, +18% de velocidad') : ''
                 text.append(
                     Object.assign(document.createElement('span'), { className: 'inv-name', textContent: it.name }),
                     Object.assign(document.createElement('span'), { className: 'inv-bonus', textContent: (invBonusText(it) || '—') + extra }),
@@ -10122,7 +10341,8 @@ const quality = (() => {
     let lastRun = -1e9
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams()
     const forced = q.get('quality')
-    const bench = /[?&]bench=1\b/.test(typeof location !== 'undefined' ? location.search : '') // medición: sin tope ni escalones
+    let bench = false
+
     const forcedCap = q.has('fpscap') ? Number(q.get('fpscap')) : bench ? 0 : null
     const touch = () => Boolean(window.matchMedia?.('(pointer: coarse)').matches)
     function setLow(on = true) {
@@ -10359,7 +10579,8 @@ function clearInput() {
 // ?perf=1 (para medir, no se ve en el juego normal): cuánto tarda en promedio por cuadro la lógica de la partida
 // (update) y cada parte del dibujo; el contador de FPS muestra el total y las 4 partes que más pesan.
 const PERF = (() => {
-    const on = typeof location !== 'undefined' && /[?&]perf=1\b/.test(location.search)
+    let on = false
+
     const sum = new Map()
     const add = (name, ms) => sum.set(name, (sum.get(name) || 0) + ms)
     /** Promedios por cuadro de los últimos `frames` cuadros, y vuelve a cero. */
@@ -10400,12 +10621,7 @@ const PERF = (() => {
             }
         }
     }
-    // ?skip=drawWingFx,drawStab (solo para medir): esas funciones de dibujo no hacen nada
-    const skip = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('skip') || '').split(',').filter(Boolean) : []
-    for (const name of skip) {
-        if (name === 'enemies' || name === 'player') { (name === 'enemies' ? Foe : Champion).prototype.draw = function () {}; continue }
-        if (typeof globalThis[name] === 'function') globalThis[name] = function () {}
-    }
+
     return { on, add, report }
 })()
 
@@ -10413,7 +10629,8 @@ const PERF = (() => {
 // caballero de la página, el piso, los carteles de arriba), con la partida completa entre medio para comparar. Al
 // final muestra cuánto tardó el cuadro en cada caso (ms) y cuánto de eso fue JavaScript. Sin tope de cuadros.
 const BENCH = (() => {
-    const on = typeof location !== 'undefined' && /[?&]bench=1\b/.test(location.search)
+    let on = false
+
     if (!on) return { on }
     const FX = ['drawStab', 'drawDashes', 'drawBursts', 'drawWingFx', 'drawMelee', 'drawStrikes', 'drawProjectiles', 'drawBlades', 'drawShadowKnight']
     const parts = {
@@ -10547,8 +10764,8 @@ const fpsMeter = (() => {
         if (on) raf = requestAnimationFrame(tick)
     }
     function init() {
-        let saved = false
-        try { saved = localStorage.getItem(FPS_KEY) === 'on' } catch (e) { /* sin localStorage */ }
+        let saved = true
+        try { saved = localStorage.getItem(FPS_KEY) !== 'off' } catch (e) { /* sin localStorage */ }
         const fromUrl = new URLSearchParams(location.search).get('fps') === '1' || PERF.on || BENCH.on
         document.querySelectorAll('[data-fps-toggle]').forEach((box) => box.addEventListener('change', () => set(box.checked)))
         set(saved || fromUrl, false)
@@ -10682,10 +10899,10 @@ function init() {
     runSelect.setup()
     classSelect.setup()
     afkSelect.setup()
-    dom.levelDown.addEventListener('click', () => stepLevel(-1))
-    dom.levelUp.addEventListener('click', () => stepLevel(1))
+
+
     dom.leaveButton.addEventListener('click', goToMenu)
-    dom.skipButton?.addEventListener('click', skipAhead)
+
     // Inventario: armaduras, espada, escudo y alas que se desbloquean con el master level (reemplaza al botón Paladín / Clásica)
     invDialog.init()
     try { skillsDialog.init() } catch (_) { /* es solo de muestra: si falla, el menú sigue igual */ }
@@ -10699,7 +10916,7 @@ function init() {
     fullscreen.init()
     touchStick.init()
     document.querySelectorAll('[data-version]').forEach((el) => { el.textContent = `v${GAME_VERSION} alpha` })
-    adminMode.init()
+
     xmasDecor()
     xmasBurst.init()
     try { rankCard.init() } catch (_) { /* la tarjeta es un adorno: si falla, el menú sigue igual */ }
@@ -10725,7 +10942,8 @@ function init() {
     startTips() // consejos que se desplazan abajo del mapa (v0.27)
     // ?demo=1 en la URL arranca la demo directo, sin tocar nada; recién cuando se va la pantalla de "Conectando al
     // servidor" (v0.30, Andres), así la música, el cartel del mapa y el reloj no empiezan detrás de la barra
-    if (demoLink()) (window.TitanBoot?.whenShown ?? ((fn) => fn()))(() => startGame('demo'))
+    if (meadowPreview) (window.TitanBoot?.whenShown ?? ((fn) => fn()))(() => startGame('afk'))
+    else if (demoLink()) (window.TitanBoot?.whenShown ?? ((fn) => fn()))(() => startGame('demo'))
     // la primera vez (Andres v0.27): con el nickname ya puesto y sin clase guardada, se elige la clase antes del lobby
     else if (NICK && !playerClass.chosen) classSelect.open()
     return ready // la barra de "Conectando al servidor" espera a que esté todo listo

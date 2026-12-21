@@ -97,7 +97,7 @@
             for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
             loadSamples()
         }
-        if (ac.state !== 'running' && !muted) wake()
+        if (ac.state !== 'running' && !root.document?.hidden) wake()
         return true
     }
 
@@ -132,12 +132,8 @@
             const t = ac.currentTime
             master.gain.cancelScheduledValues(t)
             master.gain.setTargetAtTime(muted ? 0 : VOL.master, t, 0.05)
-            if (muted) {
-                music.stop() // en silencio no se sigue armando la música
-            } else {
-                wake()
-                music.start()
-            }
+
+            if (!muted && !root.document?.hidden && ac.state !== 'running') wake()
         } else if (!muted) {
             unlock()
         }
@@ -393,9 +389,6 @@
         }
     })()
 
-
-
-
     // Tema del nivel 1, la pradera (compuesto para el juego): rock épico en La menor a 144 pulsos por minuto, 32 compases.
     // Estrofa (1-8): riff de guitarras apagadas con acentos, La m, La m, Fa, Sol, La m, La m, Fa, Mi.
     // Estribillo (9-16): guitarras abiertas y la melodía principal, Fa, Sol, La m, La m, Fa, Sol, Mi, Mi.
@@ -570,6 +563,8 @@
         let crisisOn = false // poca vida: suena Crisis y el tema de siempre queda en pausa donde iba
         const songs = {} // nombre -> { el, gain, failed, pauseAt }
         const songOf = (n) => (SONGS[n] && songs[n] && !songs[n].failed ? songs[n] : null)
+        const holds = new Set()
+        const current = () => crisisOn ? 'crisis' : name
         const onSong = () => Boolean(songOf(name)) || (crisisOn && Boolean(songOf('crisis')))
 
         /** Tema en loop sin cortes (con o sin intro): baja los .ogg, los decodifica y los encadena. Si falla, usa el mp3. */
@@ -583,12 +578,12 @@
                 .then((data) => new Promise((ok, bad) => { const p = ac.decodeAudioData(data, ok, bad); p?.catch?.(bad) }))
             Promise.all([SONGS[n].intro ? load(SONGS[n].intro) : null, load(SONGS[n].loop)]).then((bufs) => {
                 song.bufs = bufs
-                if (n === name && timer) startLoopSong(song)
+                if (n === current() && timer && !holds.size) startLoopSong(song)
             }).catch(() => {
                 gain.disconnect()
                 songs[n] = null
                 elementSongReady(n) // no se pudo (.ogg no soportado o sin archivo): el mp3 en loop
-                if (n === name && timer) songIn()
+                if (n === current() && timer && !holds.size) songIn()
             })
             return song
         }
@@ -655,7 +650,8 @@
         }
 
         /** Sube el tema en archivo que toca (fundido corto). */
-        function songIn(n = crisisOn ? 'crisis' : name) {
+        function songIn(n = current()) {
+            if (holds.size) return
             const song = songReady(n)
             if (!song) return
             clearTimeout(song.pauseAt)
@@ -666,8 +662,7 @@
             try { song.el.play()?.catch?.(() => {}) } catch (e) { /* nada */ }
         }
 
-        /** Baja un tema en archivo con un fundido y después lo pausa (fade: false lo corta enseguida, para el silencio).
-         *  keep: queda en pausa donde iba, para reanudarlo (el tema de siempre mientras suena Crisis). */
+
         function songOut(n, fade = true, keep = false) {
             const song = songOf(n)
             if (!song) return
@@ -691,7 +686,7 @@
             on = Boolean(on) && Boolean(SONGS.crisis)
             if (on === crisisOn) return
             crisisOn = on
-            if (!ac || !timer) return // en silencio solo se recuerda; al volver el sonido entra el que toca
+            if (!ac || !timer) return
             if (on) {
                 songOut(name, true, true)
                 const c = songReady('crisis')
@@ -704,7 +699,7 @@
         }
 
         function schedule() {
-            if (!ac || onSong()) return // con un tema en archivo sonando, el secuenciador espera
+            if (!ac || holds.size || onSong()) return // con un tema en archivo sonando, el secuenciador espera
             if (next < ac.currentTime) next = ac.currentTime + 0.05
             const SIXTEENTH = 60 / track.bpm / 4
             while (next < ac.currentTime + 0.4) {
@@ -715,6 +710,24 @@
         }
 
         return {
+
+            hold(reason, enabled) {
+                const wasHeld = holds.size > 0
+                if (enabled) holds.add(reason)
+                else holds.delete(reason)
+                if (!timer || wasHeld === Boolean(holds.size)) return
+                if (!holds.size) {
+                    next = ac.currentTime + 0.05
+                    songIn()
+                    return
+                }
+                const song = songOf(current())
+                if (song?.el) song.el.pause()
+                if (song?.srcs?.length) {
+                    song.resumeAt = loopPos(song)
+                    stopLoopSong(song)
+                }
+            },
             start() {
                 if (!ac || timer) return
                 next = ac.currentTime + 0.1
@@ -731,6 +744,13 @@
             play(to) {
                 const want = TRACKS[to]
                 if (!want || to === name) return
+                if (crisisOn && to !== 'menu') {
+
+                    name = to
+                    track = want
+                    step = 0
+                    return
+                }
                 if (crisisOn) { // cambia el tema (llega el jefe, vuelve el menú): Crisis se va y el anterior no se reanuda
                     crisisOn = false
                     if (ac) songOut('crisis')
@@ -751,6 +771,7 @@
             /** Poca vida: music.crisis(true) pone Crisis (desde el principio) y music.crisis(false) vuelve al tema de antes. */
             crisis: setCrisis,
             get inCrisis() { return crisisOn },
+            get crisisTime() { return crisisOn ? (songOf('crisis')?.el?.currentTime || 0) : 0 },
             get track() { return name },
             get playing() { return Boolean(timer) },
         }
@@ -758,20 +779,6 @@
 
     // ---------- efectos ----------
     /** Llama a fn(t) solo si el audio está listo, con sonido y no sonó hace menos de gapMs. */
-    /** Baja la música un momento (para que se luzca un efecto) y la vuelve a subir sola. */
-    function duckMusic(t, secs, k = 0.35) {
-        if (!musicBus) return
-        const g = musicBus.gain
-        const v = VOL.music
-        try {
-            g.cancelScheduledValues(t)
-            g.setValueAtTime(v, t)
-            g.linearRampToValueAtTime(v * k, t + 0.06)
-            g.setValueAtTime(v * k, t + secs * 0.55)
-            g.linearRampToValueAtTime(v, t + secs)
-        } catch (e) { /* nada */ }
-    }
-
     function play(name, gapMs, fn) {
         if (!ac || muted || ac.state !== 'running') return false
         const now = ac.currentTime
@@ -794,8 +801,8 @@
     const SFX = './assets/sfx/'
     const SAMPLES = {
         levelUp: { src: './assets/sfx/level-up.mp3', vol: 0.5 },
-        // v0.34 (Andres: "un ruido fuerte al principio" al subir de nivel): golpe de diseño propio (scripts/build-sfx.py)
-        levelUpSting: { src: './assets/sfx/level-up-sting.mp3', vol: 1 },
+
+        ascension: { src: './assets/sfx/ascension.mp3?v=3818', vol: 0.84 },
         deathRat: { src: ['death-rat-1.mp3', 'death-rat-2.mp3', 'death-rat-3.mp3'], vol: 0.42 },
         deathRatBig: { src: ['death-rat-big-1.mp3', 'death-rat-big-2.mp3'], vol: 0.5 },
         deathBat: { src: ['death-bat.mp3'], vol: 0.4 },
@@ -965,6 +972,36 @@
     // tono de cada elemento para el disparo: así se nota cuál tenés
     const SHOT_PITCH = { FIRE: 880, WATER: 660, NATURE: 740, LIGHTNING: 990, HOLY: 784 }
 
+
+    const choirWaves = new Map()
+    function ascensionChoir(t) {
+        if (!ac.createPeriodicWave) return
+        for (const [i,hz] of [146.83,220,293.66,349.23,440].entries()) {
+            if (!choirWaves.has(hz)) {
+                const imag = new Float32Array(36)
+                for(let n=1;n<imag.length;n++){
+                    const band=(center,width)=>Math.exp(-(((n*hz-center)/width)**2))
+                    imag[n]=(0.14+band(740,170)+.7*band(1150,190)+.26*band(2720,260))/Math.sqrt(n)
+                }
+                choirWaves.set(hz,ac.createPeriodicWave(new Float32Array(36),imag))
+            }
+            for(const side of [-1,1]){
+                const start=t+.09+i*.045+(side+1)*.012
+                const voice=ac.createOscillator(), env=ac.createGain()
+                voice.setPeriodicWave(choirWaves.get(hz))
+                const f=hz*(1+side*.004)
+                voice.frequency.setValueAtTime(f*.975,start)
+                voice.frequency.linearRampToValueAtTime(f,start+.16)
+                voice.frequency.linearRampToValueAtTime(f*(1-side*.006),start+1.45)
+                env.gain.setValueAtTime(0,start)
+                env.gain.linearRampToValueAtTime(.047,start+.22)
+                env.gain.linearRampToValueAtTime(.032,start+.69)
+                env.gain.exponentialRampToValueAtTime(.0001,start+1.85)
+                voice.connect(env);env.connect(sfxBus)
+                voice.start(start);voice.stop(start+1.9)
+            }
+        }
+    }
     const sfx = {
         death,
         /** Paso: golpecito de ruido grave, alternando pie izquierdo y derecho. */
@@ -1225,11 +1262,11 @@
         },
         levelUp() {
             return play('levelUp', 1500, (t) => {
-                // v0.34: primero el golpe fuerte (barrido que sube, golpe grave y campanas) y encima, un poco después,
-                // el "Level Up" de siempre más bajito; la música baja un momento para que se luzca
-                const sting = playSample('levelUpSting', t)
-                if (!playSample('levelUp', t + (sting ? 0.3 : 0), { vol: sting ? 0.7 : 1 }) && !sting) sfx.fanfare(true)
-                if (sting) duckMusic(t, 1.4)
+                if (!playSample('ascension', t, { vol: music.inCrisis ? 0.38 : 1 })) {
+                    if (music.inCrisis) return playSample('levelUp', t, { vol: 0.15 })
+                    ascensionChoir(t)
+                    playSample('levelUp', t, { vol: 0.3 })
+                }
             })
         },
         /** Fanfarria de cinco notas (alas, fin de la prueba, partida ganada, secretos). */
@@ -1251,8 +1288,7 @@
     const first = () => {
         // con la pantalla de entrada, el sonido espera al botón "Conectar al servidor" (v0.28): ese toque lo arranca
         if (root.TitanBoot && !root.TitanBoot.connected) return
-        if (!muted) unlock()
-        else ensure()
+        unlock()
         if (ac && ac.state === 'running') {
             GESTURES.forEach((type) => root.removeEventListener?.(type, first, true))
         }
@@ -1261,12 +1297,24 @@
     // con la pestaña oculta se pausa todo
     root.document?.addEventListener?.('visibilitychange', () => {
         if (!ac) return
-        if (root.document.hidden) ac.suspend()
-        else if (!muted) wake()
+        music.hold('hidden', root.document.hidden)
+        if (root.document.hidden) ac.suspend()?.catch?.(() => {})
+        else wake()
     })
 
     root.Sound = {
         ...sfx,
+        heartHit(strength, second) {
+            if (!ac || muted || ac.state !== 'running' || !sfxBus || !levels.sfx || root.document?.hidden) return
+            const at = ac.currentTime
+            const vol = (0.16 + strength * 0.26) * (second ? 0.7 : 1)
+            const freq = second ? 96 : 83
+            const dur = second ? 0.23 : 0.34
+            tone(sfxBus, { type:'sine', freq, slideTo:43, at, dur, vol, attack:0.022 })
+
+            tone(sfxBus, { type:'sine', freq:freq*2, slideTo:94, at, dur:dur*0.8, vol:vol*0.32, attack:0.014 })
+            hiss(sfxBus, { at, dur:0.09, vol:vol*0.14, freq:205, freqTo:110 })
+        },
         unlock,
         get muted() { return muted },
         setMuted,

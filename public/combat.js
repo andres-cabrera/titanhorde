@@ -1,6 +1,4 @@
-// combat.js - Combate en tiempo real, compartido por el servidor (Node) y el navegador.
-// Cada campeón dispara solo una bola de su elemento al rival más cercano, si hay uno a tiro.
-// El daño usa el ciclo de elementos: ventaja = más daño, desventaja = menos.
+
 ;(function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory()
     else root.Combat = factory()
@@ -14,14 +12,6 @@
         NATURE: ['LIGHTNING'],
         LIGHTNING: ['WATER'],
         WATER: ['FIRE'],
-    }
-
-    const CHAMPION_ELEMENT = {
-        Sorceress: 'FIRE',
-        Shaman: 'WATER',
-        Behemoth: 'NATURE',
-        Knight: 'LIGHTNING',
-        Reaper: 'SHADOW',
     }
 
     const MAX_LEVEL = 40
@@ -269,7 +259,6 @@
 
     return {
         BEATS,
-        CHAMPION_ELEMENT,
         MAX_LEVEL,
         BASE_HP,
         HP_PER_LEVEL,

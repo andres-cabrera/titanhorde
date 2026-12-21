@@ -1027,10 +1027,10 @@ body.in-game #see-map {
     right: 10px;
     bottom: 10px;
     z-index: 3;
-    grid-template-columns: repeat(3, 34px);
-    grid-template-rows: repeat(2, 34px);
-    gap: 4px;
-    opacity: 0.6;
+    grid-template-columns: repeat(3, clamp(38px, 5.8vmin, 48px));
+    grid-template-rows: repeat(2, clamp(38px, 5.8vmin, 48px));
+    gap: 6px;
+    opacity: 0.82;
     transition: opacity 0.15s ease;
 }
 
@@ -1040,7 +1040,7 @@ body.in-game #see-map {
 }
 
 .map-wrap .dpad-btn {
-    font-size: 12px;
+    font-size: 16px;
     padding: 0;
     border-radius: 8px;
     border-width: 1px;
@@ -1267,8 +1267,8 @@ body.is-touch .map-wrap {
 body.is-touch .map-wrap .dpad {
     right: max(12px, env(safe-area-inset-right));
     bottom: max(12px, env(safe-area-inset-bottom));
-    grid-template-columns: 58px 72px;
-    grid-template-rows: 58px 72px;
+    grid-template-columns: clamp(58px, 15vmin, 66px) clamp(72px, 18vmin, 80px);
+    grid-template-rows: clamp(58px, 15vmin, 66px) clamp(72px, 18vmin, 80px);
     gap: 6px;
     opacity: 0.8;
 }
@@ -2045,7 +2045,7 @@ body.is-admin .game-version--logo { color: rgba(255, 210, 63, .8); border-color:
     pointer-events: none;
 }
 
-/* ---------- Navidad (ver XMAS en retro-arena.js) ---------- */
+/* ---------- Navidad (ver XMAS en titan-horde.js) ---------- */
 .xmas-banner {
     display: flex;
     align-items: center;
@@ -2087,7 +2087,7 @@ body.is-admin .game-version--logo { color: rgba(255, 210, 63, .8); border-color:
 .xmas-snow[hidden], body.in-game .xmas-snow { display: none; }
 @keyframes xmas-snow { to { background-position: 30px 160px, 60px 170px, 30px 100px; } }
 @media (prefers-reduced-motion: reduce) { .xmas-snow { animation: none; } }
-.game-version--map { position: absolute; left: 8px; bottom: 6px; color: rgba(255, 255, 255, .22); font-size: 7px; }
+.game-version--map { position: absolute; left: 8px; bottom: 6px; color: rgba(255, 255, 255, .7); font-size: 7px; }
 
 /* ===== Inventario (master level) ===== */
 .inv-box { width: min(560px, 96vw); text-align: left; }
@@ -2382,7 +2382,7 @@ body.is-admin .game-version--logo { color: rgba(255, 210, 63, .8); border-color:
 }
 
 /* Botones de abajo del menú (v0.23): íconos más grandes, contenido centrado y alto fijo en los dos idiomas
-   (el alto mínimo lo pone menuSizes en retro-arena.js, medido con el idioma más largo) */
+   (el alto mínimo lo pone menuSizes en titan-horde.js, medido con el idioma más largo) */
 .menu-settings .knight-switch,
 .menu-settings .nick-switch,
 .menu-settings .howto > summary {
@@ -2767,7 +2767,7 @@ body:not(.in-game):has(#select-mode.is-active) .tc-pill {
 }
 .tc-pill:hover, .tc-pill:focus-visible { border-color: var(--gold, #ffd23f); outline: none; }
 /* v0.34 (Andres): la tarjeta de Titan Coins (0 TC +) queda escondida por ahora, en la web y en la app (prueba cerrada
-   de Google Play). El código sigue: con SHOW_TC_PILL = true en retro-arena.js vuelve a verse. */
+   de Google Play). El código sigue: con SHOW_TC_PILL = true en titan-horde.js vuelve a verse. */
 html:not(.show-tc) .tc-pill { display: none !important; }
 /* Andres: sin el botón Recargar TC (el saldo de arriba a la izquierda ya abre la recarga) quedan tres botones arriba y
    cuatro abajo, como antes; la fila sigue un poco más ancha para que el nickname entre entero */
@@ -3297,10 +3297,10 @@ body { background-color: var(--th-black); color: var(--th-ivory); }
     height: 5px;
     margin: 0 0.5em;
     vertical-align: 0.25em;
-    background: url('./assets/ui/linea-superior-izquierda.png?v=1800001500') right center / contain no-repeat;
+    background: url('./assets/ui/linea-superior-izquierda.png?v=1800001600') right center / contain no-repeat;
     image-rendering: pixelated;
 }
-.game-title--sm::after { background-image: url('./assets/ui/linea-superior-derecha.png?v=1800001500'); background-position: left center; }
+.game-title--sm::after { background-image: url('./assets/ui/linea-superior-derecha.png?v=1800001600'); background-position: left center; }
 /* subtítulos como "ORIGINAL SOUNDTRACK": sans clara, mayúsculas muy espaciadas, marfil */
 .game-subtitle, .level-num, .map-header p, .gear-pick-legend {
     font-family: var(--font-sub);
@@ -3324,14 +3324,14 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     color: var(--th-ivory);
     background: none;
     border: 12px solid transparent;
-    border-image: url('./assets/ui/boton.png?v=1800001500') 30 fill / 12px stretch;
+    border-image: url('./assets/ui/boton.png?v=1800001600') 30 fill / 12px stretch;
     box-shadow: none;
     text-shadow: 1px 0 0 var(--th-shadow), -1px 0 0 var(--th-shadow), 0 1px 0 var(--th-shadow), 0 -1px 0 var(--th-shadow);
     image-rendering: pixelated;
     padding: 4px 10px;
 }
 .btn-ghost:active, .btn-sm:not(.btn-primary):active, .btn-ghost.is-active, .menu-settings .howto[open] summary {
-    border-image-source: url('./assets/ui/boton-presionado.png?v=1800001500');
+    border-image-source: url('./assets/ui/boton-presionado.png?v=1800001600');
     transform: none;
     padding-top: 6px;
     padding-bottom: 2px;
@@ -3342,7 +3342,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     color: var(--th-gold-title);
     background: none;
     border: 14px solid transparent;
-    border-image: url('./assets/ui/boton-presionado.png?v=1800001500') 30 fill / 14px stretch;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001600') 30 fill / 14px stretch;
     border-radius: 0;
     box-shadow: none;
     image-rendering: pixelated;
@@ -3355,7 +3355,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 .mode-card, .gear-card, .howto-panel {
     background: rgba(26, 20, 37, 0.94);
     border: 12px solid transparent;
-    border-image: url('./assets/ui/marco-9slice.png?v=1800001500') 61 / 28px / 14px repeat;
+    border-image: url('./assets/ui/marco-9slice.png?v=1800001600') 61 / 28px / 14px repeat;
     border-radius: 0;
     box-shadow: none;
     image-rendering: pixelated;
@@ -3364,7 +3364,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 .mode-card:hover, .gear-card:hover { border-color: transparent; box-shadow: none; filter: brightness(1.15); }
 /* mapas y clases: la tarjeta de opción del kit (con su remate de alas arriba) */
 .level-card {
-    background: url('./assets/ui/tarjeta.png?v=1800001500') center / 100% 100% no-repeat;
+    background: url('./assets/ui/tarjeta.png?v=1800001600') center / 100% 100% no-repeat;
     border: 0;
     border-radius: 0;
     box-shadow: none;
@@ -3412,7 +3412,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     padding: 0 6px;
     background: none;
     border: 9px solid transparent;
-    border-image: url('./assets/ui/boton-presionado.png?v=1800001500') 30 fill / 9px stretch;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001600') 30 fill / 9px stretch;
     border-radius: 0;
     box-shadow: none;
     image-rendering: pixelated;
@@ -3449,7 +3449,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 .gear-pick-box, .nick-box, .howto-box {
     background: rgba(26, 20, 37, 0.97) padding-box;
     border: 14px solid transparent;
-    border-image: url('./assets/ui/marco-9slice.png?v=1800001500') 61 / 28px / 0 repeat;
+    border-image: url('./assets/ui/marco-9slice.png?v=1800001600') 61 / 28px / 0 repeat;
     border-radius: 0;
     box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 10px 30px rgba(0, 0, 0, 0.55);
     image-rendering: pixelated;
@@ -3513,7 +3513,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     background: none;
     border: 2px solid transparent;
     border-radius: 0;
-    border-image: url('./assets/ui/barra-xp-cuerpo.png?v=1800001500') 5 10 fill / 5px 10px / 3px 4px 3px 4px stretch;
+    border-image: url('./assets/ui/barra-xp-cuerpo.png?v=1800001600') 5 10 fill / 5px 10px / 3px 4px 3px 4px stretch;
     box-shadow: none;
     image-rendering: pixelated;
 }
@@ -3525,7 +3525,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     width: 26px;
     height: 28px;
     transform: translateY(-50%);
-    background: url('./assets/ui/barra-xp-gema.png?v=1800001500') center / 100% 100% no-repeat;
+    background: url('./assets/ui/barra-xp-gema.png?v=1800001600') center / 100% 100% no-repeat;
     image-rendering: pixelated;
     z-index: 2;
     pointer-events: none;
@@ -3569,7 +3569,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     color: var(--th-ivory);
     background: rgba(26, 20, 37, 0.97) padding-box;
     border: 14px solid transparent;
-    border-image: url('./assets/ui/marco-9slice.png?v=1800001500') 61 / 28px / 0 repeat;
+    border-image: url('./assets/ui/marco-9slice.png?v=1800001600') 61 / 28px / 0 repeat;
     box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 40px rgba(var(--breeze), 0.22);
 }
 #gear-pick.is-god .gear-pick-box { box-shadow: 0 0 0 1px rgba(11, 6, 18, 0.6), 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 60px rgba(255, 186, 100, 0.45); }
@@ -3622,7 +3622,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     letter-spacing: 0.1em;
     background: none;
     border: 14px solid transparent;
-    border-image: url('./assets/ui/boton-presionado.png?v=1800001500') 30 fill / 14px stretch;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001600') 30 fill / 14px stretch;
     box-shadow: none;
     image-rendering: pixelated;
     text-shadow: 0.07em 0 0 var(--th-title-ink), -0.07em 0 0 var(--th-title-ink), 0 0.07em 0 var(--th-title-ink), 0 -0.07em 0 var(--th-title-ink), 0 0.14em 0 var(--th-title-shade);
@@ -3642,7 +3642,7 @@ body, .mode-desc, .level-desc { font-weight: 400; }
     color: var(--th-gold-title);
     background: none;
     border: 14px solid transparent;
-    border-image: url('./assets/ui/boton-presionado.png?v=1800001500') 30 fill / 14px stretch;
+    border-image: url('./assets/ui/boton-presionado.png?v=1800001600') 30 fill / 14px stretch;
     border-radius: 0;
     box-shadow: none;
     padding: 4px 14px;
@@ -3853,3 +3853,262 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 .afk-badge--demo.is-bottom .demo-badge-title, .afk-badge--demo.is-left .demo-badge-title { font-size: 13px; }
 /* el título de la barra de arriba de la partida ("Arena") con la misma romana */
 #title-map { font-family: var(--font-banner); letter-spacing: 0.08em; }
+
+/* La versión queda encima de los FPS cuando ambos están visibles. */
+.fps-meter:not([hidden]) ~ .game-version--map { bottom: 35px; z-index: 4; }
+.map-wrap .dpad-btn:focus-visible { outline: 2px solid #ffdb91; outline-offset: 2px; }
+@media (hover:hover) {
+    .map-wrap .dpad-btn:hover { border-color: #f7ce82; color: #fff2cc; }
+}
+
+/* Ascenso: el nombre del nivel y la elección comparten un único panel. */
+#gear-pick {
+    --breeze:252,142,56;
+    background:radial-gradient(ellipse,#a4402266,transparent 68%),#090514cb;
+    animation:none;
+}
+#gear-pick::before,#gear-pick::after {display:none}
+#gear-pick .gear-pick-box,#gear-pick.is-god .gear-pick-box {
+    width:min(610px,97%);max-height:98%;padding:clamp(12px,3vh,26px) clamp(10px,3vw,28px);
+    border:1px solid #d39957;outline:1px solid #844424;outline-offset:4px;
+    background:radial-gradient(ellipse at 50% 0%,#aa442e88,transparent 54%),linear-gradient(160deg,#28161e,#110d18 75%);
+    box-shadow:0 0 60px #ef692c55,inset 0 0 26px #070311;
+    animation:ascend-in .42s ease-out both;
+}
+@keyframes ascend-in {from{opacity:0;transform:translateY(9px) scale(.975)}to{opacity:1;transform:none}}
+#gear-pick .ascend-crest{
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    position:relative;isolation:isolate;
+}
+#gear-pick .ascend-crest::before,#gear-pick .ascend-crest::after{
+    content:"";width:clamp(34px,7vw,72px);height:clamp(50px,10vh,92px);
+    background:center/contain no-repeat url('./assets/ui/logo-ala-izq.png');filter:drop-shadow(0 0 7px #ff873654)
+}
+#gear-pick .ascend-crest::after{background-image:url('./assets/ui/logo-ala-der.png')}
+#gear-pick .gear-pick-title,#gear-pick.is-god .gear-pick-title{
+    font:700 clamp(20px,min(6vw,6.7vh),49px)/1.22 var(--font-title);
+    text-transform:uppercase;letter-spacing:.025em;margin:0;
+    color:#ffcc41;text-shadow:none;
+    background:linear-gradient(108deg,transparent 34%,#fffbd9 48%,transparent 58%) 160% 0 / 240% 100% no-repeat,
+      repeating-linear-gradient(0deg,#41180016 0 1px,transparent 1px 3px),
+      linear-gradient(#fff4b0 8%,#ffdc55 34%,#ffbe13 63%,#e77010 85%);
+    background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    -webkit-text-stroke:.6px #ffe07d;
+    filter:drop-shadow(0 2px #a12c09) drop-shadow(0 2px #490b08) drop-shadow(0 3px 2px #080306) drop-shadow(0 0 11px #ff902491);
+    animation:ascend-shine 1.45s ease-out .15s both
+}
+@keyframes ascend-shine{from{background-position:160% 0,0 0,0 0}to{background-position:-60% 0,0 0,0 0}}
+#gear-pick .ascend-seal{display:flex;align-items:center;justify-content:center;gap:9px;margin:-5px auto 5px;width:68%;height:15px;filter:drop-shadow(0 0 5px #ff8d22)}
+#gear-pick .ascend-seal::before,#gear-pick .ascend-seal::after{content:"";height:2px;flex:1;background:linear-gradient(90deg,transparent,#ffc05c)}
+#gear-pick .ascend-seal::after{transform:scaleX(-1)}
+#gear-pick .ascend-seal i{width:39px;height:17px;background:repeating-linear-gradient(90deg,#ffd17a 0 2px,transparent 2px 4px);clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%)}
+@media(max-height:530px){#gear-pick .ascend-crest::before,#gear-pick .ascend-crest::after{height:34px}#gear-pick .ascend-seal{display:none}}
+@media(prefers-reduced-motion:reduce){#gear-pick .gear-pick-title,#gear-pick.is-god .gear-pick-title{animation:none}}
+#gear-pick .ascension-hint{margin:6px 0 16px;color:#ffe4bc;font:600 13px/1.3 var(--font-sub);text-transform:uppercase;letter-spacing:.15em}
+#gear-pick .gear-pick-cards{display:flex;flex-direction:column;gap:9px;padding:3px;overflow:auto}
+#gear-pick .gear-pick-cards .gear-card {
+    position:relative;display:grid;grid-template-columns:26px 50px 1fr;grid-template-areas:"key icon name" "key icon note";
+    align-items:center;align-content:center;min-height:74px;flex:none;gap:4px 12px;
+    padding:12px 18px 12px 12px;border:1px solid #845137;border-radius:2px;
+    background:linear-gradient(95deg,#7c321b88,#281923 56%,#17111c);
+    box-shadow:inset 3px 0 #de8f3f,0 3px 6px #07031188;
+    transition:background .2s,border-color .2s;animation:none;
+}
+#gear-pick .gear-pick-cards .gear-card:is(:hover,:focus-visible) {
+    background:linear-gradient(95deg,#924225,#4b2421 65%,#23151e);
+    border-color:#ffd38a;box-shadow:inset 3px 0 #fff,0 0 10px #fc7d2277;transform:none;
+}
+#gear-pick .gear-card .gear-key{position:static;grid-area:key;transform:none;color:#ffcb73;text-align:center;font:700 15px var(--font-banner)}
+#gear-pick .gear-card .gear-icon{grid-area:icon;text-align:center;font-size:30px;filter:drop-shadow(0 0 7px #ff8c2366)}
+#gear-pick .gear-card .gear-name{grid-area:name;color:#fff4d8;text-shadow:none;font:700 17px/1.25 var(--font-banner);align-self:end}
+#gear-pick .gear-card .gear-note{grid-area:note;position:static;align-self:start;text-transform:none;color:#e9d4c4;font:500 14px/1.3 var(--font-sub)}
+#gear-pick .gear-pick-legend{font:13px/1.3 var(--font-sub);color:#eed3ae;margin:12px 0 0}
+@media(max-width:540px){
+ #gear-pick .gear-pick-cards .gear-card{grid-template-columns:16px 34px 1fr;padding:10px 8px;column-gap:7px}
+ #gear-pick .gear-card .gear-name{font-size:15px}
+ #gear-pick .gear-card .gear-note{font-size:13px}
+}
+@media(max-height:530px){
+ #gear-pick .gear-pick-title::before,#gear-pick .gear-pick-legend{display:none}
+ #gear-pick .ascension-hint{margin:2px 0 5px;font-size:11px}
+ #gear-pick .gear-pick-cards{gap:4px}
+ #gear-pick .gear-pick-cards .gear-card{min-height:50px;padding-block:5px;row-gap:1px}
+ #gear-pick .gear-card .gear-name{font-size:14px}
+ #gear-pick .gear-card .gear-note{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){#gear-pick .gear-pick-box,#gear-pick.is-god .gear-pick-box{animation:none}}
+#gear-pick {z-index:35}
+#gear-pick .gear-pick-legend{letter-spacing:.025em;text-transform:none}
+#gear-pick .gear-icon svg{width:1.1em;height:1.1em;vertical-align:middle;stroke:#ffe2a2;stroke-width:1.55;fill:#f08a2344;stroke-linejoin:round;stroke-linecap:round}
+
+/* Iluminación del emblema */
+.game-logo .logo-art img {image-rendering:auto}
+.game-logo .logo-art .logo-word {
+    filter:brightness(1.18) saturate(1.09) drop-shadow(0 2px 1px #0b0612) drop-shadow(0 0 3px var(--rim)) drop-shadow(0 0 15px var(--aura));
+}
+.game-logo .logo-titan {--rim:#ffbc6955;--aura:#ff853e55}
+.game-logo .logo-horde {--rim:#ff433755;--aura:#ea1f305c}
+.game-logo .logo-art .logo-wing--left,#gear-pick .ascend-crest::before{filter:brightness(1.32) drop-shadow(0 0 4px #7a93ff65) drop-shadow(0 0 11px #435fff55)}
+.game-logo .logo-art .logo-wing--right,#gear-pick .ascend-crest::after{filter:brightness(1.32) drop-shadow(0 0 4px #fc515d65) drop-shadow(0 0 11px #fc233655)}
+#gear-pick.is-god .gear-pick-title{
+    background:none;filter:none;animation:none;font-size:clamp(22px,min(6vw,6vh),42px);line-height:1.03;
+    letter-spacing:.045em;-webkit-text-stroke:0;
+}
+#gear-pick.is-god .gear-pick-title span{
+    display:block;background:repeating-linear-gradient(0deg,#30091a14 0 1px,transparent 1px 3px),linear-gradient(#ffe0ab,#eb995b 52%,#b85d32);
+    background-clip:text;-webkit-background-clip:text;-webkit-text-stroke:.027em #efaa6f;
+    filter:drop-shadow(0 2px 0 #571526) drop-shadow(0 3px 1px #07030a) drop-shadow(0 0 10px #ff8c375e);
+}
+#gear-pick.is-god .gear-pick-title span+span{
+    background-image:repeating-linear-gradient(0deg,#30091a20 0 1px,transparent 1px 3px),linear-gradient(#ff9782,#eb4239 49%,#871b24);
+    -webkit-text-stroke:.024em #eb5743;
+}
+#gear-pick.is-god .ascend-crest{gap:2px;margin:0 auto 10px}
+#gear-pick.is-god .ascend-seal{display:none}
+#gear-pick .gear-pick-cards .gear-card{
+    --gem:#ffe39a;--glow:#ff942e;
+    isolation:isolate;overflow:hidden;padding-right:23%;background:linear-gradient(100deg,#24151e,#150e1d);
+    border:1px solid #8a5e49;box-shadow:inset 0 0 0 3px #110916,inset 0 0 0 4px #71432d77;
+}
+#gear-pick .gear-card:nth-child(2){--gem:#ffb38a;--glow:#ff4b28}
+#gear-pick .gear-card:nth-child(3){--gem:#d7c2ff;--glow:#9668fc}
+#gear-pick .gear-card::before{
+    content:'';pointer-events:none;position:absolute;inset:3px 3px 3px auto;width:44%;z-index:-1;
+    mask-image:linear-gradient(90deg,transparent 1%,#0003 31%,#000 66%);opacity:.87
+}
+#gear-pick .gear-card::after{
+    content:'';position:absolute;inset:5px;pointer-events:none;
+    background:linear-gradient(135deg,#ffd381 0 6px,transparent 6px),linear-gradient(-45deg,#ffd381 0 6px,transparent 6px)
+}
+#gear-pick .gear-card .gear-icon{
+    width:44px;height:44px;display:grid;place-items:center;justify-self:center;
+    border-radius:50%;border:1px solid var(--gem);
+    box-shadow:0 0 0 3px #1b0b16,0 0 0 4px #875432,0 0 16px color-mix(in srgb,var(--glow) 40%,transparent);
+    background:radial-gradient(color-mix(in srgb,var(--glow) 35%,#190b18),#100915);
+    font-size:23px;filter:none
+}
+#gear-pick .gear-icon svg{stroke:var(--gem);filter:drop-shadow(0 0 3px var(--glow));width:78%;height:78%}
+#gear-pick .gear-card .gear-name{font-family:var(--font-title);color:#ffd393;text-shadow:0 2px #3a0b07,0 0 8px #ff7f2744}
+#gear-pick .gear-pick-cards .gear-card:is(:hover,:focus-visible){background:linear-gradient(100deg,#512125,#180e1b);box-shadow:inset 0 0 0 3px #27101c,inset 0 0 0 4px #c88953,0 0 10px #fc7d2244;border-color:#ffd28b}
+@media(max-width:540px){
+ #gear-pick .gear-pick-cards .gear-card{padding-right:17%;padding-left:9px;column-gap:10px}
+ #gear-pick .gear-card .gear-icon{width:31px;height:31px;font-size:18px}
+ #gear-pick .gear-card::before{opacity:.64;mask-image:linear-gradient(90deg,transparent 20%,black 85%)}
+}
+@media(max-height:530px){
+ #gear-pick.is-god .gear-pick-title span{display:inline-block}
+ #gear-pick.is-god .ascend-crest{margin:0}
+ #gear-pick .gear-card .gear-icon{width:30px;height:30px}
+}
+
+/* Las cartas quedan por encima del pulso, incluso en pantallas pequeñas. */
+#gear-pick {
+    background: radial-gradient(ellipse, transparent var(--clear, 50%), rgba(155,0,15,var(--blood, 0)) 83%, rgba(67,0,10,var(--blood, 0))),
+                radial-gradient(ellipse,#a4402266,transparent 68%),#090514cb;
+}
+
+/* Las ilustraciones siguen a la mejora aunque cambie el orden. */
+#gear-pick .gear-card[data-art]::before {
+ background: url('./assets/ui/gear.jpg') var(--col,0%) var(--row,0%)/300% 300% no-repeat;
+ width:auto;aspect-ratio:1;right:5%;opacity:1;mask-image:radial-gradient(ellipse,#000 58%,transparent 76%);mix-blend-mode:screen;
+}
+:is(#gear-pick,#gear-bar) [data-art=shield],:is(#gear-pick,#gear-bar) [data-art=gloves],:is(#gear-pick,#gear-bar) [data-art=sky],:is(#gear-pick,#gear-bar) [data-art=bolt]{--col:50%}
+:is(#gear-pick,#gear-bar) [data-art=helmet],:is(#gear-pick,#gear-bar) [data-art=pants],:is(#gear-pick,#gear-bar) [data-art=blades]{--col:100%}
+:is(#gear-pick,#gear-bar) [data-art=armor],:is(#gear-pick,#gear-bar) [data-art=gloves],:is(#gear-pick,#gear-bar) [data-art=pants]{--row:50%}
+:is(#gear-pick,#gear-bar) [data-art=boots],:is(#gear-pick,#gear-bar) [data-art=sky],:is(#gear-pick,#gear-bar) [data-art=bolt],:is(#gear-pick,#gear-bar) [data-art=blades]{--row:100%}
+:is(#gear-pick,#gear-bar) [data-art=bolt]::before{filter:hue-rotate(165deg)}
+:is(#gear-pick,#gear-bar) [data-art=thrust]{--row:50%}
+:is(#gear-pick,#gear-bar) [data-art=roll]{--row:100%}
+#gear-pick .gear-card--god[data-art]::before {
+ right:4px;width:45%;aspect-ratio:auto;mix-blend-mode:normal;
+ background:url('./assets/ui/divine.jpg') 68% var(--row,0%)/100% 302% no-repeat;
+ mask-image:linear-gradient(90deg,transparent,black 40%);
+}
+#gear-pick.is-god .gear-pick-box{isolation:isolate;position:relative}
+#gear-pick.is-god .gear-pick-box::before,#gear-pick.is-god .gear-pick-box::after{
+ content:'';display:block;position:absolute;inset:0;height:auto;pointer-events:none;z-index:-1;
+ animation:none;box-shadow:none
+}
+#gear-pick.is-god .gear-pick-box::before{
+ background:radial-gradient(ellipse at 50% 16%,#ffbb5099,transparent 62%),
+ repeating-conic-gradient(from 8deg at 50% 16%,#ffc56b18 0deg,transparent 4deg 13deg),
+ linear-gradient(115deg,#ff823244,transparent 40%,#dc305644);
+ box-shadow:inset 0 0 30px #ffa5426b,0 0 34px #ff703b66;
+ opacity:.52
+}
+#gear-pick.is-god .gear-pick-box::after{
+ background:linear-gradient(110deg,transparent 32%,#fff3b977 46%,#fff9caaa 50%,transparent 64%) 100% 0/310% 100%;
+ z-index:2;opacity:0;mix-blend-mode:screen
+}
+@keyframes divine-arrival{0%{opacity:.12}40%{opacity:1}100%{opacity:.4}}
+@keyframes divine-breathe{from{opacity:.4}to{opacity:.68}}
+@keyframes divine-glint{0%{background-position:100% 0;opacity:0}45%{opacity:.49}100%{background-position:0 0;opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+ #gear-pick.is-god .gear-pick-box::before{animation:divine-arrival 1.4s ease-out,divine-breathe 2.6s 1.4s ease-in-out infinite alternate}
+ #gear-pick.is-god .gear-pick-box::after{animation:divine-glint .98s .12s ease-in-out both}
+}
+@media(max-width:540px){
+ #gear-pick .gear-card--god[data-art]::before{background-size:auto 302%;background-position:57% var(--row,0%);width:44%;mask-image:linear-gradient(90deg,transparent 14%,#0002 35%,black 65%)}
+ #gear-pick .gear-card:not(.gear-card--god)[data-art]::before{right:2%;width:18%;height:auto;top:50%;bottom:auto;transform:translateY(-50%)}
+ #gear-pick .gear-pick-cards .gear-card:not(.gear-card--god){padding-right:21%}
+ #gear-pick .gear-card .gear-name,#gear-pick .gear-card .gear-note{position:relative;text-shadow:0 1px 3px #100510,0 0 5px #100510}
+}
+
+/* Interfaz de combate · 0.38.19 */
+.map-wrap :is(#match-hud,#gear-bar,#afk-badge,#fps-meter), .map-wrap .dpad .dpad-btn{
+ --metal:#ba7a44;
+ background:
+ linear-gradient(135deg,#ffd38b 0 4px,transparent 4px),
+ linear-gradient(-45deg,#ffbf72 0 4px,transparent 4px),
+ radial-gradient(ellipse at 50% 0%,#7731287d,transparent 75%),linear-gradient(165deg,#28131bf7,#100d1aef);
+ color:#ffe5bc;border:1px solid var(--metal);border-radius:3px;outline:1px solid #130a13;
+ box-shadow:inset 0 0 0 2px #120914,inset 0 0 0 3px #d5894038,0 2px 6px #09020ac9;
+}
+#gear-bar{gap:3px;padding:6px 7px;align-content:start}
+#gear-bar .gear-slot{box-sizing:border-box;width:32px;height:38px;border:1px solid #946039;border-radius:3px;background:radial-gradient(#743627,#170b14);box-shadow:inset 0 0 5px #07020c}
+#gear-bar .gear-slot::before{content:'';position:absolute;top:1px;width:88%;aspect-ratio:1;background:url('./assets/ui/gear.jpg') var(--col,0%) var(--row,0%)/300% 300%;mix-blend-mode:screen}
+#gear-bar .gear-slot b{bottom:0;right:0;left:0;background:linear-gradient(#1c0b10ce,#110913);font:700 11px/1 var(--font-title);text-align:center;color:#ffe5a9;padding:0 1px 1px;text-shadow:0 0 3px #000}
+#gear-bar .exc-badge{border-color:#68cec799;color:#9ef9f3;border-radius:2px;font:700 12px/1 var(--font-title);padding:0 5px;height:23px;background:linear-gradient(145deg,#1c3841,#0d1424);text-shadow:0 0 6px #44ced7}
+#match-hud{padding:5px 9px 7px}
+#match-hud .t-now,.map-wrap #afk-badge .demo-badge-title{font-family:var(--font-title);color:#ffcb80;text-shadow:0 2px #631b0f,0 0 12px #ff7b345e}
+#match-hud .hud-row{border-top:1px solid #f1a25559;padding-top:3px}
+#match-hud .hud-cell{border-color:#f1a25540}
+#match-hud .hud-l{color:#e4ac7b;opacity:1}
+#match-hud .hud-v{color:#fff0d9}
+#match-hud .hud-cell:last-child .hud-v{color:#94e5ea}
+.map-wrap #afk-badge.afk-badge--demo{padding:6px 14px;opacity:.93}
+.map-wrap #afk-badge .demo-badge-title::before,.map-wrap #afk-badge .demo-badge-title::after{content:'◆';font-size:8px;margin:0 10px;color:#ffad58;vertical-align:middle}
+.map-wrap #afk-badge .demo-badge-sub{letter-spacing:.08em;color:#ffead8;opacity:.95}
+.map-wrap #fps-meter{padding:5px 10px 5px 17px;font:600 11px/1.1 ui-monospace,monospace;letter-spacing:.02em}
+.map-wrap #fps-meter::before{content:'';position:absolute;left:7px;top:calc(50% - 2px);width:5px;height:5px;transform:rotate(45deg);background:var(--perf-color,#75e9db);box-shadow:0 0 5px var(--perf-color,#75e9db)}
+.map-wrap #fps-meter.is-mid{--perf-color:#ffbd54;color:#ffd394}
+.map-wrap #fps-meter.is-low{--perf-color:#ff624e;color:#ffa18e}
+.map-wrap .dpad{opacity:.94;gap:5px}
+.map-wrap .dpad .dpad-btn{position:relative;overflow:hidden;touch-action:none}
+.map-wrap .dpad-btn svg{width:64%;height:64%;fill:currentColor;stroke:currentColor;stroke-width:1;pointer-events:none;filter:drop-shadow(0 1px 3px #f58c4355)}
+.dpad-left svg{transform:rotate(-90deg)}.dpad-right svg{transform:rotate(90deg)}.dpad-down svg{transform:rotate(180deg)}
+.map-wrap .dpad .dpad-ult{color:#ffd37b;--metal:#e49842;--charge-color:#fb7d216b}
+.map-wrap .dpad .dpad-roll{color:#dec3ff;--metal:#b890ef;--charge-color:#8743ce70}
+.map-wrap .dpad .dpad-roll svg{stroke-width:2;stroke-linecap:round;fill:none}
+.map-wrap .dpad .dpad-btn:is(.dpad-ult,.dpad-roll)::before{content:'';position:absolute;inset:auto 2px 2px;height:calc(var(--charge,0%) - 4px);background:linear-gradient(transparent,var(--charge-color));border-top:1px solid var(--metal);pointer-events:none}
+.map-wrap .dpad .dpad-ult.is-ready{box-shadow:inset 0 0 15px #ff9d385e,0 0 9px #ffaa3980;border-color:#ffdf90}
+.map-wrap .dpad .dpad-btn:is(:active,.is-pressed){background:#82381f;border-color:#ffdf94;box-shadow:inset 0 0 9px #ff9a48}
+.map-wrap .dpad .dpad-btn:focus-visible{outline:2px solid #fff3b9}
+@media(max-width:760px){
+ #match-hud{left:8px;transform:none;width:min(330px,calc(100% - var(--mm,0px) - 24px));padding-inline:4px}
+ #match-hud .hud-cell{padding-inline:2px;min-width:0}
+ #gear-bar{gap:2px;padding:4px;max-width:calc(100% - var(--mm,0px) - 23px)}
+ #gear-bar .gear-slot{width:22px;height:29px}
+ #gear-bar .gear-slot b{font-size:9px}
+ #gear-bar .exc-badge{height:19px;font-size:10px}
+}
+.map-wrap #afk-badge.afk-badge--demo.is-compact{
+ left:8px;bottom:56px;transform:none;max-width:calc(100% - 174px);padding:3px 6px;line-height:1.25
+}
+.map-wrap #afk-badge.is-compact .demo-badge-sub{white-space:normal;font-size:9px;display:block}
+@media(max-width:640px){
+ body.in-game .map-bar #title-map,body.in-game .map-bar #map-status{display:none}
+ body.in-game .map-bar{justify-content:flex-start;gap:4px;padding-right:48px}
+ body.in-game .map-bar .btn-sm{min-width:0;padding-inline:10px;white-space:normal;font-size:10px;line-height:1.15}
+ body.in-game #sound-button{width:42px;height:41px;font-size:20px}
+}
