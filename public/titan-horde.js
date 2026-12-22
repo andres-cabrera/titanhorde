@@ -80,7 +80,7 @@ const ARENA_FOE = { power: 2 } // solo para el cartel del cambio de arena (las a
 const BONUS_PCT = Math.round((ARENA_FOE.power - 1) * 100)
 // Versión del juego que se ve en el menú y, muy tenue, en la partida. Sube el número de después del punto con cada
 // PR que se publica (PR 17 = 0.17, PR 18 = 0.18…).
-const GAME_VERSION = '0.39.9'
+const GAME_VERSION = '0.39.10'
 // Navidad (Andres): cartel "¡Feliz Navidad!" bajo el título del menú y nieve suave detrás. Sale solo del 1 de
 // diciembre al 6 de enero (Reyes); para apagarlo antes, enabled: false.
 // lights: luces de colores en los arbustos de Praderas, solo en esas fechas (Andres: más adelante las va a querer sacar;
@@ -779,11 +779,12 @@ function warmUp() {
         warmUp.keep.push(img) // que el navegador no la suelte
     }
     const art = Promise.all([arenaPrep('MEADOW'), arenaPrep('DARK')])
+    const creatures = CreatureArt.fromURL(location.search) === 'cover' ? CreatureArt.prepare().catch(() => {}) : null
     const pics = Promise.all(imgs.map(wait)).then(() => {
         // La armadura clásica sin alas queda como respaldo si falta una hoja.
         try { titanSheet() } catch (e) { /* se arma al aparecer */ }
     })
-    return Promise.all([art, pics]).catch(() => {})
+    return Promise.all([art, pics, creatures]).catch(() => {})
 }
 warmUp.keep = []
 
@@ -1617,7 +1618,7 @@ function footShadow(s) {
 
 // ================= 2. PARTIDA =================
 // Por ahora tu caballero está solo en la arena: el juego va a pasar a estilo roguelite (enemigos, mapas y mejoras)
-function startGame(mode = 'single', ng = null, demoArt = 'retro') {
+function startGame(mode = 'single', ng = null, demoArt = CreatureArt.preferred) {
     // Demo jugable: la misma demo (nivel 60, todo al máximo, alas, la oscuridad y su horda), pero la manejás vos
     const demo = mode === 'demo' || mode === 'demoplay'
     const afk = mode === 'afk' // una Nueva partida normal que juega tu caballero solo (ver AFK)
@@ -4367,7 +4368,7 @@ class Foe {
             const fade = this.dead ? clamp(1 - (view.time - this.diedAt - 450) / (FOE.puffMs - 450), 0, 1) : 1
             // el murciélago va en el aire: su sombra queda en el piso y él flota arriba, subiendo y bajando
             const lift = cfg.hover && !this.dead ? Math.round(s * cfg.hover * (1 + 0.15 * Math.sin(view.time / 160 + this.seed))) : 0
-            if (state.demo?.art === 'cover' && CreatureArt.kinds[this.kind]) {
+            if (view.coverArt && CreatureArt.kinds[this.kind]) {
                 r = CreatureArt.pose(this, this.kind === 'rat' ? s : SIZE * view.world, view.time, anim, t, lift)
             } else {
                 const img = this.kind === 'rat' ? ratSheet(this.element) : monsterSheet(this.kind)
@@ -4448,7 +4449,7 @@ class Foe {
         // El elemento no lleva ícono: se nota en el color de la rata.
         const ratio = clamp(this.hp / this.maxHp, 0, 1)
         if (ratio >= 1 && !this.big && !angry && state.enemies.length > 25) return
-        const top = feet - Math.round(h * 0.95)
+        const top = this.flies ? feet - this.rd.lift - h - u - 1 : feet - Math.round(h * 0.95)
         ctx.fillStyle = 'rgba(0,0,0,.6)'
         ctx.fillRect(cx - 5 * u, top, 10 * u, u)
         ctx.fillStyle = '#e8574a'
@@ -7907,6 +7908,8 @@ function cssScaleNow(width, now) {
 let foeBase = null // v0.33: la posición del lienzo al empezar la pasada de los cuerpos
 let foePass = 'all'
 function drawFoes(view) {
+    // Se decide una vez por cuadro. El Bestiario dibuja sus dos versiones por separado.
+    view.coverArt = CreatureArt.useOfficial(state.demo?.art)
     const plain = []
     for (const e of state.enemies) {
         if (e.draw === Foe.prototype.draw) plain.push(e)
@@ -7916,7 +7919,7 @@ function drawFoes(view) {
         for (const e of plain) e.draw('#ff8a80', view)
         foePass = 'body'
         ctx.save()
-        ctx.imageSmoothingEnabled = state.demo?.art === 'cover'
+        ctx.imageSmoothingEnabled = view.coverArt
         foeBase = ctx.getTransform()
         for (const e of state.enemies) if (!e.invader) e.draw('#ff8a80', view)
         ctx.restore()
@@ -9362,7 +9365,7 @@ function openOptions() {
     state.options = true
     sound?.music?.hold?.('options', true)
     clearInput()
-    $('demo-change-style').hidden = !demoAuto()
+    CreaturePicker.refresh()
     dom.options.hidden = false
     dom.options.querySelector('input[data-level]')?.focus()
 }
@@ -10909,8 +10912,8 @@ function init() {
     heroKnight.start()
     menuBackground.start()
     setupControls()
-    DemoPicker.setup()
-    dom.modeButtons.forEach((btn) => btn.addEventListener('click', () => (btn.dataset.mode === 'demo' ? DemoPicker.show() : btn.dataset.mode === 'single' ? runSelect.open() : btn.dataset.mode === 'afk' && screens.afk ? afkSelect.open()
+    CreaturePicker.setup()
+    dom.modeButtons.forEach((btn) => btn.addEventListener('click', () => (btn.dataset.mode === 'single' ? runSelect.open() : btn.dataset.mode === 'afk' && screens.afk ? afkSelect.open()
         : btn.dataset.mode === 'demoplay' ? (ENABLE_DEMO_PLAY && secretDemo.tap(btn)) : btn.dataset.mode === 'buy' ? buyCard.tap(btn) : btn.dataset.mode === 'ngplus' && btn.classList.contains('is-locked') ? ngLockedCard.tap(btn) : btn.dataset.mode === 'full' && ENABLE_FULL_MODE ? secretFull.tap(btn) : startGame(btn.dataset.mode))))
     levelSelect.setup()
     runSelect.setup()
@@ -10960,7 +10963,7 @@ function init() {
     // ?demo=1 en la URL arranca la demo directo, sin tocar nada; recién cuando se va la pantalla de "Conectando al
     // servidor" (v0.30, Andres), así la música, el cartel del mapa y el reloj no empiezan detrás de la barra
     if (meadowPreview) (window.TitanBoot?.whenShown ?? ((fn) => fn()))(() => startGame('afk'))
-    else if (demoLink()) (window.TitanBoot?.whenShown ?? ((fn) => fn()))(() => DemoPicker.select(DemoPicker.fromURL(location.search)))
+    else if (demoLink()) (window.TitanBoot?.whenShown ?? ((fn) => fn()))(() => startGame('demo', null, CreatureArt.fromURL(location.search)))
     // la primera vez (Andres v0.27): con el nickname ya puesto y sin clase guardada, se elige la clase antes del lobby
     // Volver del Bestiario también debe respetar a quien salió de la selección sin elegir clase.
     else if (NICK && !playerClass.chosen && !window.TitanBoot?.returningToLobby) classSelect.open()
@@ -10970,7 +10973,7 @@ function init() {
 // arranca cuando la persona aprieta "Conectar al servidor" (v0.28, Andres); sin esa pantalla, enseguida
 if (new URLSearchParams(location.search).has('bestiario')) {
     const book = document.createElement('script')
-    book.src = './bestiario.js?v=3990'
+    book.src = './bestiario.js?v=3991'
     document.head.append(book)
 } else if (window.TitanBoot) window.TitanBoot.start(init)
 else init()

@@ -1,7 +1,7 @@
 window.codexText = {
   language:'Langue', play:'Jouer', lore:'Histoire', bestiary:'Bestiaire', paladin:'Paladin', map:'Prairies', music:'Bande originale', top:'Haut de page',
   characters:'Personnages', playable:'Disponible', necro:'Nécromancien', soon:'Bientôt disponible', summon:'Relève les morts pour qu’ils combattent à ses côtés.',
-  official:'Officiel', retro:'Rétro', styles:'La pochette a inspiré le style officiel de la horde. Dans la démo, choisis « Pochette » ou retrouve le pixel art d’origine avec « Rétro ».',
+  official:'Officiel', retro:'Rétro', styles:'Par défaut, la horde reprend le style officiel de la pochette. Pour retrouver le pixel art d’origine, choisis Rétro dans Options → Style des créatures.',
   demoCover:'Démo officielle', demoRetro:'Démo rétro', compareStyles:'Comparer les styles', discarded:'Écarté',
   count:'12 morceaux', playlist:'Playlist officielle sur YouTube', listen:'Écouter sur YouTube',
   eyebrow:'Chroniques de Titan Horde', title:'Le Premier Titan',

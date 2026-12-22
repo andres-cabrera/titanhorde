@@ -425,9 +425,9 @@ test('demo mode: the knight plays by itself at max level against a huge horde', 
   assert.match(CLIENT, /if \(state\.demo && !state\.demo\.manual\) afkThink\(now, state\.demo\.bot, demoBotCfg\(now\)\)/, 'the demo plays with the Expert AFK AI');
   assert.match(CLIENT, /function demoHorde/);
   assert.match(CLIENT, /if \(c\.foe\) continue \/\/ los enemigos no disparan/, 'foes never shoot');
-  assert.match(CLIENT, /btn\.dataset\.mode === 'demo' \? DemoPicker\.show\(\)/, 'the lobby opens the style picker');
-  assert.match(CLIENT, /state\.demo = demo \? \{ art: demoArt, manual: mode === 'demoplay'/, 'only the demo remembers the chosen look');
-  assert.match(CLIENT, /if \(demoLink\(\)\) \(window\.TitanBoot\?\.whenShown \?\? \(\(fn\) => fn\(\)\)\)\(\(\) => DemoPicker\.select\(DemoPicker\.fromURL\(location\.search\)\)\)/, 'the demo link waits for the connect screen');
+  assert.match(CLIENT, /function startGame\(mode = 'single', ng = null, demoArt = CreatureArt\.preferred\)/, 'the menu demo uses the preference');
+  assert.match(CLIENT, /state\.demo = demo \? \{ art: demoArt, manual: mode === 'demoplay'/, 'the demo keeps its own override on retry');
+  assert.match(CLIENT, /if \(demoLink\(\)\) \(window\.TitanBoot\?\.whenShown \?\? \(\(fn\) => fn\(\)\)\)\(\(\) => startGame\('demo', null, CreatureArt\.fromURL\(location\.search\)\)\)/, 'the demo link waits for the connect screen');
   assert.doesNotMatch(CLIENT, /function demoThink|function demoBlocked/, 'the old demo AI is gone');
   assert.match(CLIENT, /level: demo \? DEMO\.maxLevel/, 'the demo starts at max level');
   assert.match(CLIENT, /for \(const slot of Object\.keys\(GEAR_SLOTS\)\) state\.player\.gear\[slot\] = GEAR_MAX/, 'all gear maxed');
@@ -1236,13 +1236,14 @@ test('menú: ícono propio de la demo, fondo que pasea y cambio de armadura sin 
   const previousLang = I18N.lang;
   try {
     I18N.set('es');
-    assert.equal(I18N.t('mode.demo.desc'), 'Elegí entre dos estilos de criaturas');
-    assert.equal(I18N.t('demo.note'), 'El paladín juega solo con su equipo al máximo.');
+    assert.equal(I18N.t('mode.demo.desc'), 'Mirá al Paladín luchar al nivel máximo');
+    assert.equal(I18N.t('demo.note'), 'Solo cambia el aspecto de las criaturas. Tu elección se guarda en este dispositivo.');
   } finally {
     I18N.set(previousLang);
   }
-  assert.deepEqual(Array.from(html.matchAll(/data-demo-style="([^"]+)"/g), m => m[1]), ['retro', 'cover']);
-  assert.match(html, /data-mode="demo"[^>]*aria-controls="demo-picker"/);
+  assert.deepEqual(Array.from(html.matchAll(/data-demo-style="([^"]+)"/g), m => m[1]), ['cover', 'retro']);
+  assert.doesNotMatch(html, /data-mode="demo"[^>]*aria-controls="demo-picker"/);
+  assert.equal((html.match(/data-creature-style aria-haspopup="dialog" aria-controls="demo-picker"/g) || []).length, 2);
   assert.match(html, /id="demo-change-style"[^>]*aria-controls="demo-picker"/);
   // la cámara del fondo pasea, pero con "reducir movimiento" queda quieta
   assert.match(CLIENT, /const drift = still \? null : driftAt\(now\)/);
@@ -1400,9 +1401,9 @@ test('cartel de entrada del mapa: Praderas, Mapa 1', () => {
 
 test('versión del juego en el menú y en la partida', () => {
   const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(CLIENT, /const GAME_VERSION = '0\.39\.9'/);
+  assert.match(CLIENT, /const GAME_VERSION = '0\.39\.10'/);
   assert.equal((HTML.match(/data-version/g) || []).length, 3, 'entry logo, menu and map');
-  assert.match(HTML, /<\/span><span class="game-version game-version--boot" data-version>v0\.39\.9 alpha<\/span><\/div>/, 'v0.29 (Andres): the entry screen logo shows the version too');
+  assert.match(HTML, /<\/span><span class="game-version game-version--boot" data-version>v0\.39\.10 alpha<\/span><\/div>/, 'v0.29 (Andres): the entry screen logo shows the version too');
 });
 
 test('inventario: master level desbloquea armaduras, espadas, escudos y las Wings of Paladin, con bonos chicos y tope', () => {
@@ -2411,7 +2412,7 @@ test('v0.28: la pantalla de entrada espera el botón "Conectar al servidor" ante
   assert.match(js, /if \(window\.TitanBoot\) window\.TitanBoot\.start\(init\)\nelse init\(\)\n$/, 'el juego arranca recién al conectar');
   assert.match(audio, /if \(root\.TitanBoot && !root\.TitanBoot\.connected\) return/, 'el sonido espera al botón');
   assert.match(css, /\.boot-screen\.is-waiting \.boot-bar/, 'antes del botón no se ve la barra');
-  assert.match(js, /const GAME_VERSION = '0\.39\.9'/);
+  assert.match(js, /const GAME_VERSION = '0\.39\.10'/);
 });
 
 test('v0.28: volver al menú principal va directo al lobby, sin el botón de conectar', () => {
@@ -2456,13 +2457,13 @@ test('v0.30: con ?demo=1 la Demo arranca recién cuando se va la pantalla de con
   assert.equal((html.match(/box\.classList\.add\('is-out'\)\n\s+showGame\(\)/g) || []).length, 2, 'normal y vuelta al menú');
   assert.match(html, /<script src="\.\/creature-art\.js\?v=\d+" defer><\/script>\s*<script src="\.\/titan-horde\.js\?v=\d+" defer>/);
   const art = fs.readFileSync(path.join(__dirname, '../public/creature-art.js'), 'utf8');
-  const picker = require('node:vm').runInNewContext(art + ';DemoPicker', { URLSearchParams });
+  const picker = require('node:vm').runInNewContext(art + ';CreatureArt', { URLSearchParams });
   assert.equal(picker.fromURL('?demo=1'), 'retro');
   assert.equal(picker.fromURL('?demo=retro'), 'retro');
   assert.equal(picker.fromURL('?demo=portada'), 'cover');
-  assert.match(js, /if \(demoLink\(\)\) \(window\.TitanBoot\?\.whenShown \?\? \(\(fn\) => fn\(\)\)\)\(\(\) => DemoPicker\.select\(DemoPicker\.fromURL\(location\.search\)\)\)/);
-  assert.match(art, /startGame\('demo', null, style\)/, 'el selector inicia la demo elegida');
-  assert.match(art, /if \(state\.demo && state\.options\) \{\s+state\.demo\.art = style\s+closeOptions\(\)/, 'cambia de estilo durante la pausa sin reiniciar');
+  assert.match(js, /if \(demoLink\(\)\) \(window\.TitanBoot\?\.whenShown \?\? \(\(fn\) => fn\(\)\)\)\(\(\) => startGame\('demo', null, CreatureArt\.fromURL\(location\.search\)\)\)/);
+  assert.doesNotMatch(art, /startGame\(|closeOptions\(/, 'cambiar de estilo no inicia otra partida ni la reanuda');
+  assert.match(art, /if \(state\.demo\) state\.demo\.art = style/, 'cambia la demo en curso');
 });
 
 test('v0.30: los mapas que dan la vuelta se dibujan sin costura en el borde (Andres)', () => {
@@ -2538,7 +2539,7 @@ test('v0.31: con el link de la Demo no se pide el nickname encima; al volver al 
   assert.match(js, /const demoLink = \(\) => new URLSearchParams\(location\.search\)\.has\('demo'\)/);
   assert.match(js, /if \(!NICK && !demoLink\(\)\) open\(false\)/, 'sin pedido encima de la Demo');
   assert.match(js, /if \(first && !playerClass\.chosen && screens\.mode\.classList\.contains\('is-active'\)\) classSelect\.open\(\)/, 'después del nickname, la clase');
-  assert.match(js, /else if \(demoLink\(\)\)[^\n]*DemoPicker\.select\(DemoPicker\.fromURL\(location\.search\)\)[\s\S]{0,350}else if \(NICK && !playerClass\.chosen && !window\.TitanBoot\?\.returningToLobby\) classSelect\.open\(\)/, 'la Demo tiene prioridad sobre la clase y se respeta el regreso al lobby');
+  assert.match(js, /else if \(demoLink\(\)\)[^\n]*startGame\('demo', null, CreatureArt\.fromURL\(location\.search\)\)[\s\S]{0,350}else if \(NICK && !playerClass\.chosen && !window\.TitanBoot\?\.returningToLobby\) classSelect\.open\(\)/, 'la Demo tiene prioridad sobre la clase y se respeta el regreso al lobby');
 });
 
 test('v0.31 rendimiento: arenas en segundo plano, precarga durante la barra, números y gemas como imagen, grilla de bichos, calidad automática solo táctil', () => {
@@ -2587,7 +2588,7 @@ test('v0.32 (Andres, Google Play): Press Start 2P servida desde el sitio y sin c
 
 test('v0.33 (Andres, celular): ritmo parejo, calidad por escalones y menos trabajo por cuadro', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
-  assert.match(js, /const GAME_VERSION = '0\.39\.9'/);
+  assert.match(js, /const GAME_VERSION = '0\.39\.10'/);
   assert.match(js, /const QUALITY = \{ sampleMs: 700, minFrames: 8, slowMs: 19\.5, verySlowK: 1\.8, strikes: 2, capMs: 1000 \/ 60, lowCapMs: 1000 \/ 30, slackMs: 3,\s+goodK: 1\.08, goodMs: 8000, probeMs: 8000, trialMs: 4000, maxWaitMs: 60000, graceMs: 2500 \}/);
   // la calidad también vuelve a subir (con espera que se duplica si la prueba falla) y no mide el arranque de la partida
   assert.match(js, /if \(level > floor && good >= wait\[level\]\) up\(now\)/);
@@ -2610,9 +2611,9 @@ test('v0.33 (Andres, celular): ritmo parejo, calidad por escalones y menos traba
   const start = js.indexOf('    drawRat(');
   const drawRat = js.slice(start, js.indexOf('        if (fade <= 0) return', start));
   assert.match(drawRat, /let r = this\.rd\s+if \(pass === 'shadow' \|\| pass === 'all' \|\| !r \|\| r\.f !== view\.frame\)/, 'las pasadas posteriores reutilizan la caché');
-  assert.match(drawRat, /if \(state\.demo\?\.art === 'cover' && CreatureArt\.kinds\[this\.kind\]\) \{\s+r = CreatureArt\.pose\(/);
+  assert.match(drawRat, /if \(view\.coverArt && CreatureArt\.kinds\[this\.kind\]\) \{\s+r = CreatureArt\.pose\(/);
   assert.match(drawRat, /r = \{ img, row, frame,[^}]*\}\s+\}\s+r\.f = view\.frame/, 'el identificador de cuadro se asigna después de ambas ramas');
-  assert.match(drawRat, /r\.f = view\.frame\s+r\.angry = angry\s+r\.fade = fade\s+r\.lift = lift\s+this\.rd = r/, 'Retro y Portada comparten la caché por cuadro');
+  assert.match(drawRat, /r\.f = view\.frame\s+r\.angry = angry\s+r\.fade = fade\s+r\.lift = lift\s+this\.rd = r/, 'Retro y Oficial comparten la caché por cuadro');
   assert.match(js, /const n = quality\.low \? 24 : 48/);
 });
 
@@ -2715,3 +2716,60 @@ test('0.39.1: fuerza, cadencia y volumen de la invasión', () => {
   assert.match(audio, /ascension: [^\n]+vol: 1\.20/)
   assert.match(audio, /SAMPLES\[n\]\.vol \* vol/)
 })
+
+test('Estilo de criaturas: Oficial por defecto, Retro persistente y demos temporales', async () => {
+  const source = fs.readFileSync(path.join(__dirname, '../public/creature-art.js'), 'utf8');
+  const key = 'titanhorde.creatureStyle';
+  const saved = new Map();
+  const storage = { getItem: k => saved.get(k), setItem: (k, v) => saved.set(k, v) };
+  let broken = true;
+  class Image {
+    async decode() { if (broken && this.src.includes('/bat.png')) throw Error('missing'); }
+  }
+  const load = localStorage => require('node:vm').runInNewContext(source + ';CreatureArt', { URLSearchParams, Image, localStorage });
+  const art = load(storage);
+  assert.equal(art.preferred, 'cover');
+  assert.equal(art.fromURL(''), 'cover');
+  assert.equal(art.fromURL('?demo=1'), 'retro');
+  assert.equal(saved.size, 0);
+  await assert.rejects(art.prepare(), /missing/);
+  assert.equal(art.useOfficial(), false, 'Retro si falta una hoja');
+  assert.equal(art.preferred, 'cover', 'un error de carga no cambia la elección');
+  broken = false;
+  await art.prepare();
+  assert.equal(art.useOfficial(), true);
+  art.remember('retro');
+  assert.equal(art.useOfficial(), false);
+  assert.equal(saved.get(key), 'retro');
+  assert.equal(art.fromURL('?demo=cover'), 'cover');
+  assert.equal(art.useOfficial(art.fromURL('?demo=cover')), true);
+  assert.equal(load(storage).preferred, 'retro', 'abrir la demo oficial no cambia la elección');
+  art.remember('cover');
+  assert.equal(load(storage).preferred, 'cover');
+  assert.equal(art.useOfficial('retro'), false);
+  saved.set(key, 'unexpected');
+  assert.equal(load(storage).preferred, 'cover');
+  const blocked = load({ getItem() { throw Error(); }, setItem() { throw Error(); } });
+  blocked.remember('retro');
+  assert.equal(blocked.preferred, 'retro');
+  assert.match(CLIENT, /view\.coverArt = CreatureArt\.useOfficial\(state\.demo\?\.art\)/);
+  assert.match(CLIENT, /ctx\.imageSmoothingEnabled = view\.coverArt/);
+});
+
+test('Estilo oficial: variantes elementales y animaciones de la horda', async () => {
+  const src = fs.readFileSync(path.join(__dirname, '../public/creature-art.js'), 'utf8');
+  class Image { async decode() {} }
+  const art = require('node:vm').runInNewContext(src + ';CreatureArt', { Image });
+  await art.prepare();
+  assert.deepEqual(Object.keys(art.kinds), ['rat', 'bat', 'slime', 'mimic']);
+  for (const kind of Object.keys(art.kinds)) {
+    for (const [i, element] of ['PLAIN', 'FIRE', 'LIGHTNING', 'WATER', 'SHADOW', 'NATURE'].entries()) {
+      for (const anim of ['run', 'hurt', 'bite', 'die']) {
+        const pose = art.pose({ kind, element, dead: anim === 'die', diedAt: 40, seed: .5 }, 50, 90, anim, 50, 0);
+        assert.ok(pose.img.src.includes('/bestiario/' + kind + '.png'));
+        assert.equal(pose.row, kind === 'rat' ? i : 0);
+        assert.ok(pose.frame >= 0 && pose.frame < 12 && pose.w > 0 && pose.h > 0);
+      }
+    }
+  }
+});

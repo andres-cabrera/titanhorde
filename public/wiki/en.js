@@ -1,7 +1,7 @@
 window.codexText = {
   language:'Language', play:'Play', lore:'Lore', bestiary:'Bestiary', paladin:'Paladin', map:'Meadows', music:'Soundtrack', top:'Back to top',
   characters:'Characters', playable:'Available', necro:'Necromancer', soon:'Coming soon', summon:'Raises the dead to fight for him.',
-  official:'Official', retro:'Retro', styles:'The cover art inspired the horde’s official look. In the demo, choose “Cover art” or switch to “Retro” for the original pixel art.',
+  official:'Official', retro:'Retro', styles:'The horde uses the official cover art style by default. For the original pixel art, choose Retro under Options → Creature style.',
   demoCover:'Official demo', demoRetro:'Retro demo', compareStyles:'Compare styles', discarded:'Shelved',
   count:'12 tracks', playlist:'Official YouTube playlist', listen:'Listen on YouTube',
   eyebrow:'Chronicles of Titan Horde', title:'The First Titan',

@@ -1,8 +1,8 @@
 window.codexText = {
   language:'言語', play:'プレイ', lore:'物語', bestiary:'魔物図鑑', paladin:'パラディン', map:'草原', music:'サウンドトラック', top:'ページ上部へ',
   characters:'キャラクター', playable:'プレイ可能', necro:'ネクロマンサー', soon:'近日公開', summon:'死者をよみがえらせ、共に戦わせる。',
-  official:'公式', retro:'レトロ', styles:'魔物の公式デザインはジャケットのイラストがもとになっています。デモでは「ジャケット」と、初期のドット絵を楽しめる「レトロ」を選べます。',
-  demoCover:'公式デザインのデモ', demoRetro:'レトロのデモ', compareStyles:'デザインを比較', discarded:'見送り',
+  official:'正規版', retro:'レトロ', styles:'魔物の標準デザインはジャケットをもとにした「正規版」です。初期のドット絵で遊ぶには「オプション」→「魔物のデザイン」で「レトロ」を選んでください。',
+  demoCover:'正規版のデモ', demoRetro:'レトロのデモ', compareStyles:'デザインを比較', discarded:'見送り',
   count:'全12曲', playlist:'YouTube 公式再生リスト', listen:'YouTube で聴く',
   eyebrow:'Titan Horde 年代記', title:'最初のタイタン',
   lead:'記録に残る限り、最も古いタイタン。その存在は人も獣も引き寄せる。とりわけネズミは、その呼び声に敏感だ。',

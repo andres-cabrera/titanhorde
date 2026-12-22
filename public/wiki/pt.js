@@ -1,7 +1,7 @@
 window.codexText = {
   language:'Idioma', play:'Jogar', lore:'História', bestiary:'Bestiário', paladin:'Paladino', map:'Pradarias', music:'Trilha sonora', top:'Voltar ao topo',
   characters:'Personagens', playable:'Disponível', necro:'Necromante', soon:'Em breve', summon:'Ressuscita os mortos para lutar ao seu lado.',
-  official:'Oficial', retro:'Retrô', styles:'A arte da capa inspirou o visual oficial da horda. Na demo, escolha “Capa” ou volte à pixel art original com “Retrô”.',
+  official:'Oficial', retro:'Retrô', styles:'Por padrão, a horda usa o estilo oficial inspirado na capa. Para voltar à pixel art original, escolha Retrô em Opções → Estilo das criaturas.',
   demoCover:'Demo oficial', demoRetro:'Demo Retrô', compareStyles:'Comparar estilos', discarded:'Descartado',
   count:'12 faixas', playlist:'Playlist oficial no YouTube', listen:'Ouvir no YouTube',
   eyebrow:'Crônicas de Titan Horde', title:'O Primeiro Titã',

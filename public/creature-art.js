@@ -1,8 +1,24 @@
 'use strict'
 
-// Las dos vistas del Bestiario y la demo usan las mismas hojas y la misma escala.
-// No se pide ninguna imagen de portada hasta entrar al comparador o elegir una demo.
+// La partida y el comparador comparten las hojas de la portada y su escala.
 const CreatureArt = (() => {
+    const key = 'titanhorde.creatureStyle'
+    let preferred = 'cover'
+    try {
+        if (localStorage.getItem(key) === 'retro') preferred = 'retro'
+    } catch { /* Sin almacenamiento, se conserva la elección mientras dure la sesión. */ }
+    function remember(style) {
+        if (style !== 'retro' && style !== 'cover') return
+        preferred = style
+        try { localStorage.setItem(key, style) } catch { /* almacenamiento bloqueado */ }
+    }
+    // Los enlaces del Bestiario fuerzan una demo sin cambiar la preferencia local.
+    function fromURL(query) {
+        const demo = new URLSearchParams(query).get('demo')
+        if (demo === '1' || demo === 'retro') return 'retro'
+        if (demo === 'cover' || demo === 'portada') return 'cover'
+        return preferred
+    }
     const kinds = {
         rat:   { w: 128, h: 64, foot: 61, width: 1.74 * 128 / 119, period: 640 },
         bat:   { w: 128, h: 96, foot: 96, width: 1.78 * 128 / 121, period: 605 },
@@ -20,10 +36,16 @@ const CreatureArt = (() => {
             return cfg.img
         })
     }
-    let ready
+    let ready, loaded = false
     function prepare() {
-        if (!ready) ready = Promise.all(sheets().map(img => img.decode())).catch(err => { ready = null; throw err })
+        if (!ready) ready = Promise.all(sheets().map(img => img.decode()))
+            .then(() => { loaded = true })
+            .catch(err => { ready = null; throw err })
         return ready
+    }
+    // Ante un fallo o si se agota la espera de la pantalla de carga, Retro ya está listo.
+    function useOfficial(style = preferred) {
+        return style === 'cover' && loaded
     }
     function frame(cfg, ms) { return Math.floor(ms * 12 / cfg.period) % 12 }
     // Las hojas nuevas son ciclos de locomoción. Agregamos reacciones breves en el
@@ -51,13 +73,18 @@ const CreatureArt = (() => {
             dx: Math.round(lean - w / 2), dy: -Math.round(cfg.foot * height / cfg.h) - lift,
         }
     }
-    return { kinds, sheets, prepare, row, frame, pose }
+    return { kinds, sheets, prepare, row, frame, pose, fromURL, remember, useOfficial, get preferred() { return preferred } }
 })()
 
-// La elección solo vive en state.demo. ?demo=1 mantiene el aspecto clásico.
-const DemoPicker = (() => {
-    let dialog, status, buttons, coverButton, animation, ticket = 0
-    const fromURL = query => ['cover', 'portada', '2'].includes(new URLSearchParams(query).get('demo')) ? 'cover' : 'retro'
+// El menú y la pausa abren el mismo selector. Elegir un estilo nunca inicia una partida.
+const CreaturePicker = (() => {
+    let dialog, status, buttons, coverButton, animation, controls, ticket = 0
+    const current = () => state.demo?.art ?? CreatureArt.preferred
+    function refresh() {
+        const label = I18n.t(current() === 'cover' ? 'demo.cover' : 'demo.retro')
+        for (const control of controls) control.querySelector('[data-current-style]').textContent = label
+        for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.demoStyle === current()))
+    }
 
     function drawPreview(g, style, time) {
         const cover = style === 'cover'
@@ -96,13 +123,10 @@ const DemoPicker = (() => {
         if (dialog.open) return
         status.textContent = ''
         coverButton.disabled = false
-        for (const b of buttons) {
-            if (state.demo) b.setAttribute('aria-pressed', String(b.dataset.demoStyle === state.demo.art))
-            else b.removeAttribute('aria-pressed')
-        }
+        refresh()
         dialog.showModal()
         const id = ++ticket
-        const selected = buttons.find(b => b.dataset.demoStyle === state.demo?.art)
+        const selected = buttons.find(b => b.dataset.demoStyle === current())
         selected?.focus({preventScroll:true})
         const pending = CreatureArt.prepare()
         preview()
@@ -121,7 +145,6 @@ const DemoPicker = (() => {
                 await CreatureArt.prepare()
             } catch {
                 if (id !== ticket) return
-                if (!dialog.open) show()
                 coverButton.disabled = false
                 status.textContent = I18n.t('demo.unavailable')
                 return
@@ -129,13 +152,10 @@ const DemoPicker = (() => {
             if (ticket !== id) return
             coverButton.disabled = false
         }
-        if (dialog.open) dialog.close()
-        if (state.demo && state.options) {
-            state.demo.art = style
-            closeOptions()
-        } else {
-            startGame('demo', null, style)
-        }
+        CreatureArt.remember(style)
+        if (state.demo) state.demo.art = style
+        refresh()
+        dialog.close()
     }
     function setup() {
         dialog = $('demo-picker')
@@ -153,7 +173,13 @@ const DemoPicker = (() => {
                 buttons[e.key === 'ArrowLeft' ? 0 : 1].focus()
             }
         })
-        $('demo-change-style').addEventListener('click', show)
+        controls = document.querySelectorAll('[data-creature-style]')
+        for (const control of controls) {
+            control.addEventListener('click', show)
+            control.addEventListener('keydown', e => { if (e.key === ' ') e.stopPropagation() })
+        }
+        I18n.onChange(refresh)
+        refresh()
     }
-    return { setup, show, select, fromURL }
+    return { setup, refresh }
 })()

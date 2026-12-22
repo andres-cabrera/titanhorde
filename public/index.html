@@ -31,29 +31,29 @@
     
     <link rel="preload" href="./assets/fonts/press-start-2p-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./assets/ui/divine.jpg" as="image">
-    <link rel="stylesheet" href="./styles.css?v=1800003990" />
-    <script src="./i18n-ja.js?v=1800003990" defer></script>
-    <script src="./i18n-pt.js?v=1800003990" defer></script>
-    <script src="./i18n-fr.js?v=1800003990" defer></script>
-    <script src="./i18n.js?v=1800003990" defer></script>
-    <script src="./terrain.js?v=1800003990" defer></script>
-    <script src="./arena-art.js?v=1800003990" defer></script>
-    <script src="./village-art.js?v=1800003990" defer></script>
-    <script src="./audio.js?v=1800003990" defer></script>
-    <script src="./combat.js?v=1800003990" defer></script>
-    <script src="./bridge-body.js?v=1800003990" defer></script>
-    <script src="./bridge-titan.js?v=1800003990" defer></script>
-    <script src="./ascension.js?v=1800003990" defer></script>
-    <script src="./mastery.js?v=1800003990" defer></script>
-    <script src="./logo-light.js?v=1800003990" defer></script>
-    <script src="./creature-art.js?v=1800003990" defer></script>
-    <script src="./titan-horde.js?v=1800003990" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=1800003991" />
+    <script src="./i18n-ja.js?v=1800003991" defer></script>
+    <script src="./i18n-pt.js?v=1800003991" defer></script>
+    <script src="./i18n-fr.js?v=1800003991" defer></script>
+    <script src="./i18n.js?v=1800003991" defer></script>
+    <script src="./terrain.js?v=1800003991" defer></script>
+    <script src="./arena-art.js?v=1800003991" defer></script>
+    <script src="./village-art.js?v=1800003991" defer></script>
+    <script src="./audio.js?v=1800003991" defer></script>
+    <script src="./combat.js?v=1800003991" defer></script>
+    <script src="./bridge-body.js?v=1800003991" defer></script>
+    <script src="./bridge-titan.js?v=1800003991" defer></script>
+    <script src="./ascension.js?v=1800003991" defer></script>
+    <script src="./mastery.js?v=1800003991" defer></script>
+    <script src="./logo-light.js?v=1800003991" defer></script>
+    <script src="./creature-art.js?v=1800003991" defer></script>
+    <script src="./titan-horde.js?v=1800003991" defer></script>
 </head>
 <body>
     
     <div id="boot-screen" class="boot-screen is-waiting" role="status" aria-live="polite">
         <div class="boot-box">
-            <div class="game-title game-logo boot-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--boot" data-version>v0.39.9 alpha</span></div>
+            <div class="game-title game-logo boot-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--boot" data-version>v0.39.10 alpha</span></div>
             <button class="boot-connect" type="button" data-boot-connect>CONNECT TO SERVER</button>
             <p class="boot-hint" data-boot-hint>Click or press Enter</p>
             <p class="boot-title"><span data-boot-title>CONNECTING TO SERVER</span><span class="boot-dots" aria-hidden="true"></span></p>
@@ -62,7 +62,7 @@
         </div>
         
         <p class="boot-footer">© 2026 Andresoft Games</p>
-        <span class="boot-version" aria-hidden="true">v0.39.9 alpha</span>
+        <span class="boot-version" aria-hidden="true">v0.39.10 alpha</span>
     </div>
     <script>
     (function () {
@@ -215,15 +215,15 @@
 
     <dialog id="demo-picker" class="nick-box" aria-labelledby="demo-title" aria-describedby="demo-note">
         <h2 id="demo-title" class="nick-title" data-i18n="demo.changeStyle">Estilo de criaturas</h2>
-        <p id="demo-note" data-i18n="demo.note">El paladín juega solo con su equipo al máximo.</p>
+        <p id="demo-note" data-i18n="demo.note">Solo cambia el aspecto de las criaturas. Tu elección se guarda en este dispositivo.</p>
         <div class="demo-styles">
+            <button type="button" data-demo-style="cover">
+                <canvas width="320" height="148" aria-hidden="true"></canvas>
+                <span class="mode-name" data-i18n="demo.cover">Oficial</span>
+            </button>
             <button type="button" data-demo-style="retro">
                 <canvas width="320" height="148" aria-hidden="true"></canvas>
                 <span class="mode-name" data-i18n="demo.retro">Retro</span>
-            </button>
-            <button type="button" data-demo-style="cover">
-                <canvas width="320" height="148" aria-hidden="true"></canvas>
-                <span class="mode-name" data-i18n="demo.cover">Portada</span>
             </button>
         </div>
         <p role="status" data-demo-status></p>
@@ -307,7 +307,7 @@
         <section id="select-mode" class="screen is-active menu-screen" aria-labelledby="title-mode">
             
             
-            <h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--logo" data-version>v0.39.9 alpha</span></h1>
+            <h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--logo" data-version>v0.39.10 alpha</span></h1>
             
             <p class="xmas-banner" data-xmas hidden><img class="pix-icon xmas-tree" alt="" src="./assets/ui/icono-arbol.png?v=1800003419" width="24" height="24" draggable="false"><span><small data-xmas-sub>Prueba especial por fiestas</small><strong data-xmas-title>¡Feliz Navidad!</strong></span><img class="pix-icon xmas-tree" alt="" src="./assets/ui/icono-arbol.png?v=1800003419" width="24" height="24" draggable="false"></p>
             
@@ -320,10 +320,10 @@
                     <span class="mode-name" data-i18n="mode.single.name">Nueva partida</span>
                     <span class="mode-desc" data-i18n="mode.single.desc">Sobreviví 15 minutos a la horda y vencé al jefe</span>
                 </button>
-                <button class="mode-card" data-mode="demo" type="button" aria-haspopup="dialog" aria-controls="demo-picker">
+                <button class="mode-card" data-mode="demo" type="button">
                     <span class="mode-icon" aria-hidden="true"><img class="pix-icon mode-art" alt="" src="./assets/ui/icono-yelmo.png?v=1800003902" width="32" height="32" draggable="false"></span>
                     <span class="mode-name" data-i18n="mode.demo.name">Demo</span>
-                    <span class="mode-desc" data-i18n="mode.demo.desc">Elegí entre dos estilos de criaturas</span>
+                    <span class="mode-desc" data-i18n="mode.demo.desc">Mirá al Paladín luchar al nivel máximo</span>
                 </button>
                 
                 <button class="mode-card" data-mode="afk" type="button">
@@ -374,6 +374,7 @@
                 <label class="volume-row"><span data-i18n="volume.sfx">💥 Efectos</span><input type="range" min="0" max="100" step="5" value="80" data-level="sfx" aria-label="Volumen de los efectos" data-i18n-aria="volume.sfx.aria" /><output data-level-out="sfx">80%</output></label>
                 <label class="volume-row"><span data-i18n="volume.music">🎵 Música</span><input type="range" min="0" max="100" step="5" value="100" data-level="music" aria-label="Volumen de la música" data-i18n-aria="volume.music.aria" /><output data-level-out="music">100%</output></label>
                 </div>
+                <button type="button" class="btn btn-sm btn-ghost" data-creature-style aria-haspopup="dialog" aria-controls="demo-picker"><span data-i18n="demo.changeStyle">Estilo de criaturas</span><strong data-current-style>Oficial</strong></button>
                 <div class="screen-extras"><button class="btn btn-ghost btn-sm" type="button" data-fullscreen hidden data-i18n="fullscreen.enter">⛶ Pantalla completa</button><label class="fps-switch"><input type="checkbox" data-fps-toggle /><span data-i18n="fps.label">📈 Mostrar FPS</span></label></div>
                 
                 <button class="btn btn-sm wipe-open" type="button" data-wipe-open data-i18n="wipe.button">🗑️ Borrar progreso</button>
@@ -387,7 +388,7 @@
                 <div class="howto-panel" role="dialog" aria-modal="true" aria-labelledby="howto-heading">
                 <div class="howto-box">
                 <p id="howto-heading" class="howto-heading" data-i18n="howto.title">📜 Cómo jugar</p>
-                <ul data-i18n-html="howto.list"><li><b>Moverte:</b> flechas o WASD. En el celular, apoyá el dedo en cualquier parte del mapa y arrastrá.</li><li><b>Atacar:</b> la espada pega sola a la rata más cercana.</li><li><b>Habilidad de clase:</b> <kbd>Espacio</kbd> o ⚡ cuando su barra está llena.</li><li><b>Rodada:</b> <kbd>Shift</kbd> o 🌀. Mientras rodás no te pueden lastimar. Con el 👖 Pantalón en Lv 5 se vuelve un ⚡ salto de rayo: te teletransportás hacia adelante y lastimás a todas las ratas del camino.</li><li><b>Equipo:</b> cada vez que subís de nivel elegís 1 de 3 piezas (<kbd>1</kbd>-<kbd>3</kbd>). Cada una sube hasta Lv 10. El Rayo de luz dispara solo.</li><li><b>Excelente ✦:</b> algunos espadazos son excelentes: número verde y mucho más daño. Muy de vez en cuando una rata suelta una pieza del set Excelente (Casco, Armadura, Guantes, Pantalón, Botas) con su nombre en el piso: acercate para levantarla. Cada pieza sube la chance de golpe excelente.</li><li><b>Vida 🍗:</b> no se cura sola. Solo los muslos de pollo te curan (+30% de vida: 25% al instante y el resto en 2 s): son raros, aparecen en el campo cada tanto o los suelta una rata, un poco más seguido cuando tenés poca vida.</li><li><b>Mapa:</b> Praderas, un campo grande con árboles y sin bordes: si salís por un lado, volvés a entrar por el otro, como en Pac-Man. El minimapa (arriba a la derecha) muestra dónde estás.</li><li><b>Ratas especiales:</b> casi todas son comunes. Cada tanto aparece una del color de un elemento, y su mordida deja un efecto: 💧 el hielo te congela, 🔥 el fuego te quema unos segundos, 🟢 el veneno te saca vida un rato, ⚡ el rayo hace más lenta tu espada, 🌑 la oscuridad te ciega.</li><li><b>Ratas grandes y élite:</b> las grandes tienen el doble de vida y de daño. Las élite, con un aro rojo debajo, el triple.</li><li><b>Otros bichos:</b> 🦇 desde el minuto 1, murciélagos rápidos y frágiles que vuelan por encima de árboles y rocas; desde el 2, slimes que avanzan a saltos y aguantan más; desde el 3, mímicos: cofres con dientes, lentos, muy duros y que muerden fuerte.</li><li><b>Objetivo:</b> las copias oscuras llegan a los 3, 9 y 15 minutos. Derrotá al Soberano del Abismo para ganar. Si morís, la partida termina.</li><li><b>Poderes del final:</b> desde la mitad de la partida (minuto 7 y medio), al subir de nivel te pueden ofrecer 🌩️ Rayo celestial (rayos que caen sobre los grupos más grandes) y 🗡️ Espadas radiantes (espadas de luz que giran a tu alrededor).</li><li><b>Nueva partida+:</b> se desbloquea cuando ganás. Hordas más duras.</li><li><b>Inventario 🎒:</b> con el master level (sube con la XP de cada partida, hasta el 1000) desbloqueás armaduras y las Wings of Paladin (master level 400, para volar). Dan un bono chico: lo que más pesa es lo que mejorás en el mapa.</li><li><b>Opciones:</b> ⚙️ o <kbd>Esc</kbd> durante la partida la pausa y te deja ajustar el volumen de la música, el de los efectos y el idioma. En el menú, ⚙️ Opciones tiene el volumen, la pantalla completa y los FPS, y el idioma está a la vista.</li><li><b>Créditos:</b> los autores de la música, los sonidos y los dibujos están en 🎖️ Créditos, en el menú.</li></ul>
+                <ul data-i18n-html="howto.list"><li><b>Moverte:</b> flechas o WASD. En el celular, apoyá el dedo en cualquier parte del mapa y arrastrá.</li><li><b>Atacar:</b> la espada pega sola a la rata más cercana.</li><li><b>Habilidad de clase:</b> <kbd>Espacio</kbd> o ⚡ cuando su barra está llena.</li><li><b>Rodada:</b> <kbd>Shift</kbd> o 🌀. Mientras rodás no te pueden lastimar. Con el 👖 Pantalón en Lv 5 se vuelve un ⚡ salto de rayo: te teletransportás hacia adelante y lastimás a todas las ratas del camino.</li><li><b>Equipo:</b> cada vez que subís de nivel elegís 1 de 3 piezas (<kbd>1</kbd>-<kbd>3</kbd>). Cada una sube hasta Lv 10. El Rayo de luz dispara solo.</li><li><b>Excelente ✦:</b> algunos espadazos son excelentes: número verde y mucho más daño. Muy de vez en cuando una rata suelta una pieza del set Excelente (Casco, Armadura, Guantes, Pantalón, Botas) con su nombre en el piso: acercate para levantarla. Cada pieza sube la chance de golpe excelente.</li><li><b>Vida 🍗:</b> no se cura sola. Solo los muslos de pollo te curan (+30% de vida: 25% al instante y el resto en 2 s): son raros, aparecen en el campo cada tanto o los suelta una rata, un poco más seguido cuando tenés poca vida.</li><li><b>Mapa:</b> Praderas, un campo grande con árboles y sin bordes: si salís por un lado, volvés a entrar por el otro, como en Pac-Man. El minimapa (arriba a la derecha) muestra dónde estás.</li><li><b>Ratas especiales:</b> casi todas son comunes. Cada tanto aparece una del color de un elemento, y su mordida deja un efecto: 💧 el hielo te congela, 🔥 el fuego te quema unos segundos, 🟢 el veneno te saca vida un rato, ⚡ el rayo hace más lenta tu espada, 🌑 la oscuridad te ciega.</li><li><b>Ratas grandes y élite:</b> las grandes tienen el doble de vida y de daño. Las élite, con un aro rojo debajo, el triple.</li><li><b>Otros bichos:</b> 🦇 desde el minuto 1, murciélagos rápidos y frágiles que vuelan por encima de árboles y rocas; desde el 2, slimes que avanzan a saltos y aguantan más; desde el 3, mímicos: cofres con dientes, lentos, muy duros y que muerden fuerte.</li><li><b>Objetivo:</b> las copias oscuras llegan a los 3, 9 y 15 minutos. Derrotá al Soberano del Abismo para ganar. Si morís, la partida termina.</li><li><b>Poderes del final:</b> desde la mitad de la partida (minuto 7 y medio), al subir de nivel te pueden ofrecer 🌩️ Rayo celestial (rayos que caen sobre los grupos más grandes) y 🗡️ Espadas radiantes (espadas de luz que giran a tu alrededor).</li><li><b>Nueva partida+:</b> se desbloquea cuando ganás. Hordas más duras.</li><li><b>Inventario 🎒:</b> con el master level (sube con la XP de cada partida, hasta el 1000) desbloqueás armaduras y las Wings of Paladin (master level 400, para volar). Dan un bono chico: lo que más pesa es lo que mejorás en el mapa.</li><li><b>Opciones</b> · Abrí ⚙️ en el menú o pausá la partida con <kbd>Esc</kbd>. En Estilo de criaturas podés elegir entre Oficial y Retro. También podés ajustar el volumen, activar la pantalla completa y mostrar los FPS. El idioma se cambia desde el menú o la pausa.</li><li><b>Créditos:</b> los autores de la música, los sonidos y los dibujos están en 🎖️ Créditos, en el menú.</li></ul>
                 <button class="btn btn-sm howto-close" type="button" data-i18n="howto.close">✕ Cerrar</button>
                 </div>
                 </div>
@@ -401,7 +402,7 @@
                 <div class="credits-roll">
                 <div class="credits-track">
                 <p id="credits-heading" class="howto-heading" data-i18n="credits.title">🎖️ Créditos</p>
-                <ul data-i18n-html="credits.list"><li><b>Titan Horde, un juego de</b> Andresoft Games.</li><li><b>Paladín y Titán:</b> sprites del pack "2D HD Character Knight" de Small Scale Interactive (licencia comercial), modificados y recoloreados para el juego.</li><li><b>Bichos:</b> ratas, murciélagos, slimes y mímicos del pack "Monsters Creatures Fantasy 2" de <a href="https://luizmelo.itch.io/" target="_blank" rel="noopener">luizmelo</a> (CC0).</li><li><b>Música:</b> "<a href="https://peritune.com/blog/2018/01/26/prairie3/" target="_blank" rel="noopener">Prairie3</a>" de PeriTune, con licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (pasada a 128 kbps). "Epic", "Epic Battle", "BattleField4", "Crisis" y "Gothic Dark" de <a href="https://peritune.com/" target="_blank" rel="noopener">PeriTune</a>, del pack "<a href="https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection" target="_blank" rel="noopener">Battle Tracks - JRPG Battle Music Collection</a>".</li><li><b>Sonidos:</b> espada, armas, golpes, materiales y gemas de experiencia del "<a href="https://ci.itch.io/400-sounds-pack" target="_blank" rel="noopener">400 Sounds Pack</a>" de ci (CC0). "Level Up 08" de Universfield, en <a href="https://pixabay.com/" target="_blank" rel="noopener">Pixabay</a> (licencia de contenido de Pixabay).</li><li><b>Voces de los titanes, el guardián divino y el coro de ascenso:</b> Andrés Cabrera.</li><li><b>Letra del juego:</b> fuente <a href="https://fonts.google.com/specimen/Press+Start+2P" target="_blank" rel="noopener">Press Start 2P</a>, de The Press Start 2P Project Authors (SIL Open Font License 1.1).</li><li><b>Títulos y textos:</b> fuentes <a href="https://fonts.google.com/specimen/Arvo" target="_blank" rel="noopener">Arvo</a>, de Anton Koovit, <a href="https://fonts.google.com/specimen/Jost" target="_blank" rel="noopener">Jost</a>, de The Jost Project Authors, y <a href="https://fonts.google.com/specimen/Courier+Prime" target="_blank" rel="noopener">Courier Prime</a>, de The Courier Prime Project Authors (SIL Open Font License 1.1).</li><li><b>Nombres de mapa y avisos:</b> fuente <a href="https://fonts.google.com/specimen/Libre+Baskerville" target="_blank" rel="noopener">Libre Baskerville</a>, de Pablo Impallari (SIL Open Font License 1.1), recortada.</li><li><b>Números de daño:</b> fuente <a href="https://fonts.google.com/specimen/Oswald" target="_blank" rel="noopener">Oswald</a>, de The Oswald Project Authors (SIL Open Font License 1.1).</li><li><b>Letra en japonés:</b> <a href="https://fonts.google.com/specimen/DotGothic16" target="_blank" rel="noopener">DotGothic16</a>, de The DotGothic16 Project Authors (SIL Open Font License 1.1), recortada a los caracteres del juego.</li><li>¡Gracias a todos por compartir su trabajo!</li></ul>
+                <ul data-i18n-html="credits.list"><li><b>Titan Horde, un juego de</b> Andresoft Games.</li><li><b>Paladín y Titán:</b> sprites del pack "2D HD Character Knight" de Small Scale Interactive (licencia comercial), modificados y recoloreados para el juego.</li><li><b>Criaturas del estilo Retro</b> · Ratas, murciélagos, slimes y mímicos del pack "Monsters Creatures Fantasy 2" de <a href="https://luizmelo.itch.io/" target="_blank" rel="noopener">luizmelo</a> (CC0).</li><li><b>Música:</b> "<a href="https://peritune.com/blog/2018/01/26/prairie3/" target="_blank" rel="noopener">Prairie3</a>" de PeriTune, con licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (pasada a 128 kbps). "Epic", "Epic Battle", "BattleField4", "Crisis" y "Gothic Dark" de <a href="https://peritune.com/" target="_blank" rel="noopener">PeriTune</a>, del pack "<a href="https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection" target="_blank" rel="noopener">Battle Tracks - JRPG Battle Music Collection</a>".</li><li><b>Sonidos:</b> espada, armas, golpes, materiales y gemas de experiencia del "<a href="https://ci.itch.io/400-sounds-pack" target="_blank" rel="noopener">400 Sounds Pack</a>" de ci (CC0). "Level Up 08" de Universfield, en <a href="https://pixabay.com/" target="_blank" rel="noopener">Pixabay</a> (licencia de contenido de Pixabay).</li><li><b>Voces de los titanes, el guardián divino y el coro de ascenso:</b> Andrés Cabrera.</li><li><b>Letra del juego:</b> fuente <a href="https://fonts.google.com/specimen/Press+Start+2P" target="_blank" rel="noopener">Press Start 2P</a>, de The Press Start 2P Project Authors (SIL Open Font License 1.1).</li><li><b>Títulos y textos:</b> fuentes <a href="https://fonts.google.com/specimen/Arvo" target="_blank" rel="noopener">Arvo</a>, de Anton Koovit, <a href="https://fonts.google.com/specimen/Jost" target="_blank" rel="noopener">Jost</a>, de The Jost Project Authors, y <a href="https://fonts.google.com/specimen/Courier+Prime" target="_blank" rel="noopener">Courier Prime</a>, de The Courier Prime Project Authors (SIL Open Font License 1.1).</li><li><b>Nombres de mapa y avisos:</b> fuente <a href="https://fonts.google.com/specimen/Libre+Baskerville" target="_blank" rel="noopener">Libre Baskerville</a>, de Pablo Impallari (SIL Open Font License 1.1), recortada.</li><li><b>Números de daño:</b> fuente <a href="https://fonts.google.com/specimen/Oswald" target="_blank" rel="noopener">Oswald</a>, de The Oswald Project Authors (SIL Open Font License 1.1).</li><li><b>Letra en japonés:</b> <a href="https://fonts.google.com/specimen/DotGothic16" target="_blank" rel="noopener">DotGothic16</a>, de The DotGothic16 Project Authors (SIL Open Font License 1.1), recortada a los caracteres del juego.</li><li>¡Gracias a todos por compartir su trabajo!</li></ul>
                 </div>
                 </div>
                 <button class="btn btn-sm howto-close" type="button" data-i18n="howto.close">✕ Cerrar</button>
@@ -573,6 +574,7 @@
                             <label class="volume-row"><span data-i18n="volume.sfx">💥 Efectos</span><input type="range" min="0" max="100" step="5" value="80" data-level="sfx" aria-label="Volumen de los efectos" data-i18n-aria="volume.sfx.aria" /><output data-level-out="sfx">80%</output></label>
                             <label class="volume-row"><span data-i18n="volume.music">🎵 Música</span><input type="range" min="0" max="100" step="5" value="100" data-level="music" aria-label="Volumen de la música" data-i18n-aria="volume.music.aria" /><output data-level-out="music">100%</output></label>
                         </div>
+                        <button id="demo-change-style" type="button" class="btn btn-sm btn-ghost" data-creature-style aria-haspopup="dialog" aria-controls="demo-picker"><span data-i18n="demo.changeStyle">Estilo de criaturas</span><strong data-current-style>Oficial</strong></button>
                         <div class="lang-switch lang-drop" data-lang-drop>
                             <button class="btn btn-ghost btn-sm lang-toggle" type="button" aria-haspopup="menu" aria-expanded="false" data-lang-toggle aria-label="Idioma" data-i18n-aria="lang.aria"><span class="lang-globe" aria-hidden="true">🌐</span><span data-lang-current>Español</span> <span class="lang-caret" aria-hidden="true"></span></button>
                             <div class="lang-list" role="menu" hidden data-lang-list>
@@ -586,7 +588,6 @@
                         <div class="screen-extras">
                             <button class="btn btn-ghost btn-sm" type="button" data-fullscreen hidden data-i18n="fullscreen.enter">⛶ Pantalla completa</button>
                             <label class="fps-switch"><input type="checkbox" data-fps-toggle /><span data-i18n="fps.label">📈 Mostrar FPS</span></label>
-                            <button id="demo-change-style" type="button" class="btn btn-sm" hidden aria-haspopup="dialog" aria-controls="demo-picker" data-i18n="demo.changeStyle">Estilo de criaturas</button>
                         </div>
                         <button class="btn btn-ghost btn-sm nick-switch" type="button" data-nick-edit>👤 —</button>
                         <div class="options-actions">
@@ -635,7 +636,7 @@
                 
                 <div id="afk-badge" class="afk-badge" role="status" hidden>AFK</div>
                 
-                <span class="game-version game-version--map" data-version aria-hidden="true">v0.39.9 alpha</span>
+                <span class="game-version game-version--map" data-version aria-hidden="true">v0.39.10 alpha</span>
                 <div id="touch-stick" class="touch-stick" aria-hidden="true" hidden><div class="stick-knob"></div></div>
                 
                 <div class="dpad" aria-label="Controles de movimiento" data-i18n-aria="dpad.aria">
