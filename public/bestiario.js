@@ -1,78 +1,165 @@
 ;(() => {
+  // El idioma recibido solo se aplica a esta visita. No modifica la preferencia del juego.
   const query = new URLSearchParams(location.search)
+  function language(value) {
+    const code = (value || '').toLowerCase()
+    if (code === 'pt-br') return 'pt'
+    return ['es','pt','fr','en','ja'].includes(code) ? code : null
+  }
+  const requested = language(query.get('lang'))
+  let code = requested
+  if (!code) {
+    try { code = language(localStorage.getItem('titanhorde.lang')) } catch { /* almacenamiento bloqueado */ }
+  }
+  const lang = code === 'pt' ? 'pt-BR' : code || 'es'
+  const t = (es,pt,fr,en,ja) => ({es,'pt-BR':pt,fr,en,ja})[lang]
+  const ui = {
+    title:t('Bestiario','Bestiário','Bestiaire','Bestiary','魔物図鑑'),
+    back:t('Volver al juego','Voltar ao jogo','Retour au jeu','Back to game','ゲームに戻る'),
+    armor:t('Armadura','Armadura','Armure','Armor','鎧'),
+    turn:t('Girar','Girar','Pivoter','Rotate','回転'),
+    pause:t('Pausar','Pausar','Pause','Pause','一時停止'),
+    play:t('Animar','Animar','Animer','Play','再生'),
+    share:t('Copiar enlace','Copiar link','Copier le lien','Copy link','リンクをコピー'),
+    copied:t('Copiado','Copiado','Lien copié','Copied','コピーしました'),
+    link:t('Enlace de la comparación','Link da comparação','Lien de comparaison','Comparison link','比較用リンク'),
+    paladin:t('Paladín','Paladino','Paladin','Paladin','パラディン'),
+    all:t('Ver los cuatro','Ver os quatro','Voir les quatre','Show all four','4体を表示'),
+    two:t('Comparar dos','Comparar dois','Comparer deux','Compare two','2体を比較'),
+    choose:t('Elegí un modelo para {slot}','Escolha um modelo para {slot}','Choisissez un modèle pour {slot}','Choose a model for {slot}','{slot}のモデルを選択'),
+    lineupHelp:t('Tocá una ficha para volver a comparar dos.','Toque em uma ficha para voltar a comparar dois modelos.','Sélectionnez une fiche pour comparer deux modèles.','Select a card to compare two models again.','カードを選ぶと2体の比較に戻ります。'),
+    eclipseHelp:t('El Titán Eclipse aparece en las invasiones. Usá el botón Titán para compararlo con el clásico.',
+      'O Titã Eclipse aparece nas invasões. Use o botão Titã para compará-lo com o clássico.',
+      'Le Titan de l’Éclipse apparaît lors des invasions. Utilisez le bouton Titan pour le comparer au modèle classique.',
+      'The Eclipse Titan appears during invasions. Use the Titan button to compare it with the classic model.',
+      '侵攻時には蝕のタイタンが出現します。タイタンボタンで従来の姿と見比べられます。'),
+    scaleHelp:t('La regla toma como unidad la altura del Paladín de frente. Todos los modelos de la escena comparten la misma escala. Las miniaturas se ajustan a su ficha.',
+      'A régua usa como unidade a altura do Paladino de frente. Todos os modelos na cena estão na mesma escala. As miniaturas se ajustam às fichas.',
+      'La règle prend pour unité la taille du Paladin vu de face. Les modèles de la scène sont à la même échelle. Les miniatures sont ajustées à leur fiche.',
+      'Each mark represents the height of the Paladin facing forward. All models in the scene share one scale. Thumbnails are sized to fit their cards.',
+      '目盛りの単位は正面を向いたパラディンの身長です。画面上のモデルはすべて同じ縮尺です。サムネイルはカードの大きさに合わせています。')
+  }
+  const data=[
+    ['rat',t('Rata','Rato','Rat','Rat','ネズミ')],
+    ['big',t('Rata grande','Rato grande','Grand rat','Large rat','大ネズミ')],
+    ['elite',t('Rata élite','Rato de elite','Rat d’élite','Elite rat','エリートネズミ')],
+    ['bat',t('Murciélago','Morcego','Chauve-souris','Bat','コウモリ')],
+    ['slime',t('Slime','Slime','Slime','Slime','スライム')],
+    ['mimic',t('Mímico','Mímico','Mimique','Mimic','ミミック')],
+    ['copy',t('Copia Oscura','Cópia Sombria','Double obscur','Dark Copy','闇の分身')],
+    ['echo',t('Eco Caído','Eco Caído','Écho déchu','Fallen Echo','堕ちた残響')],
+    ['king',t('Soberano del Abismo','Soberano do Abismo','Souverain de l’Abîme','Abyssal Sovereign','深淵の王')],
+    ['bridge',t('Titán invasor','Titã invasor','Titan envahisseur','Invading Titan','侵入したタイタン')],
+    ['boss',t('Paladín Titán','Paladino Titã','Paladin titan','Titan Paladin','タイタンパラディン')]
+  ]
+  const names={
+    PLAIN:t('Común','Comum','Normal','Plain','無属性'),
+    FIRE:t('Fuego','Fogo','Feu','Fire','火'),
+    WATER:t('Agua','Água','Eau','Water','水'),
+    NATURE:t('Naturaleza','Natureza','Nature','Nature','自然'),
+    LIGHTNING:t('Rayo','Raio','Foudre','Lightning','雷'),
+    SHADOW:t('Oscuridad','Trevas','Ténèbres','Dark','闇')
+  }
+  const armorNames=t(
+    ['Alba','Clásica','Aurora','Juramento','Sol Eterno','Sol Carmesí'],
+    ['Alvorada','Clássica','Aurora','Juramento','Sol Eterno','Sol Carmesim'],
+    ['Aube','Classique','Aurore','Serment','Soleil éternel','Soleil écarlate'],
+    ['Dawn','Classic','Aurora','Oath','Eternal Sun','Crimson Sun'],
+    ['夜明け','クラシック','暁','誓い','永遠の太陽','深紅の太陽'])
+  // Solo la sección del Bestiario o una ficha conocida pueden ser destinos de la Wiki.
+  // Conservamos la ficha de origen incluso si cambian los modelos seleccionados.
+  const wiki = query.get('wiki')
+  const context = requested ? {lang:requested} : {}
+  if (wiki === 'bestiario' || data.some(([id])=>id===wiki)) {
+    context.wiki = wiki
+    context.lang = code || 'es'
+    ui.back = wiki === 'bestiario'
+      ? t('Volver a la Wiki','Voltar à Wiki','Retour au wiki','Back to wiki','Wikiに戻る')
+      : t('Volver a la ficha','Voltar à ficha','Retour à la fiche','Back to entry','詳細に戻る')
+  } else if (query.get('lobby')==='1') context.lobby = 1
+  function setupBack(link) {
+    if (context.wiki) link.href = './wiki/index.html?lang='+context.lang+'#'+context.wiki
+    else if (context.lobby) link.addEventListener('click',event=>{
+      if (!event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) markToLobby()
+    })
+  }
   let lineup=query.get('vista')==='cuatro'
   let eclipse=query.get('titan')!=='actual'
-  document.title = 'Bestiario · Titan Horde'
-  document.documentElement.lang = 'es'
+  document.title = ui.title+' · Titan Horde'
+  document.documentElement.lang = lang
   document.querySelector('link[href*="styles.css"]').remove()
   const css = document.createElement('link')
   css.rel='stylesheet'
-  css.href='./bestiario.css?v=3960'
+  css.href='./bestiario.css?v=3990'
   document.head.append(css)
   document.body.removeAttribute('class')
   document.body.innerHTML = `
   <main>
-    <header><div class="brand"><img src="./assets/ui/icono-yelmo.png" alt="">TITAN HORDE</div><a href="./">← Volver al juego</a></header>
-    <h1>Bestiario</h1>
+    <header><div class="brand"><img src="./assets/ui/icono-yelmo.png" alt="">TITAN HORDE</div><a id="backLink" href="./">← ${ui.back}</a></header>
+    <h1>${ui.title}</h1>
     <div class="tools">
-      <button id="lineup">Ver los cuatro</button><button id="skin"></button><button id="swap">⇄ Intercambiar</button>
-      <label>Armadura <select id="armor" aria-label="Armadura del Paladín"></select></label>
-      <button id="turn">↻ Girar</button>
-      <button id="pause">Ⅱ Pausar</button>
-      <button id="guide" aria-pressed="true">Regla</button>
-      <button id="share">Copiar enlace</button>
+      <a class="cover-link" id="coverLink" href="?bestiario=1&vista=portada">${t('Actual vs. portada','Atual vs. capa','Jeu et couverture','Game vs. cover','ゲームと表紙を比較')}</a><button id="lineup">${ui.all}</button><button id="skin"></button><button id="swap">⇄ ${t('Intercambiar','Trocar','Inverser','Swap','入れ替え')}</button>
+      <label>${ui.armor} <select id="armor" aria-label="${t('Armadura del Paladín','Armadura do Paladino','Armure du Paladin','Paladin armor','パラディンの鎧')}"></select></label>
+      <button id="turn">↻ ${ui.turn}</button>
+      <button id="pause">Ⅱ ${ui.pause}</button>
+      <button id="guide" aria-pressed="true">${t('Regla','Régua','Règle','Ruler','目盛り')}</button>
+      <button id="share">${ui.share}</button>
     </div>
-    <section id="arena" aria-label="Comparación a escala">
+    <section id="arena" aria-label="${t('Comparación a escala','Comparação em escala','Comparaison à l’échelle','Comparison to scale','同じ縮尺で比較')}">
       <div id="scene"></div>
-      <div id="group"><span>Copia Oscura</span><span>Eco Caído</span><span>Paladín</span><span>Soberano del Abismo</span><span>Titán invasor</span></div><div id="captions">
+      <div id="group"><span>${data[6][1]}</span><span>${data[7][1]}</span><span>${ui.paladin}</span><span>${data[8][1]}</span><span>${data[9][1]}</span></div><div id="captions">
         <div class="slot" id="a"></div>
-        <div class="ref"><small>REFERENCIA</small><strong>Paladín</strong></div>
+        <div class="ref"><small>${t('REFERENCIA','REFERÊNCIA','RÉFÉRENCE','REFERENCE','基準')}</small><strong>${ui.paladin}</strong></div>
         <div class="slot" id="b"></div>
       </div>
     </section>
-    <div class="shelf"><h2>Catálogo</h2><span id="help">Elegí A o B y tocá un modelo.</span>
-      <label>Ratas <select id="element" aria-label="Elemento de las ratas"></select></label>
+    <div class="shelf"><h2>${t('Catálogo','Catálogo','Catalogue','Catalog','一覧')}</h2><span id="help"></span>
+      <label>${t('Ratas','Ratos','Rats','Rats','ネズミ')} <select id="element" aria-label="${t('Elemento de las ratas','Elemento dos ratos','Élément des rats','Rat element','ネズミの属性')}"></select></label>
     </div>
     <div id="cards"></div>
-    <footer>El Titán Eclipse aparece en las invasiones. Usá el botón Titán para compararlo con el clásico. <br>La regla toma como unidad la altura del Paladín de frente. Todos los modelos de la escena comparten la misma escala. Las miniaturas se ajustan a su ficha.</footer>
+    <footer>${ui.eclipseHelp} <br>${ui.scaleHelp}</footer>
   </main>`
   const $=id=>document.getElementById(id)
+  setupBack($('backLink'))
   const canvas=dom.canvas
   canvas.removeAttribute('style')
-  canvas.setAttribute('aria-label','Modelos animados a escala')
+  canvas.setAttribute('aria-label',t('Modelos animados a escala','Modelos animados em escala','Modèles animés à l’échelle','Animated models to scale','同じ縮尺で動くモデル'))
   $('scene').append(canvas)
-  const data=[
-    ['rat','Rata'],['big','Rata grande'],['elite','Rata élite'],
-    ['bat','Murciélago'],['slime','Slime'],['mimic','Mímico'],
-    ['copy','Copia Oscura'],['echo','Eco Caído'],['king','Soberano del Abismo'],
-    ['bridge','Titán invasor'],['boss','Paladín Titán']
-  ]
-  const names={PLAIN:'Común',FIRE:'Fuego',WATER:'Agua',NATURE:'Naturaleza',LIGHTNING:'Rayo',SHADOW:'Oscuridad'}
   const getIndex=(key,d)=>{const n=data.findIndex(x=>x[0]===query.get(key));return n<0?d:n}
   const selected=[getIndex('a',6),getIndex('b',9)]
   const elems=[PLAIN,...ELEMENT_IDS]
   const variants=selected.map((_,i)=>elems.find(e=>e===query.get('el'+i))||PLAIN)
   for(const el of elems) $('element').add(new Option(names[el],el))
-  for(let i=0;i<=5;i++) $('armor').add(new Option(['Alba','Clásica','Aurora','Juramento','Sol Eterno','Sol Carmesí'][i],i))
+  armorNames.forEach((name,i)=>$('armor').add(new Option(name,i)))
   $('armor').value=/^[0-5]$/.test(query.get('arm'))?query.get('arm'):'5'
-  let active=0,turn=0,paused=false,guide=true,t=1800,last=0,frame=0
+  let active=0,turn=0,paused=false,guide=true,sceneTime=1800,last=0,frame=0
   const spot={x:0,y:0}
   const hero=new Champion(KNIGHT.name,{...spot,level:1})
   const armor=Array.from({length:6},(_,i)=>{const im=new Image();im.src=sheetOf(i);return im})
   function build(index,el) {
     if(index<6) return new Foe(index,1,index<3?el:PLAIN,spot,index===0?null:data[index][0])
     const rank=index-6
-    const opts=rank<3?{...DARK.waves[rank],copy:true,sheet:armor[+$('armor').value].src}:index===9?{invader:true,scale:DEMO.invasion.scale}:{}
+    const opts=rank<3?{...DARK.waves[rank],copy:true}:index===9?{invader:true,scale:DEMO.invasion.scale}:{}
     const boss=new Boss(spot,0,opts)
     boss.rank=rank
     boss.eclipse=index===9 && eclipse
     return boss
   }
+  const heights={}
+  if(query.get('vista')==='portada'){
+    const module=document.createElement('script')
+    module.src='./bestiario-portada.js?v=3990'
+    module.onload=()=>window.coverGallery({t,ui,context,setupBack,data:data.slice(0,6),elems,names,hero,armor,canvas,build,draw,measure})
+    module.onerror=()=>location.replace('?'+new URLSearchParams({bestiario:1,...context}))
+    document.querySelector('main').hidden=true
+    document.head.append(module)
+    return
+  }
   let models=[], group=[]
   const caption=(id,element)=>data[id][1]+(id<3&&element!==PLAIN?' · '+names[element]:'')
   const slots=[$('a'),$('b')]
   slots.forEach((node,i)=>{
-    node.innerHTML='<small></small><div><button aria-label="Anterior">‹</button><button class="choose"></button><button aria-label="Siguiente">›</button></div>'
+    node.innerHTML=`<small></small><div><button aria-label="${t('Anterior','Anterior','Précédent','Previous','前へ')}">‹</button><button class="choose"></button><button aria-label="${t('Siguiente','Próximo','Suivant','Next','次へ')}">›</button></div>`
      node.onclick=e=>{if(!e.target.closest('button')){active=i;refresh()}}
     const buttons=node.querySelectorAll('button')
     buttons.forEach((btn,j)=>btn.onclick=()=>{active=i;if(j!==1)selected[i]=(selected[i]+j-1+data.length)%data.length;refresh()})
@@ -87,22 +174,24 @@
   function refresh(){
     group=[6,7,8,9].map(n=>build(n,PLAIN))
     document.body.classList.toggle('lineup',lineup)
-    $('lineup').textContent=lineup?'Comparar dos':'Ver los cuatro'
-    $('skin').textContent=eclipse?'Titán · Eclipse':'Titán · Clásico'
+    $('lineup').textContent=lineup?ui.two:ui.all
+    $('skin').textContent=eclipse?t('Titán · Eclipse','Titã · Eclipse','Titan · Éclipse','Titan · Eclipse','タイタン・蝕'):t('Titán · Clásico','Titã · Clássico','Titan · Classique','Titan · Classic','タイタン・従来')
     $('skin').setAttribute('aria-pressed',eclipse)
     models=selected.map((n,i)=>build(n,variants[i]))
     slots.forEach((node,i)=>{
-      node.querySelector('small').textContent=(i?'B':'A')+(i===active?' · SELECCIÓN':'')
+      node.querySelector('small').textContent=(i?'B':'A')+(i===active?' · '+t('SELECCIÓN','SELEÇÃO','SÉLECTION','SELECTED','選択中'):'')
       node.querySelector('.choose').textContent=caption(selected[i],variants[i])
       node.querySelector('.choose').setAttribute('aria-pressed',i===active)
       node.classList.toggle('active',i===active)
     })
     cards.forEach((btn,n)=>{btn.dataset.mark=selected.map((v,i)=>v===n?'AB'[i]:'').join('');btn.classList.toggle('selected',n===selected[active])})
     $('element').value=variants[active]
-    $('help').textContent=lineup?'Tocá una ficha para volver a comparar dos.':'Elegí un modelo para '+ 'AB'[active]
-    const p=new URLSearchParams({bestiario:1,a:data[selected[0]][0],b:data[selected[1]][0],el0:variants[0],el1:variants[1],arm:$('armor').value})
+    $('help').textContent=lineup?ui.lineupHelp:ui.choose.replace('{slot}','AB'[active])
+    const p=new URLSearchParams({bestiario:1,a:data[selected[0]][0],b:data[selected[1]][0],el0:variants[0],el1:variants[1],arm:$('armor').value,...context})
     if(lineup)p.set('vista','cuatro')
     p.set('titan',eclipse?'eclipse':'actual')
+    const cover=new URLSearchParams({bestiario:1,vista:'portada',a:selected[active]<6?data[selected[active]][0]:'rat',el0:variants[active],arm:$('armor').value,...context})
+    $('coverLink').href='?'+cover
     history.replaceState(null,'','?'+p)
     thumbs()
   }
@@ -111,11 +200,11 @@
   $('swap').onclick=()=>{selected.reverse();variants.reverse();refresh()}
   $('element').onchange=()=>{variants[active]=$('element').value;if(selected[active]>=3)selected[active]=0;refresh()}
   $('armor').onchange=refresh
-  $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶ Animar':'Ⅱ Pausar'}
+  $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶ '+ui.play:'Ⅱ '+ui.pause}
   $('guide').onclick=()=>{guide=!guide;$('guide').setAttribute('aria-pressed',guide)}
   $('turn').onclick=()=>{turn=(turn+1)%8}
-  $('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('share').textContent='Copiado';setTimeout(()=>$('share').textContent='Copiar enlace',1500)}catch{prompt('Enlace de la comparación',location.href)}}
-  function draw(obj,x,feet,unit,time,dir){
+  $('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('share').textContent=ui.copied;setTimeout(()=>$('share').textContent=ui.share,1500)}catch{prompt(ui.link,location.href)}}
+  function draw(obj,x,feet,unit,time,dir,alternate){
     const world=unit/SIZE
     const view={world,time,frame:++frame,camX:obj.size*world/2-x,camY:obj.size*world*.95-feet}
     ctx.save()
@@ -132,11 +221,25 @@
       }
     }else if(obj.boss)obj.draw('',view)
     else{
-      try{for(const pass of ['shadow','body']){foePass=pass;obj.draw('',view)}}finally{foePass='all'}
+      try{
+        foePass='shadow'
+        obj.draw('',view)
+        if(alternate)alternate(obj,x,feet,unit,time)
+        else{foePass='body';obj.draw('',view)}
+      }finally{foePass='all'}
     }
     ctx.restore()
   }
-  const factor=m=>m.boss?m.drawK*(m.invader?1.88:m.copy?(m.rank===2?2.13:1.76):1.52):m.kind==='rat'?m.size/SIZE*2.1:m.kind==='mimic'?3.15:2.38
+  // Reservar altura para la punta de cada halo. La escala es común a todos
+  // en la escena, aunque el tamaño de las fichas del catálogo sea fijo.
+  const haloHeight=[1.6,1.78,1.87]
+  function factor(m){
+    if(m.invader)return m.drawK*(m.eclipse ? 2.15 : 1.88)
+    if(m.copy)return m.drawK*haloHeight[m.rank]
+    if(m.boss)return m.drawK*1.52
+    if(m.kind==='rat')return m.size/SIZE*2.1
+    return m.kind==='mimic' ? 3.15 : 2.38
+  }
   let thumbDirty=true
   function thumbs(){thumbDirty=true}
   function paintThumbs(){
@@ -150,7 +253,6 @@
     })
     thumbDirty=false
   }
-  const heights={}
   function measure(){
     const key=$('armor').value
     if(!heights[key]&&armor[+key].naturalWidth){
@@ -164,7 +266,7 @@
   function tick(ms){
     requestAnimationFrame(tick)
     if(ms-last<30)return
-    if(!paused)t+=Math.min(ms-last,80)
+    if(!paused)sceneTime+=Math.min(ms-last,80)
     last=ms
     if(thumbDirty)paintThumbs()
     const reference=measure()
@@ -174,7 +276,7 @@
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
     ctx.clearRect(0,0,w,h)
     const size=Math.max(2.5,...(lineup?group:models).map(factor))
-    const unit=Math.min(h*.85/size,w*(lineup ? .25 : .385)/size)
+    const unit=Math.min(h*.85/size,w*(lineup ? (eclipse ? .27 : .25) : .385)/size)
     const ground=h*.91
     if(guide){
       ctx.font=Math.round(11*d)+'px monospace'
@@ -189,17 +291,18 @@
     }
     ctx.fillStyle='#ffcc8466';ctx.fillRect(0,ground,w,d)
     if(lineup){
-      const pos=[.115,.305,.465,.63,.866]
+      const pos=[.115,.305,.465,.63,eclipse ? .855 : .866]
       const actors=[group[0],group[1],hero,group[2],group[3]]
-      actors.forEach((o,i)=>draw(o,w*pos[i],ground,unit,t,turn))
+      actors.forEach((o,i)=>draw(o,w*pos[i],ground,unit,sceneTime,turn))
       return
     }
-    draw(models[0],w*.195,ground,unit,t,turn)
-    draw(hero,w*.50,ground,unit,t,turn)
-    draw(models[1],w*.805,ground,unit,t,models[1].boss?(8-turn)%8:(turn+4)%8)
+    draw(models[0],w*.195,ground,unit,sceneTime,turn)
+    draw(hero,w*.50,ground,unit,sceneTime,turn)
+    draw(models[1],w*.805,ground,unit,sceneTime,models[1].boss?(8-turn)%8:(turn+4)%8)
   }
   refresh()
   window.addEventListener('load',thumbs)
-  Promise.allSettled([...armor,...elems.map(ratSheet),...Object.keys(FOE_KINDS).map(monsterSheet)].map(img=>img.decode())).then(thumbs)
+  const bosses=typeof BridgeTitan==='undefined'?[]:[BridgeTitan.sheet,...[0,1,2].map(BridgeTitan.guardSheet)]
+  Promise.allSettled([...armor,...elems.map(ratSheet),...Object.keys(FOE_KINDS).map(monsterSheet),...bosses].filter(Boolean).map(img=>img.decode())).then(thumbs)
   requestAnimationFrame(tick)
 })()

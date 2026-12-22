@@ -1,7 +1,5 @@
 /**
- * Idiomas de Titan Horde: español, inglés y japonés (v0.24). Abre en el idioma del navegador y se cambia con el
- * desplegable 🌐 del menú y de Opciones. El japonés está en i18n-ja.js (traducción automática, falta que la revise
- * alguien nativo); lo que no tenga traducción sale en inglés.
+ * Idiomas del juego. La preferencia del navegador se usa en la primera visita.
  * La elección queda guardada entre visitas (localStorage 'titanhorde.lang').
  * - En el HTML: data-i18n (texto), data-i18n-html (texto con etiquetas), data-i18n-aria y data-i18n-title.
  * - En el juego: I18n.L('English', 'Español', '日本語') elige la frase según el idioma activo. Sin el tercero, el
@@ -24,22 +22,18 @@
         }
     } catch (e) { /* sin localStorage: nada que pasar */ }
     const KEY = 'titanhorde.lang'
-    const LANGS = ['es', 'en', 'ja']
+    const LANGS = ['es', 'en', 'pt', 'fr', 'ja']
     /** Nombre de cada idioma en su propio idioma, para el desplegable. */
-    const NAMES = { es: 'Español', en: 'English', ja: '日本語' }
+    const NAMES = { es: 'Español', en: 'English', pt: 'Português', fr: 'Français', ja: '日本語' }
     /** Cómo se escriben los números en cada idioma (1.234 / 1,234). */
-    const LOCALES = { es: 'es-UY', en: 'en-US', ja: 'ja-JP' }
-    const JA = root.I18N_JA || { text: {}, phrases: {} }
-    /** Idioma del navegador (Andres): el primero que tiene puesto la persona, por ejemplo en Chrome. Cualquier
-     *  español (es, es-UY, es-AR…) abre en español, cualquier japonés (ja, ja-JP) en japonés y cualquier otro
-     *  idioma, en inglés. */
+    const LOCALES = { es: 'es-UY', en: 'en-US', pt: 'pt-BR', fr: 'fr-FR', ja: 'ja-JP' }
+    const packs = { pt: root.I18N_PT, fr: root.I18N_FR, ja: root.I18N_JA }
     function browserLang() {
         try {
             const nav = root.navigator || {}
             const first = (nav.languages && nav.languages[0]) || nav.language || ''
-            if (/^es\b/i.test(String(first))) return 'es'
-            if (/^ja\b/i.test(String(first))) return 'ja'
-            return 'en'
+            const code = String(first).toLowerCase().split('-')[0]
+            return LANGS.includes(code) ? code : 'en'
         } catch (e) { return 'en' }
     }
     let lang = browserLang() // primera visita: el idioma del navegador; si eligió uno en el desplegable, manda su elección
@@ -86,7 +80,13 @@
         'afk.title': { es: 'Pericia del caballero', en: 'Knight skill' },
         'afk.sub': { es: 'Qué tan bien juega solo. Con cualquiera gana el 33% de la XP de Master Lv.', en: 'How well it plays on its own. Any of them earns 33% of Master Lv. XP.' },
         'mode.demo.name': { es: 'Demo', en: 'Demo' },
-        'mode.demo.desc': { es: 'Mirá al paladín jugar solo con su build máxima', en: 'Watch the paladin play solo with a maxed-out build' },
+        'mode.demo.desc': { es: 'Elegí entre dos estilos de criaturas', en: 'Choose between two creature styles' },
+        'demo.changeStyle': { es: 'Estilo de criaturas', en: 'Creature style' },
+        'demo.note': { es: 'El paladín juega solo con su equipo al máximo.', en: 'The paladin fights on his own with maxed-out gear.' },
+        'demo.retro': { es: 'Retro', en: 'Retro' },
+        'demo.cover': { es: 'Portada', en: 'Cover art' },
+        'demo.loading': { es: 'Cargando criaturas…', en: 'Loading creatures…' },
+        'demo.unavailable': { es: 'No se pudo cargar el estilo de portada. Intentá de nuevo o elegí Retro.', en: 'The cover art could not load. Try again or choose Retro.' },
         'mode.afk.name': { es: 'Modo AFK', en: 'AFK mode' },
         'mode.afk.desc': { es: 'Tu personaje juega por vos · gana el 33% de la XP de Master Lv.', en: 'Your character plays for you · earns 33% of Master Lv. XP' },
         'mode.demoplay.name': { es: 'Demo jugable', en: 'Playable demo' },
@@ -235,7 +235,8 @@
         'skills.note': { es: 'Todavía no está habilitado: nada de esto cambia el juego por ahora.', en: 'Not enabled yet: none of this changes the game for now.' },
         'skills.close': { es: '✕ Cerrar', en: '✕ Close' },
         'wiki.button': { es: '📖 Wiki', en: '📖 Wiki' },
-        'wiki.title': { es: '📖 Wiki de personajes', en: '📖 Character wiki' },
+        'wiki.aria': { es: 'Wiki (se abre en otra pestaña)', en: 'Wiki (opens in a new tab)' },
+        'class.details': { es: '📜 Ficha de clase', en: '📜 Class details' },
         'inv.title': { es: '🎒 Inventario', en: '🎒 Inventory' },
         'inv.note': { es: 'Se desbloquea con el master level. El bono es chico: lo que más pesa es lo que mejorás en el mapa.', en: 'Unlocked with Master level. The bonus is small: what matters most is what you upgrade on the map.' },
         'inv.close': { es: '✕ Cerrar', en: '✕ Close' },
@@ -255,21 +256,24 @@
         'footer': { es: '© 2026 Andresoft Games', en: '© 2026 Andresoft Games' }, // Andres v0.27: firma de estudio con © (no ®: la marca no está registrada)
     }
 
-    // el japonés de cada texto del HTML se suma a TEXT, así todo lo que recorre TEXT (por ejemplo el alto fijo de
-    // los botones del menú) ve los tres idiomas
-    for (const key of Object.keys(JA.text || {})) if (TEXT[key]) TEXT[key].ja = JA.text[key]
-
+    TEXT['wiki.bestiary'] = { es: '🐾 Bestiario', en: '🐾 Bestiary', pt: '🐾 Bestiário', fr: '🐾 Bestiaire', ja: '🐾 魔物図鑑' }
+    for (const [code, pack] of Object.entries(packs)) {
+        for (const [key, value] of Object.entries(pack?.text || {})) if (TEXT[key]) TEXT[key][code] = value
+    }
     const listeners = []
     const t = (key) => {
         const entry = TEXT[key]
         if (!entry) return key
-        if (entry[lang] != null) return entry[lang]
-        return lang === 'ja' ? entry.en ?? entry.es : entry.es
+        return entry[lang] ?? entry.en ?? entry.es
     }
+    // Las variables (incluidos los apodos) se sustituyen una sola vez, después de traducir.
     const L = (en, es, ja) => {
-        if (lang === 'en') return en
-        if (lang === 'ja') return ja ?? (JA.phrases && JA.phrases[en]) ?? en
-        return es
+        if (lang === 'es') return es
+        if (lang === 'ja' && ja != null) return ja
+        const pack = packs[lang]
+        if (typeof en === 'string') return pack?.phrases?.[en] ?? en
+        const translated = pack?.patterns?.[en.key] ?? en.key
+        return translated.replace(/\{(\d+)\}/g, (_, i) => en.args[i])
     }
 
     /** Pone el idioma activo en todo lo que tiene data-i18n y marca el idioma elegido en los desplegables 🌐. */

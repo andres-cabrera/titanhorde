@@ -12,8 +12,8 @@
   <link rel="icon" href="../assets/ui/icono-yelmo.png">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/arvo-700-latin.woff2">
   <link rel="stylesheet" href="./wiki.css?v=1">
-  <script src="./es.js?v=1" defer></script>
-  <script src="./wiki.js?v=1" defer></script>
+  <script src="./es.js?v=2" defer></script>
+  <script src="./wiki.js?v=2" defer></script>
 </head>
 <body id="inicio">
   <header><div class="wrap bar">
@@ -50,7 +50,7 @@
     <section id="bestiario" class="wrap">
       <div class="heading">
         <h2 data-t="bestiary">Bestiario</h2>
-        <a class="compare" href="../?bestiario=1"><span data-t="compare">Comparar modelos</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+        <a class="compare" id="compare" href="../?bestiario=1&amp;wiki=bestiario"><span data-t="compare">Comparar modelos</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
       </div>
       <div class="toolbar">
         <div id="filters"></div>
@@ -98,7 +98,7 @@
     <div class="detail">
       <div id="family" class="kicker"></div>
       <h2 id="name"></h2><strong id="type"></strong><p id="bio"></p>
-      <a id="inspect" class="action" href="../?bestiario=1"><span data-t="inspect"></span></a>
+      <a id="inspect" class="action" href="../?bestiario=1&amp;wiki=bestiario"><span data-t="inspect"></span></a>
     </div>
   </dialog>
 </body>

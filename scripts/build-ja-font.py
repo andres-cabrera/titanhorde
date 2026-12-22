@@ -15,7 +15,7 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / 'public'
-SOURCES = ['i18n-ja.js', 'retro-arena.js', 'index.html']
+SOURCES = ['i18n-ja.js', 'i18n.js', 'titan-horde.js', 'index.html', 'bestiario.js', 'bestiario-portada.js']
 OUT = ROOT / 'assets' / 'fonts' / 'dotgothic16-ja.woff2'
 LIST = ROOT / 'assets' / 'fonts' / 'dotgothic16-ja.kanji.txt'  # los kanji que quedaron adentro (lo mira un test)
 # hiragana, katakana, signos japoneses y letras de ancho completo: siempre enteros

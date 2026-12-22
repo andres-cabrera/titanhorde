@@ -5,6 +5,7 @@
   const url=new URL(location.href)
   let lang=url.searchParams.get('lang')
   try{lang=lang||localStorage.getItem('titanhorde.wiki.language')||localStorage.getItem('titanhorde.lang')}catch{}
+  if(lang?.toLowerCase()==='pt-br')lang='pt'
   if(!['es','pt','fr','en','ja'].includes(lang))lang='es'
   const keys=['rat','big','elite','bat','slime','mimic','copy','echo','king','bridge','boss']
   const group=i=>i<6?1:i<9?2:3
@@ -47,6 +48,9 @@
       Object.assign(ember.style,{left:32+i*37%67+'%',animationDuration:5+i%5+'s',animationDelay:-i*.712+'s'})
       $('sparks').append(ember)
     }
+    // El destino de regreso es una clave de la guía, nunca una URL.
+    const viewer=(options={},wiki='bestiario')=>'../?'+new URLSearchParams({bestiario:1,...options,lang,wiki})
+    $('compare').href=viewer()
     const search=$('search'),entry=$('entry')
     search.placeholder=t.search
     search.setAttribute('aria-label',t.search)
@@ -74,10 +78,10 @@
       $('empty').hidden=!!$('cards').childElementCount
       if(!needle&&!filter){
         const a=make('a','card compare')
-        a.href='../?bestiario=1&vista=cuatro'
+        a.href=viewer({vista:'cuatro'})
         const icon=make('img')
         icon.alt='';icon.src='../assets/ui/icono-yelmo.png'
-        a.append(icon,make('span','',t.compare))
+        a.append(icon,make('span','',t.lineup))
         $('cards').append(a)
       }
     }
@@ -94,7 +98,7 @@
       $('type').textContent=type
       $('bio').textContent=bio
       const other=i===9?'king':i<6?(i===0?'big':'rat'):'bridge'
-      $('inspect').href='../?bestiario=1&a='+keys[i]+'&b='+other+'&arm=5'
+      $('inspect').href=viewer({a:keys[i],b:other,arm:5},keys[i])
       entry.showModal()
     }
     window.addEventListener('hashchange',showEntry)
@@ -155,7 +159,7 @@
   if(lang==='es')start()
   else{
     const pack=make('script')
-    pack.src='./'+lang+'.js?v=1'
+    pack.src='./'+lang+'.js?v=2'
     pack.onload=start
     pack.onerror=()=>{lang='es';start()}
     document.head.append(pack)

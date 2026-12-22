@@ -10,7 +10,7 @@ const WORLD_MAX = 2600
 /** Tamaño en px del ancho del mundo para una vista de w × h. */
 // Cámara: 1 es el zoom de antes; menos de 1 la aleja (se ve más mapa y todo un poco más chico). Se ajusta solo acá.
 const CAMERA_ZOOM = 0.85
-// Menú: por ahora solo Nueva partida (la prueba), Demo automática y Comprar juego. Estos modos quedan en el código,
+// Menú: por ahora solo Nueva partida (la prueba), Demo automática y AFK. Estos modos quedan en el código,
 // apagados y fuera del menú; nada llega a ellos. Para volver a mostrarlos, true.
 const ENABLE_FULL_MODE = false // modo completo (sin el final de la prueba) y New Game+, que es parte del juego completo
 const ENABLE_DEMO_PLAY = false // demo jugable (se abría con 10 toques)
@@ -36,6 +36,8 @@ const worldScale = (w, h, wrap = Terrain.wraps(), camK = 1, free = false) => {
 const spawnK = () => (dom.canvas?.width && state.world ? clamp(dom.canvas.width / 2 / state.world / VIEW.refHalfW, 1, 2) : 1)
 const spawnRange = () => FOE.spawn.map((r) => r * spawnK())
 // Idioma: español, inglés o japonés con el desplegable 🌐 (public/i18n.js). L(inglés, español[, japonés]) elige la frase
+// Identificar por la plantilla sin interpolar valores de la partida ni nombres de jugadores.
+const messageKey = (parts, ...args) => ({ key: parts.reduce((s, part, i) => s + '{' + (i-1) + '}' + part), args })
 const L = (en, es, ja) => (globalThis.I18n ? globalThis.I18n.L(en, es, ja) : es) // ja: solo en frases con números o nombres; el resto sale de i18n-ja.js
 const SPRITE_ZOOM = 1.84 // los campeones se dibujan más grandes que su caja de colisión; los pies quedan en el mismo lugar
 
@@ -78,7 +80,7 @@ const ARENA_FOE = { power: 2 } // solo para el cartel del cambio de arena (las a
 const BONUS_PCT = Math.round((ARENA_FOE.power - 1) * 100)
 // Versión del juego que se ve en el menú y, muy tenue, en la partida. Sube el número de después del punto con cada
 // PR que se publica (PR 17 = 0.17, PR 18 = 0.18…).
-const GAME_VERSION = '0.39.6'
+const GAME_VERSION = '0.39.9'
 // Navidad (Andres): cartel "¡Feliz Navidad!" bajo el título del menú y nieve suave detrás. Sale solo del 1 de
 // diciembre al 6 de enero (Reyes); para apagarlo antes, enabled: false.
 // lights: luces de colores en los arbustos de Praderas, solo en esas fechas (Andres: más adelante las va a querer sacar;
@@ -136,22 +138,22 @@ const pctOf = (v) => Math.round(v * 100)
 // Ícono del casco en pixel art (diseño propio): yelmo cerrado de caballero, con visera en cruz y penacho rojo.
 const HELM_ICON = '<img class="pix-icon" alt="" src="./assets/ui/icono-yelmo.png?v=1800003901">'
 const GEAR_SLOTS = {
-    weapon: { icon: '⚔️', get label() { return L('Sword', 'Espada') }, per: 0.075, text: (v) => L(`+${pctOf(v)}% sword damage, bigger slash`, `+${pctOf(v)}% de daño de la espada y tajo más grande`, `剣のダメージ+${pctOf(v)}%、斬撃が大きくなる`) },
+    weapon: { icon: '⚔️', get label() { return L('Sword', 'Espada') }, per: 0.075, text: (v) => L(messageKey`+${pctOf(v)}% sword damage, bigger slash`, `+${pctOf(v)}% de daño de la espada y tajo más grande`, `剣のダメージ+${pctOf(v)}%、斬撃が大きくなる`) },
     bolt: { icon: '✨', get label() { return L('Light bolt', 'Rayo de luz') }, per: 0.8 / 9, // v0.31: el nivel 1 lo desbloquea; del 2 al 10 suma hasta +80%, como antes en el 5
-        text: (v, lv) => (lv <= 1 ? L('shoots light at the nearest enemy', 'dispara luz a la rata más cercana') : L(`light bolt +${pctOf(v - GEAR_SLOTS.bolt.per)}% damage`, `rayo de luz +${pctOf(v - GEAR_SLOTS.bolt.per)}% de daño`, `光の矢のダメージ+${pctOf(v - GEAR_SLOTS.bolt.per)}%`)) },
-    shield: { icon: '🛡️', get label() { return L('Shield', 'Escudo') }, per: 0.04, text: (v) => L(`-${pctOf(v)}% damage taken`, `-${pctOf(v)}% de daño recibido`, `受けるダメージ-${pctOf(v)}%`) },
-    helmet: { icon: HELM_ICON, text_icon: '', get label() { return L('Helmet', 'Casco') }, per: 0.05, text: (v) => L(`class skill recharges ${pctOf(v)}% faster and the divine guardian gets stronger`, `la habilidad de clase se recarga ${pctOf(v)}% más rápido y el guardián divino se vuelve más fuerte`, `クラススキルのチャージが${pctOf(v)}%速くなり、聖なる守護者が強くなる`) },
-    armor: { icon: '🧥', get label() { return L('Armor', 'Armadura') }, per: 0.075, text: (v) => L(`+${pctOf(v)}% max life`, `+${pctOf(v)}% de vida máxima`, `最大HP+${pctOf(v)}%`) },
-    gloves: { icon: '🧤', get label() { return L('Gloves', 'Guantes') }, per: 0.06, text: (v) => L(`+${pctOf(v)}% attack speed`, `+${pctOf(v)}% de velocidad de ataque`, `攻撃速度+${pctOf(v)}%`) },
+        text: (v, lv) => (lv <= 1 ? L('shoots light at the nearest enemy', 'dispara luz a la rata más cercana') : L(messageKey`light bolt +${pctOf(v - GEAR_SLOTS.bolt.per)}% damage`, `rayo de luz +${pctOf(v - GEAR_SLOTS.bolt.per)}% de daño`, `光の矢のダメージ+${pctOf(v - GEAR_SLOTS.bolt.per)}%`)) },
+    shield: { icon: '🛡️', get label() { return L('Shield', 'Escudo') }, per: 0.04, text: (v) => L(messageKey`-${pctOf(v)}% damage taken`, `-${pctOf(v)}% de daño recibido`, `受けるダメージ-${pctOf(v)}%`) },
+    helmet: { icon: HELM_ICON, text_icon: '', get label() { return L('Helmet', 'Casco') }, per: 0.05, text: (v) => L(messageKey`class skill recharges ${pctOf(v)}% faster and the divine guardian gets stronger`, `la habilidad de clase se recarga ${pctOf(v)}% más rápido y el guardián divino se vuelve más fuerte`, `クラススキルのチャージが${pctOf(v)}%速くなり、聖なる守護者が強くなる`) },
+    armor: { icon: '🧥', get label() { return L('Armor', 'Armadura') }, per: 0.075, text: (v) => L(messageKey`+${pctOf(v)}% max life`, `+${pctOf(v)}% de vida máxima`, `最大HP+${pctOf(v)}%`) },
+    gloves: { icon: '🧤', get label() { return L('Gloves', 'Guantes') }, per: 0.06, text: (v) => L(messageKey`+${pctOf(v)}% attack speed`, `+${pctOf(v)}% de velocidad de ataque`, `攻撃速度+${pctOf(v)}%`) },
     pants: { icon: '👖', get label() { return L('Pants', 'Pantalón') }, per: 0.05, text: (v, lv) => (lv >= FX_FROM
-        ? L(`roll recharges ${pctOf(v)}% faster and becomes a ⚡ lightning dash`, `la rodada se recarga ${pctOf(v)}% más rápido y se vuelve un ⚡ salto de rayo`, `ローリングのチャージが${pctOf(v)}%速くなり、⚡稲妻ダッシュになる`)
-        : L(`roll recharges ${pctOf(v)}% faster`, `la rodada se recarga ${pctOf(v)}% más rápido`, `ローリングのチャージが${pctOf(v)}%速くなる`) + (lv === FX_FROM - 1 ? L(' (Lv 5: ⚡ lightning dash)', ' (Lv 5: ⚡ salto de rayo)') : ''))  },
+        ? L(messageKey`roll recharges ${pctOf(v)}% faster and becomes a ⚡ lightning dash`, `la rodada se recarga ${pctOf(v)}% más rápido y se vuelve un ⚡ salto de rayo`, `ローリングのチャージが${pctOf(v)}%速くなり、⚡稲妻ダッシュになる`)
+        : L(messageKey`roll recharges ${pctOf(v)}% faster`, `la rodada se recarga ${pctOf(v)}% más rápido`, `ローリングのチャージが${pctOf(v)}%速くなる`) + (lv === FX_FROM - 1 ? L(' (Lv 5: ⚡ lightning dash)', ' (Lv 5: ⚡ salto de rayo)') : ''))  },
     // v0.29 (Andres: "botas a 125% mejor"): +125% al máximo. v0.30 (Andres: "exagerado" ganar tanto con las
     // primeras botas): ese máximo se alcanza recién en el nivel 60 del personaje, como la Demo; ver BOOTS
-    boots: { icon: '🥾', get label() { return L('Boots', 'Botas') }, per: 0.125, text: (v) => L(`+${pctOf(v)}% move speed`, `+${pctOf(v)}% de velocidad al caminar`, `移動速度+${pctOf(v)}%`) },
+    boots: { icon: '🥾', get label() { return L('Boots', 'Botas') }, per: 0.125, text: (v) => L(messageKey`+${pctOf(v)}% move speed`, `+${pctOf(v)}% de velocidad al caminar`, `移動速度+${pctOf(v)}%`) },
     // poderes de late game: recién aparecen en la elección desde el minuto LATE.fromMs de la partida
-    sky: { icon: '🌩️', get label() { return L("Heaven's Lightning", 'Rayo celestial') }, per: 0, late: true, text: (v, lv) => L(`${SKY.bolts(lv)} bolts strike from the sky every ${(SKY.everyMs(lv) / 1000).toFixed(1)} s`, `${SKY.bolts(lv)} rayos caen del cielo cada ${(SKY.everyMs(lv) / 1000).toFixed(1)} s`, `${(SKY.everyMs(lv) / 1000).toFixed(1)}秒ごとに空から雷が${SKY.bolts(lv)}本落ちる`) },
-    blades: { icon: '🗡️', get label() { return L('Radiant Blades', 'Espadas radiantes') }, per: 0, late: true, text: (v, lv) => L(`${BLADES.count(lv)} swords of light circle you`, `${BLADES.count(lv)} espadas de luz giran a tu alrededor`, `光の剣${BLADES.count(lv)}本があなたの周りを回る`) },
+    sky: { icon: '🌩️', get label() { return L("Heaven's Lightning", 'Rayo celestial') }, per: 0, late: true, text: (v, lv) => L(messageKey`${SKY.bolts(lv)} bolts strike from the sky every ${(SKY.everyMs(lv) / 1000).toFixed(1)} s`, `${SKY.bolts(lv)} rayos caen del cielo cada ${(SKY.everyMs(lv) / 1000).toFixed(1)} s`, `${(SKY.everyMs(lv) / 1000).toFixed(1)}秒ごとに空から雷が${SKY.bolts(lv)}本落ちる`) },
+    blades: { icon: '🗡️', get label() { return L('Radiant Blades', 'Espadas radiantes') }, per: 0, late: true, text: (v, lv) => L(messageKey`${BLADES.count(lv)} swords of light circle you`, `${BLADES.count(lv)} espadas de luz giran a tu alrededor`, `光の剣${BLADES.count(lv)}本があなたの周りを回る`) },
 }
 // Poderes de late game (diseño propio): rayos que caen del cielo sobre los grupos de ratas y espadas de luz
 // que giran alrededor del paladín. Cada nivel suma rayos (y recarga más rápido) o espadas (y más radio).
@@ -296,7 +298,7 @@ const BOSS = {
     dieMs: 1800, // tarda en caer
     killXp: 0,
 }
-// Tres reflejos del equipo actual. Los tiempos usan el reloj de partida.
+// Tres guerreros del Abismo. Los tiempos usan el reloj de partida.
 const DARK = {
     warnMs: 5000,
     waves: [
@@ -307,7 +309,7 @@ const DARK = {
 }
 function reflectionName(rank) {
     const name = [L("Dark Copy", "Copia Oscura", "闇の分身"), L("Fallen Echo", "Eco Caído", "落ちた残響"), L("Abyssal Sovereign", "Soberano del Abismo", "深淵のロード")][rank]
-    return NICK && rank < 2 ? L(name + ' of ' + NICK, name + ' de ' + NICK, NICK + 'の' + name) : name
+    return NICK && rank < 2 ? L(messageKey`${name} of ${NICK}`, name + ' de ' + NICK, NICK + 'の' + name) : name
 }
 // Modo AFK: tu caballero juega solo una Nueva partida normal, pero torpe para no ser mejor que vos: piensa cada
 // medio segundo, a veces va para cualquier lado, mide mal el peligro, tira el ultimate tarde y rueda poco.
@@ -474,7 +476,7 @@ const INV = {
         { id: 'bastion', ml: 650, dmg: 0, red: 0.03, get name() { return L('Sacred Bastion', 'Bastión Sagrado') } },
     ],
     wings: [
-        { id: 'paladin-wings', ml: 400, dmg: 0.05, red: 0.05, name: 'Wings of Paladin' },
+        { id: 'paladin-wings', ml: 400, dmg: 0.05, red: 0.05, get name() { return L('Wings of Paladin', 'Wings of Paladin') } },
     ],
 }
 // Andres: por ahora el Inventario es solo armaduras y alas. Espadas y escudos siguen definidos en INV pero no se
@@ -516,7 +518,7 @@ function invBonus(inv = inventory) {
     return { dmg: Math.min(INV.cap.dmg, dmg), red: Math.min(INV.cap.red, red) }
 }
 /** Texto del bono de un ítem: "+2% daño · -3% daño recibido". */
-const invBonusText = (b) => [b.dmg ? L(`+${pctOf(b.dmg)}% damage`, `+${pctOf(b.dmg)}% de daño`, `ダメージ+${pctOf(b.dmg)}%`) : '', b.red ? L(`-${pctOf(b.red)}% damage taken`, `-${pctOf(b.red)}% de daño recibido`, `受けるダメージ-${pctOf(b.red)}%`) : ''].filter(Boolean).join(' · ')
+const invBonusText = (b) => [b.dmg ? L(messageKey`+${pctOf(b.dmg)}% damage`, `+${pctOf(b.dmg)}% de daño`, `ダメージ+${pctOf(b.dmg)}%`) : '', b.red ? L(messageKey`-${pctOf(b.red)}% damage taken`, `-${pctOf(b.red)}% de daño recibido`, `受けるダメージ-${pctOf(b.red)}%`) : ''].filter(Boolean).join(' · ')
 // v0.29 (Andres): la Demo usa de verdad lo máximo del Inventario, no el tuyo: Armadura del Sol Carmesí y Wings of
 // Paladin, con sus bonos reales (+10% de daño, -11% de daño recibido, dentro del tope) y el +18% de velocidad de las alas
 const DEMO_INV = { armor: INV.armor[INV.armor.length - 1].id, wings: INV.wings[INV.wings.length - 1].id }
@@ -778,8 +780,8 @@ function warmUp() {
     }
     const art = Promise.all([arenaPrep('MEADOW'), arenaPrep('DARK')])
     const pics = Promise.all(imgs.map(wait)).then(() => {
-        // la copia oscura del Titán y la tuya (con la armadura que tenés puesta y la de la Demo): se arman una vez
-        try { titanSheet(); darkSheet(sheetOf(equippedArmor().stage)); darkSheet(sheetOf(INV.armor[INV.armor.length - 1].stage)) } catch (e) { /* se arman al aparecer, como antes */ }
+        // La armadura clásica sin alas queda como respaldo si falta una hoja.
+        try { titanSheet() } catch (e) { /* se arma al aparecer */ }
     })
     return Promise.all([art, pics]).catch(() => {})
 }
@@ -1615,7 +1617,7 @@ function footShadow(s) {
 
 // ================= 2. PARTIDA =================
 // Por ahora tu caballero está solo en la arena: el juego va a pasar a estilo roguelite (enemigos, mapas y mejoras)
-function startGame(mode = 'single', ng = null) {
+function startGame(mode = 'single', ng = null, demoArt = 'retro') {
     // Demo jugable: la misma demo (nivel 60, todo al máximo, alas, la oscuridad y su horda), pero la manejás vos
     const demo = mode === 'demo' || mode === 'demoplay'
     const afk = mode === 'afk' // una Nueva partida normal que juega tu caballero solo (ver AFK)
@@ -1636,7 +1638,7 @@ function startGame(mode = 'single', ng = null) {
     state.player = new Champion(KNIGHT.name, { id: 'you', label: demo ? L('Paladin', 'Paladín') : NICK || L('You', 'Vos'), level: demo ? DEMO.maxLevel : 1 })
     Object.assign(state.player, Terrain.nearestSpot(Terrain.width() / 2 - SIZE / 2, Terrain.height() / 2 - SIZE / 2, SIZE)) // en el medio del mapa
     state.enemies = []
-    state.demo = demo ? { manual: mode === 'demoplay', startAt: clock(), bot: { nextAt: 0, pickAt: 0, ultAt: 0, clumsyAt: clock() + DEMO.bot.clumsyAt[0] + Math.random() * (DEMO.bot.clumsyAt[1] - DEMO.bot.clumsyAt[0]), clumsy: 0 }, god: { lv: 0, nextAt: 0, at: -Infinity } } : null
+    state.demo = demo ? { art: demoArt, manual: mode === 'demoplay', startAt: clock(), bot: { nextAt: 0, pickAt: 0, ultAt: 0, clumsyAt: clock() + DEMO.bot.clumsyAt[0] + Math.random() * (DEMO.bot.clumsyAt[1] - DEMO.bot.clumsyAt[0]), clumsy: 0 }, god: { lv: 0, nextAt: 0, at: -Infinity } } : null
     state.player.team = 'hero'
     state.afk = afk ? { nextAt: 0, pickAt: 0, ultAt: 0, rank: afkRankOf(afkRankChoice).id } : null
     clearInput()
@@ -1710,8 +1712,8 @@ function startGame(mode = 'single', ng = null) {
     else {
         const at = `${MATCH.bossAt / 60000}:00`
         showMapMessage(state.ng
-            ? L(`New Game+${state.ng > 1 ? state.ng : ''}: tougher hordes · the last reflection arrives at ${at}`, `Nueva partida+${state.ng > 1 ? state.ng : ''}: hordas más duras · el último reflejo llega a los ${at}`, `ニューゲーム+${state.ng > 1 ? state.ng : ''}：手ごわい群れ · ${at}に最後の分身が来る`)
-            : L(`Survive the horde · the last reflection arrives at ${at}`, `Sobreviví a la horda · el último reflejo llega a los ${at}`, `群れを生き延びろ · ${at}に最後の分身が来る`), 4500)
+            ? L(messageKey`New Game+${state.ng > 1 ? state.ng : ''}: tougher hordes · the last reflection arrives at ${at}`, `Nueva partida+${state.ng > 1 ? state.ng : ''}: hordas más duras · el último reflejo llega a los ${at}`, `ニューゲーム+${state.ng > 1 ? state.ng : ''}：手ごわい群れ · ${at}に最後の分身が来る`)
+            : L(messageKey`Survive the horde · the last reflection arrives at ${at}`, `Sobreviví a la horda · el último reflejo llega a los ${at}`, `群れを生き延びろ · ${at}に最後の分身が来る`), 4500)
     }
 }
 
@@ -1815,14 +1817,14 @@ function landHit(target, damage, killed, ownerId, mult, now, excellent = false) 
                 dropGems(victim, state.demo ? DEMO.killXp(killer.level) : (victim.xp ?? 1) * (victim.boss ? 1 : FOE.xpK), now)
             } else if (killer === state.player) {
                 state.kills++
-                setPlayerLevel(level, L(`You defeated ${victim.label}!`, `¡Venciste a ${victim.label}!`, `${victim.label}を倒した！`))
+                setPlayerLevel(level, L(messageKey`You defeated ${victim.label}!`, `¡Venciste a ${victim.label}!`, `${victim.label}を倒した！`))
             } else if (!killer.foe && level !== killer.level) {
                 Combat.levelUp(killer, level)
             }
         }
         if (victim.boss) (victim.copy ? copyDefeated(now) : victim.invader ? invaderDefeated(now) : bossDefeated(now))
         if (victim === state.player) {
-            showMapMessage(L(`${killer ? killer.label : 'Someone'} defeated you 💀 Back in ${Combat.RESPAWN_MS / 1000} s…`, `${killer ? killer.label : 'Alguien'} te venció 💀 Volvés en ${Combat.RESPAWN_MS / 1000} s…`, `${killer ? killer.label : '誰か'}に倒された 💀 ${Combat.RESPAWN_MS / 1000}秒後に復活…`))
+            showMapMessage(L(messageKey`${killer ? killer.label : L('Someone', 'Alguien')} defeated you 💀 Back in ${Combat.RESPAWN_MS / 1000} s…`, `${killer ? killer.label : 'Alguien'} te venció 💀 Volvés en ${Combat.RESPAWN_MS / 1000} s…`, `${killer ? killer.label : '誰か'}に倒された 💀 ${Combat.RESPAWN_MS / 1000}秒後に復活…`))
         }
     }
 }
@@ -3055,9 +3057,9 @@ function gainMaster(amount) {
     const fresh = INV_SLOTS.flatMap((slot) => INV[slot]).filter((it) => it.ml > master.lv - up && it.ml <= master.lv)
     if (fresh.length) {
         const names = fresh.map((it) => it.name).join(', ')
-        showMapMessage(L(`⭐ Master level ${master.lv}! 🔓 New in the Inventory: ${names}`, `⭐ ¡Master level ${master.lv}! 🔓 Nuevo en el Inventario: ${names}`, `⭐ Master Lv.${master.lv}！ 🔓 インベントリに新しいアイテム：${names}`), 5000)
+        showMapMessage(L(messageKey`⭐ Master level ${master.lv}! 🔓 New in the Inventory: ${names}`, `⭐ ¡Master level ${master.lv}! 🔓 Nuevo en el Inventario: ${names}`, `⭐ Master Lv.${master.lv}！ 🔓 インベントリに新しいアイテム：${names}`), 5000)
         sound?.pickup?.()
-    } else showMapMessage(L(`⭐ Master level ${master.lv}!`, `⭐ ¡Master level ${master.lv}!`, `⭐ Master Lv.${master.lv}！`), 2500)
+    } else showMapMessage(L(messageKey`⭐ Master level ${master.lv}!`, `⭐ ¡Master level ${master.lv}!`, `⭐ Master Lv.${master.lv}！`), 2500)
     nickDialog.refresh()
 }
 
@@ -3065,8 +3067,8 @@ function gainMaster(amount) {
 function masterLine() {
     const up = state.match?.masterUp || 0
     const gained = up ? ` (+${up})` : ''
-    if (master.lv >= MASTER.max) return L(`⭐ Master level ${master.lv}${gained} · max`, `⭐ Master level ${master.lv}${gained} · máximo`, `⭐ Master Lv.${master.lv}${gained} · 最大`)
-    return L(`⭐ Master level ${master.lv}${gained} · ${Math.floor(master.xp)}/${masterNeed(master.lv)} XP to the next`, `⭐ Master level ${master.lv}${gained} · ${Math.floor(master.xp)}/${masterNeed(master.lv)} XP para el siguiente`, `⭐ Master Lv.${master.lv}${gained} · 次まで ${Math.floor(master.xp)}/${masterNeed(master.lv)} XP`)
+    if (master.lv >= MASTER.max) return L(messageKey`⭐ Master level ${master.lv}${gained} · max`, `⭐ Master level ${master.lv}${gained} · máximo`, `⭐ Master Lv.${master.lv}${gained} · 最大`)
+    return L(messageKey`⭐ Master level ${master.lv}${gained} · ${Math.floor(master.xp)}/${masterNeed(master.lv)} XP to the next`, `⭐ Master level ${master.lv}${gained} · ${Math.floor(master.xp)}/${masterNeed(master.lv)} XP para el siguiente`, `⭐ Master Lv.${master.lv}${gained} · 次まで ${Math.floor(master.xp)}/${masterNeed(master.lv)} XP`)
 }
 
 /** Gemas que vuelan hacia el caballero, imanes que aparecen y se juntan. */
@@ -3312,7 +3314,7 @@ function ascensionTitle(label, auto, count = 1) {
     }
     hint.textContent = (auto ? L('Automatic selection', 'Elección automática', '自動でえらぶ') :
         L('Choose an upgrade', 'Elegí una mejora', '強化を1つ選んでください')) +
-        (count > 1 ? L(' · ' + count + ' left', ' · Quedan ' + count, ' · 残り' + count) : '')
+        (count > 1 ? L(messageKey` · ${count} left`, ' · Quedan ' + count, ' · 残り' + count) : '')
 }
 const godGlyph = {
     guardian: 'M16 2L20 12L29 15L20 18L16 30L12 18L3 15L12 12Z M16 9V22 M6 4V10M3 7H9 M26 21V27M23 24H29',
@@ -3337,7 +3339,7 @@ function openGodPick() {
         btn.innerHTML = `<span class="gear-key">${i + 1}</span>`
             + `<span class="gear-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${godGlyph[u.id]}"/></svg></span>`
             + `<span class="gear-name">${u.name()}</span>`
-            + `<span class="gear-note">${L(`Up to god level ${now + 1}`, `Sube a Nivel Dios ${now + 1}`, `神レベル${now + 1}へ`)}</span>`
+            + `<span class="gear-note">${L(messageKey`Up to god level ${now + 1}`, `Sube a Nivel Dios ${now + 1}`, `神レベル${now + 1}へ`)}</span>`
         btn.addEventListener('click', () => { if (!demoAuto()) pickGod(i) }) // en la Demo elige el bot
         dom.gearCards.appendChild(btn)
     })
@@ -3360,7 +3362,7 @@ function pickGod(i) {
     card?.classList.add('is-picked')
     sound?.upgrade?.()
     closeGearPick()
-    showMapMessage(L(`${u.icon} ${u.name()}: god level ${g.ups[u.id]}`, `${u.icon} ${u.name()}: Nivel Dios ${g.ups[u.id]}`, `${u.icon} ${u.name()}：神レベル${g.ups[u.id]}`), 3000)
+    showMapMessage(L(messageKey`${u.icon} ${u.name()}: god level ${g.ups[u.id]}`, `${u.icon} ${u.name()}: Nivel Dios ${g.ups[u.id]}`, `${u.icon} ${u.name()}：神レベル${g.ups[u.id]}`), 3000)
 }
 
 /** Demo: con la elección de Nivel Dios abierta, el bot tarda unos segundos y elige una al azar (ts: hora real). */
@@ -3651,7 +3653,7 @@ function demoDefeat(survived = false) {
     d.restartAt = performance.now() + DEMO.death.restartMs // reloj real: la partida queda quieta
     dom.endTitle.textContent = survived ? L('The paladin held out!', '¡El paladín aguantó!', '聖騎士は最後まで耐えた！') : L('The paladin fell', 'El paladín cayó')
     const t = fmtTime(survived ? DEMO.matchMs : d.diedAt - d.startAt)
-    const lasted = Object.assign(document.createElement('p'), { textContent: survived ? L(`He survived the full ${t} against the horde`, `Aguantó los ${t} enteros contra la horda`, `群れを相手に${t}すべて耐えた`) : L(`He held out ${t} against the horde`, `Aguantó ${t} contra la horda`, `群れを相手に${t}耐えた`) })
+    const lasted = Object.assign(document.createElement('p'), { textContent: survived ? L(messageKey`He survived the full ${t} against the horde`, `Aguantó los ${t} enteros contra la horda`, `群れを相手に${t}すべて耐えた`) : L(messageKey`He held out ${t} against the horde`, `Aguantó ${t} contra la horda`, `群れを相手に${t}耐えた`) })
     d.countEl = document.createElement('p')
     dom.endText.replaceChildren(lasted, d.countEl)
     demoCountdown(performance.now())
@@ -3667,9 +3669,9 @@ function demoCountdown(ts) {
     const d = state.demo
     if (!d?.restartAt) return
     const left = Math.max(0, Math.ceil((d.restartAt - ts) / 1000))
-    const txt = L(`The demo starts again in ${left} s`, `La demo vuelve a empezar en ${left} s`, `${left}秒後にデモが再開します`)
+    const txt = L(messageKey`The demo starts again in ${left} s`, `La demo vuelve a empezar en ${left} s`, `${left}秒後にデモが再開します`)
     if (d.countEl && d.countEl.textContent !== txt) d.countEl.textContent = txt
-    if (ts >= d.restartAt) startGame(d.manual ? 'demoplay' : 'demo')
+    if (ts >= d.restartAt) startGame(d.manual ? 'demoplay' : 'demo', null, d.art)
 }
 
 // v0.29 (Andres): con la vida en rojo hay una chance chica de que aparezca un pollo cerca del caballero.
@@ -4073,7 +4075,7 @@ function updateAfkBadge() {
         small.style.setProperty('--chars', String(small.textContent.length))
         el.replaceChildren(big, small)
     } else if (meadowPreview) el.textContent = L('DEMO 2 · Meadows · AFK · Not saved', 'DEMO 2 · Praderas · AFK · Sin guardado', 'デモ 2 · 草原 · AFK · 保存なし')
-    else el.textContent = L(`AFK · ${afkRankOf(state.afk?.rank).name} · 33% Master Lv. XP · Esc for the menu`, `AFK · ${afkRankOf(state.afk?.rank).name} · 33% XP de Master Lv. · Esc para el menú`, `AFK · ${afkRankOf(state.afk?.rank).name} · Master Lv.経験値33% · Escでメニュー`)
+    else el.textContent = L(messageKey`AFK · ${afkRankOf(state.afk?.rank).name} · 33% Master Lv. XP · Esc for the menu`, `AFK · ${afkRankOf(state.afk?.rank).name} · 33% XP de Master Lv. · Esc para el menú`, `AFK · ${afkRankOf(state.afk?.rank).name} · Master Lv.経験値33% · Escでメニュー`)
 }
 
 
@@ -4225,7 +4227,7 @@ class Foe {
         this.team = 'foes'
         this.element = element
         this.special = special // rata especial: su mordida deja el efecto de su elemento (HEX)
-        this.label = ELEMENTS[element] ? L(`${ELEMENTS[element].label} rat`, `rata de ${ELEMENTS[element].label.toLowerCase()}`, `${ELEMENTS[element].label}のネズミ`) : L('Rat', 'una rata')
+        this.label = ELEMENTS[element] ? L(messageKey`${ELEMENTS[element].label} rat`, `rata de ${ELEMENTS[element].label.toLowerCase()}`, `${ELEMENTS[element].label}のネズミ`) : L('Rat', 'una rata')
         this.level = level
         const t = RAT_TIER[tier] || FOE_KINDS[tier] || null
         this.kind = FOE_KINDS[tier] ? tier : 'rat' // rata, murciélago o mímico
@@ -4354,7 +4356,6 @@ class Foe {
         let r = this.rd
         if (pass === 'shadow' || pass === 'all' || !r || r.f !== view.frame) {
             const cfg = MONSTER[this.kind] || RAT
-            const img = this.kind === 'rat' ? ratSheet(this.element) : monsterSheet(this.kind)
             const p = state.player
             if (p && !this.dead) this.faceLeft = p.x + p.size / 2 < this.x + this.size / 2
             const angry = hasArenaBonus(this)
@@ -4363,17 +4364,27 @@ class Foe {
             if (this.dead) { anim = 'die'; t = view.time - this.diedAt }
             else if (view.time - this.hitAt < 180) { anim = 'hurt'; t = view.time - this.hitAt }
             else if (p && !p.dead && Math.hypot(p.x - this.x, p.y - this.y) < touchDist(this, p) * 1.15) anim = 'bite'
-            const [row, count, ms] = cfg.rows[anim]
-            const frame = anim === 'run' || anim === 'bite' ? Math.floor(t / ms) % count : Math.min(count - 1, Math.floor(t / ms))
             const fade = this.dead ? clamp(1 - (view.time - this.diedAt - 450) / (FOE.puffMs - 450), 0, 1) : 1
-            const w = Math.round(s * cfg.drawK * (this.kind === 'rat' ? 1 : this.size / SIZE))
-            const h = Math.round(w * cfg.fh / cfg.fw)
-            const k = w / cfg.fw
             // el murciélago va en el aire: su sombra queda en el piso y él flota arriba, subiendo y bajando
             const lift = cfg.hover && !this.dead ? Math.round(s * cfg.hover * (1 + 0.15 * Math.sin(view.time / 160 + this.seed))) : 0
-            r = this.rd = { f: view.frame, cfg, img, angry, row, frame, fade, w, h, k, lift }
+            if (state.demo?.art === 'cover' && CreatureArt.kinds[this.kind]) {
+                r = CreatureArt.pose(this, this.kind === 'rat' ? s : SIZE * view.world, view.time, anim, t, lift)
+            } else {
+                const img = this.kind === 'rat' ? ratSheet(this.element) : monsterSheet(this.kind)
+                const [row, count, ms] = cfg.rows[anim]
+                const frame = anim === 'run' || anim === 'bite' ? Math.floor(t / ms) % count : Math.min(count - 1, Math.floor(t / ms))
+                const w = Math.round(s * cfg.drawK * (this.kind === 'rat' ? 1 : this.size / SIZE))
+                const h = Math.round(w * cfg.fh / cfg.fw)
+                const k = w / cfg.fw
+                r = { img, row, frame, w, h, fw: cfg.fw, fh: cfg.fh, dx: Math.round(-cfg.footX * k), dy: Math.round(-cfg.footY * k) - lift }
+            }
+            r.f = view.frame
+            r.angry = angry
+            r.fade = fade
+            r.lift = lift
+            this.rd = r
         }
-        const { cfg, img, angry, row, frame, fade, w, h, k, lift } = r
+        const { img, angry, row, frame, fade, w, h, fw, fh, dx, dy } = r
         if (fade <= 0) return
         // v0.33: las ratas se dibujan en tres pasadas (ver drawFoes): primero todas las sombras y los brillos de las
         // élite, después todos los cuerpos y al final todas las barritas de vida. El celular junta en un solo dibujo
@@ -4410,7 +4421,7 @@ class Foe {
             ctx.globalAlpha = fade
             const b = foeBase, sx = this.faceLeft ? -1 : 1
             ctx.setTransform(b.a * sx, b.b * sx, b.c, b.d, b.a * cx + b.c * feet + b.e, b.b * cx + b.d * feet + b.f)
-            ctx.drawImage(img, frame * cfg.fw, row * cfg.fh, cfg.fw, cfg.fh, Math.round(-cfg.footX * k), Math.round(-cfg.footY * k) - lift, w, h)
+            ctx.drawImage(img, frame * fw, row * fh, fw, fh, dx, dy, w, h)
             ctx.setTransform(b)
             ctx.globalAlpha = 1
             return
@@ -4421,7 +4432,7 @@ class Foe {
             ctx.imageSmoothingEnabled = false
             ctx.translate(cx, feet)
             if (this.faceLeft) ctx.scale(-1, 1)
-            ctx.drawImage(img, frame * cfg.fw, row * cfg.fh, cfg.fw, cfg.fh, Math.round(-cfg.footX * k), Math.round(-cfg.footY * k) - lift, w, h)
+            ctx.drawImage(img, frame * fw, row * fh, fw, fh, dx, dy, w, h)
         } else {
             ctx.fillStyle = `rgb(${rgb})`
             ctx.fillRect(cx - s * 0.35, feet - s * 0.35, s * 0.7, s * 0.35)
@@ -4485,125 +4496,9 @@ const titanSheet = (() => {
         return canvas
     }
 })()
-/** Tu hoja de sprites (armadura y etapa actuales) pasada a morado oscuro, para la copia oscura. Una vez por hoja. */
-const darkSheet = (() => {
-    const cache = new Map()
-    return (src) => {
-        let it = cache.get(src)
-        if (!it) {
-            it = { img: new Image(), canvas: null }
-            it.img.src = src
-            cache.set(src, it)
-        }
-        if (it.canvas) return it.canvas
-        const img = it.img
-        if (!img.complete || !img.naturalWidth || typeof document === 'undefined') return null
-        const c = document.createElement('canvas')
-        c.width = img.naturalWidth
-        c.height = img.naturalHeight
-        const g = c.getContext('2d')
-        g.drawImage(img, 0, 0)
-        try {
-            const data = g.getImageData(0, 0, c.width, c.height)
-            const d = data.data
-            for (let i = 0; i < d.length; i += 4) {
-                if (!d[i + 3]) continue
-                const k = ((0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255) ** 1.2
-                d[i] = 14 + k * 164; d[i + 1] = 6 + k * 85; d[i + 2] = 31 + k * 208 // morado oscuro
-            }
-            g.putImageData(data, 0, 0)
-        } catch (e) {
-            g.globalCompositeOperation = 'source-atop'
-            g.fillStyle = 'rgba(40, 8, 60, 0.85)'
-            g.fillRect(0, 0, c.width, c.height)
-        }
-        it.canvas = c
-        return c
-    }
-})()
 // dónde queda la cabeza en cada dirección del cuadro (x, y en píxeles de la hoja), para los ojos rojos.
 // De espaldas (5, 6 y 7) no se le ven.
 const TITAN_HEAD = [[45, 24], [39, 26], [36, 24], [38, 22], [35, 20], null, null, null]
-
-// Fragmentos de obsidiana articulados en el manto. El aura no inflige daño.
-function drawShadowMantle(g, rank, x, feet, h, now, pulse) {
-    const royal = rank === 2
-    const [dark,facet,rim,light] = [
-        ['#241536','#503071','#9670bf','#ceb1ed'],
-        ['#410e28','#a31639','#ff4053','#ffceba'],
-        ['#501622','#b74820','#ffac38','#fff3bd'],
-    ][rank]
-    const shard = (points,color) => {
-        g.fillStyle=color
-        g.beginPath()
-        for (const [u,v] of points) g.lineTo(u,v)
-        g.closePath()
-        g.fill()
-    }
-    g.save()
-    g.translate(x, feet-h*.36)
-    g.scale(h/100,h/100)
-    if (rank) {
-        const glow=g.createRadialGradient(0,-7,4,0,-7,43)
-        glow.addColorStop(0,royal?'#ff9b3caf':'#fc15498c')
-        glow.addColorStop(1,royal?'#df560000':'#a8024600')
-        g.fillStyle=glow
-        g.fillRect(-44,-51,88,88)
-        g.save()
-        g.translate(0,-7)
-        g.rotate(now/2800)
-        g.strokeStyle=rim
-        g.lineWidth=.72
-        g.globalAlpha*=.67+.32*pulse
-        for(let j=0;j<8;j++){
-            g.rotate(Math.PI/4)
-            g.beginPath()
-            g.arc(0,0,26,.07,.69)
-            g.stroke()
-            shard([[23,0],[26,-1.3],[30,0],[26,1.3]],light)
-        }
-        g.restore()
-    }
-    for (const sign of [-1,1]) {
-        g.save()
-        g.scale(sign,1)
-        g.rotate(.045*Math.sin(now/410))
-        // Cada hilera suma una pluma de cristal y una arista iluminada.
-        const span=rank === 0 ? 0.76 : royal ? 1.1 : 1
-        g.scale(span,span)
-        for(let i=3+rank;i>=0;i--){
-            const u=[26,35,37,32,25,18][i]
-            const v=[-33,-22,-10,4,16,24][i]+1.65*Math.sin(now/400-i*.55)
-            const k=14+i*.7, y=-12+i*5.6
-            shard([[4,9],[k-4,y-4],[u-6,v+2],[u,v],[u-4,v+10],[k,y+7],[6,13]],'#100b1f')
-            shard([[6,6],[k,y-3],[u,v],[k+2,y+1]],dark)
-            shard([[k,y-3],[u,v],[u-5,v+5],[k,y+3]],facet)
-            shard([[k,y-3],[u,v],[u-4,v+2]],rim)
-            shard([[k,y],[u-4,v+4],[k+1,y+2]],rank?light:rim)
-            if(rank)shard([[k-2,y],[k,y-2],[k+2,y],[k,y+4]],rim)
-        }
-        g.restore()
-    }
-    if(royal){
-        g.save()
-        g.translate(0,-16)
-        g.lineWidth=1.2
-        g.strokeStyle=light
-        g.beginPath()
-        g.arc(0,0,18,0,Math.PI*2)
-        g.stroke()
-        for(let i=-3;i<=3;i++){
-            g.save()
-            g.rotate(i*.36)
-            const tip=-29+Math.abs(i)*2-pulse
-            shard([[-3,-19],[0,tip],[3,-19]],rim)
-            shard([[0,-19],[0,tip],[2,-19]],light)
-            g.restore()
-        }
-        g.restore()
-    }
-    g.restore()
-}
 
 class Boss extends Foe {
     /** opt (invasión de la demo): invader, id, scale (tamaño) y hpK (vida), respecto del Titán del mapa 1. */
@@ -4615,8 +4510,7 @@ class Boss extends Foe {
         this.boss = true
         this.invader = Boolean(opt.invader)
         this.eclipse = this.invader
-        this.copy = Boolean(opt.copy) // la copia oscura de tu caballero
-        this.sheetSrc = opt.sheet || null
+        this.copy = Boolean(opt.copy) // encuentro con un guerrero del Abismo
         this.reachK = opt.reachK || 1
         this.label = this.copy ? L('your dark copy', 'tu copia oscura') : this.invader ? L('an invading Titan', 'un titán invasor') : BOSS.name
         this.icon = BOSS.icon
@@ -4680,7 +4574,7 @@ class Boss extends Foe {
         const rage = this.enraged ? 1 : 0
         const pulse = 0.5 + 0.5 * Math.sin(now / 220)
         if (!this.dead) this.drawTelegraph(view, cx, feet)
-        if (this.invader && typeof BridgeTitan !== "undefined" && BridgeTitan.draw(ctx, this, now, cx, feet, h, fade, Math.floor(pose.row / 8) === SHEET.anims.run.row)) return
+        if ((this.invader || this.copy) && typeof BridgeTitan !== "undefined" && BridgeTitan.draw(ctx, this, now, cx, feet, h, fade, Math.floor(pose.row / 8) === SHEET.anims.run.row)) return
         ctx.save()
         ctx.globalAlpha = fade
         // aura oscura detrás (roja cuando se enfurece) y humo que sube
@@ -4703,8 +4597,7 @@ class Boss extends Foe {
         ctx.beginPath()
         ctx.ellipse(cx, feet, w * 0.28, h * 0.06, 0, 0, Math.PI * 2)
         ctx.fill()
-        if (this.copy && !this.dead) drawShadowMantle(ctx, this.rank, cx, feet, h, now, pulse)
-        const sheet = this.sheetSrc ? darkSheet(this.sheetSrc) : titanSheet()
+        const sheet = titanSheet()
         const shake = now - this.hitAt < 140 ? (Math.floor(now / 40) % 2 ? u : -u) : 0
         if (sheet) {
             ctx.imageSmoothingEnabled = false
@@ -4850,8 +4743,8 @@ function titanRules(b, now) {
         state.quake = { at: now, ms: 900, px: b.invader || b.copy ? 5 : 8 }
         if (!b.invader && !b.copy) state.flash = { at: now, ms: 500, rgb: '160, 20, 30' }
         sound?.titan?.('cry')
-        if (b.copy) showMapMessage(L('🌑 ' + b.label + ' is enraged!', '🌑 ¡' + b.label + ' se enfurece!', '🌑 ' + b.label + 'が怒り狂った！'), 3000)
-        else if (!b.invader) showMapMessage(L(`${BOSS.icon} The ${BOSS.name} is enraged!`, `${BOSS.icon} ¡El ${BOSS.name} se enfurece!`, `${BOSS.icon} ${BOSS.name}が怒り狂った！`), 3000)
+        if (b.copy) showMapMessage(L(messageKey`🌑 ${b.label} is enraged!`, '🌑 ¡' + b.label + ' se enfurece!', '🌑 ' + b.label + 'が怒り狂った！'), 3000)
+        else if (!b.invader) showMapMessage(L(messageKey`${BOSS.icon} The ${BOSS.name} is enraged!`, `${BOSS.icon} ¡El ${BOSS.name} se enfurece!`, `${BOSS.icon} ${BOSS.name}が怒り狂った！`), 3000)
     }
     const pace = b.enraged ? BOSS.rage.pace : 1
     // la embestida pega una vez si te alcanza
@@ -4926,7 +4819,7 @@ function bossDefeated(now, label = BOSS.name) {
     state.wingFx = now
     sound?.fanfare()
     sound?.pickup()
-    showMapMessage(L(`${BOSS.icon} ${label} defeated!`, `${BOSS.icon} ¡Venciste al ${label}!`, `${BOSS.icon} ${label}を倒した！`), 5000)
+    showMapMessage(L(messageKey`${BOSS.icon} ${label} defeated!`, `${BOSS.icon} ¡Venciste al ${label}!`, `${BOSS.icon} ${label}を倒した！`), 5000)
     for (const e of state.enemies) if (e.foe && !e.dead) { e.dead = true; e.diedAt = now } // la horda se deshace
 }
 
@@ -4937,6 +4830,7 @@ function darkCopyRules(now, elapsed, m = state.match) {
     if (!wave || elapsed < wave.atMs - DARK.warnMs) return
     if (!m.darkWarnAt) {
         m.darkWarnAt = now
+        if (typeof BridgeTitan !== 'undefined') BridgeTitan.guardSheet(rank)
         sound?.titan?.('warning')
         showMapMessage(L('🌑 Something dark is following you…', '🌑 Algo oscuro te sigue los pasos…'), DARK.warnMs)
     }
@@ -4953,7 +4847,7 @@ function darkCopyRules(now, elapsed, m = state.match) {
     spawnDarkCopy(now, m, rank, wave)
 }
 
-/** Aparece la copia oscura cerca: tu armadura y tu etapa de ahora, en morado oscuro con ojos rojos. */
+/** Cada encuentro conserva su propia silueta incluso si el jugador cambia de armadura. */
 function spawnDarkCopy(now, m, rank, wave) {
     const p = state.player
     if (!p || p.dead) return
@@ -4975,7 +4869,6 @@ function spawnDarkCopy(now, m, rank, wave) {
     }
     const copy = new Boss(spot || Terrain.randomSpot(size), now, {
         copy: true, id: 'dark-copy-' + rank, ...wave,
-        sheet: p.sheet || sheetOf(lookStage(p.level)), // tu look de ahora (la armadura del Inventario)
     })
     copy.rank = rank
     copy.label = reflectionName(rank)
@@ -5004,7 +4897,7 @@ function copyDefeated(now) {
     if (state.shadowPreview || (m && !m.boss && !m.winAt)) sound?.music?.play?.(themeOf(LEVEL_1.map) === 'SHADOW' ? 'dark' : 'level1')
     sound?.fanfare?.()
     const name = (m || state.shadowPreview).darkCopy.label
-    showMapMessage('🌑 ' + L('Defeated: ' + name, 'Venciste a ' + name, name + 'を撃破'), 4000)
+    showMapMessage('🌑 ' + L(messageKey`Defeated: ${name}`, 'Venciste a ' + name, name + 'を撃破'), 4000)
 }
 
 /** Aviso de la copia oscura: la pantalla late en morado desde los bordes y el cartel titila arriba. */
@@ -5797,9 +5690,9 @@ function endTrial(now) {
     state.picks = 0
     closeGearPick()
     const p = state.player
-    dom.endTitle.textContent = NICK ? L(`Victory, ${NICK}!`, `¡Victoria, ${NICK}!`, `${NICK}さん、勝利！`) : L('Victory!', '¡Victoria!')
+    dom.endTitle.textContent = NICK ? L(messageKey`Victory, ${NICK}!`, `¡Victoria, ${NICK}!`, `${NICK}さん、勝利！`) : L('Victory!', '¡Victoria!')
     const lines = [
-        L(`${BOSS.icon} You beat the ${m.finalName || BOSS.name} at ${fmtTime(m.bossDoneAt || now - m.at)} · Lv ${p.level} · ${state.kills} enemies defeated`, `${BOSS.icon} Venciste al ${m.finalName || BOSS.name} a los ${fmtTime(m.bossDoneAt || now - m.at)} · Lv ${p.level} · ${state.kills} enemigos derrotados`, `${BOSS.icon} ${fmtTime(m.bossDoneAt || now - m.at)}で${m.finalName || BOSS.name}を撃破 · Lv ${p.level} · 敵${state.kills}体撃破`),
+        L(messageKey`${BOSS.icon} You beat the ${m.finalName || BOSS.name} at ${fmtTime(m.bossDoneAt || now - m.at)} · Lv ${p.level} · ${state.kills} enemies defeated`, `${BOSS.icon} Venciste al ${m.finalName || BOSS.name} a los ${fmtTime(m.bossDoneAt || now - m.at)} · Lv ${p.level} · ${state.kills} enemigos derrotados`, `${BOSS.icon} ${fmtTime(m.bossDoneAt || now - m.at)}で${m.finalName || BOSS.name}を撃破 · Lv ${p.level} · 敵${state.kills}体撃破`),
         masterLine(),
         L("You reached the end of the trial. The full game is in development and not for sale yet.", 'Llegaste al final de la prueba. El juego completo está en desarrollo y todavía no está a la venta.'),
     ]
@@ -5823,9 +5716,9 @@ function endMatch(now, won) {
     closeGearPick()
     const p = state.player
     const time = fmtTime((won ? m.bossDoneAt : now - m.at) || 0)
-    dom.endTitle.textContent = won ? (NICK ? L(`Victory, ${NICK}!`, `¡Victoria, ${NICK}!`, `${NICK}さん、勝利！`) : L('Victory!', '¡Victoria!')) : NICK ? L(`Defeated, ${NICK}`, `Derrota, ${NICK}`, `${NICK}さん、敗北`) : L('Defeated', 'Derrota')
+    dom.endTitle.textContent = won ? (NICK ? L(messageKey`Victory, ${NICK}!`, `¡Victoria, ${NICK}!`, `${NICK}さん、勝利！`) : L('Victory!', '¡Victoria!')) : NICK ? L(messageKey`Defeated, ${NICK}`, `Derrota, ${NICK}`, `${NICK}さん、敗北`) : L('Defeated', 'Derrota')
     const lines = won
-        ? [L(`${BOSS.icon} You beat the ${m.finalName || BOSS.name} at ${time}`, `${BOSS.icon} Venciste al ${m.finalName || BOSS.name} a los ${time}`, `${BOSS.icon} ${time}で${m.finalName || BOSS.name}を撃破`), L(`Lv ${p.level} · ${state.kills} enemies defeated`, `Lv ${p.level} · ${state.kills} enemigos derrotados`, `Lv ${p.level} · 敵${state.kills}体撃破`), L(`New Game+${ngLabel((state.ng || 0) + 1)} unlocked: tougher hordes`, `Nueva partida+${ngLabel((state.ng || 0) + 1)} desbloqueada: hordas más duras`, `ニューゲーム+${ngLabel((state.ng || 0) + 1)}解放：手ごわい群れ`)]
+        ? [L(messageKey`${BOSS.icon} You beat the ${m.finalName || BOSS.name} at ${time}`, `${BOSS.icon} Venciste al ${m.finalName || BOSS.name} a los ${time}`, `${BOSS.icon} ${time}で${m.finalName || BOSS.name}を撃破`), L(messageKey`Lv ${p.level} · ${state.kills} enemies defeated`, `Lv ${p.level} · ${state.kills} enemigos derrotados`, `Lv ${p.level} · 敵${state.kills}体撃破`), L(messageKey`New Game+${ngLabel((state.ng || 0) + 1)} unlocked: tougher hordes`, `Nueva partida+${ngLabel((state.ng || 0) + 1)} desbloqueada: hordas más duras`, `ニューゲーム+${ngLabel((state.ng || 0) + 1)}解放：手ごわい群れ`)]
         : [] // Andres: en la derrota, sin "la horda te atrapó" ni las ratas eliminadas; solo el master level
     lines.push(masterLine())
     dom.endText.replaceChildren(...lines.map((t) => Object.assign(document.createElement('p'), { textContent: t })))
@@ -5855,7 +5748,7 @@ function reviveOffer(won) {
     dom.againButton.dataset.revive = can ? '1' : ''
     if (!can) return
     // todavía no perdiste: "Caíste" y Continuar apagado hasta sacar el corazón del cofre
-    dom.endTitle.textContent = NICK ? L(`You fell, ${NICK}!`, `¡Caíste, ${NICK}!`, `${NICK}さん、倒れた！`) : L('You fell!', '¡Caíste!')
+    dom.endTitle.textContent = NICK ? L(messageKey`You fell, ${NICK}!`, `¡Caíste, ${NICK}!`, `${NICK}さん、倒れた！`) : L('You fell!', '¡Caíste!')
     dom.againButton.textContent = L('Continue', 'Continuar')
     dom.againButton.disabled = true
     m.reviveTaps = 0
@@ -5868,8 +5761,8 @@ function reviveHint() {
     const m = state.match
     const need = REVIVE.taps - (m.reviveTaps || 0)
     dom.reviveHint.textContent = m.reviveTaps
-        ? L(`${need} more ${need === 1 ? 'tap' : 'taps'}…`, `${need} ${need === 1 ? 'toque más' : 'toques más'}…`, `あと${need}回タップ…`)
-        : L(`Tap the chest ${REVIVE.taps} times to get a heart`, `Tocá el cofre ${REVIVE.taps} veces para sacar un corazón`, `宝箱を${REVIVE.taps}回タップしてハートを手に入れよう`)
+        ? L(messageKey`${need} more ${need === 1 ? L('tap', 'toque') : L('taps', 'toques')}…`, `${need} ${need === 1 ? 'toque más' : 'toques más'}…`, `あと${need}回タップ…`)
+        : L(messageKey`Tap the chest ${REVIVE.taps} times to get a heart`, `Tocá el cofre ${REVIVE.taps} veces para sacar un corazón`, `宝箱を${REVIVE.taps}回タップしてハートを手に入れよう`)
 }
 
 function reviveTap() {
@@ -6381,7 +6274,7 @@ function waveRules(now, dt) {
         p.exc = { ...p.exc, [item.piece]: true }
         sound?.equip?.()
         const pct = Math.round(excChance(p) * 100)
-        showMapMessage(L(`✦ ${EXC_SET[item.piece]}! Excellent damage chance: ${pct}%`, `✦ ¡${EXC_SET[item.piece]}! Chance de golpe excelente: ${pct}%`, `✦ ${EXC_SET[item.piece]}！エクセレント攻撃の確率：${pct}%`), 3000)
+        showMapMessage(L(messageKey`✦ ${EXC_SET[item.piece]}! Excellent damage chance: ${pct}%`, `✦ ¡${EXC_SET[item.piece]}! Chance de golpe excelente: ${pct}%`, `✦ ${EXC_SET[item.piece]}！エクセレント攻撃の確率：${pct}%`), 3000)
         updateGearBar()
     }
 }
@@ -6458,7 +6351,7 @@ function invasionRules(now) {
             inv.n++
             inv.spawnAt = now
             sound?.music?.play?.('boss') // la invasión pelea con la música del jefe
-            state.bossIntro = { name: L('Titan invasion', 'Invasión de titanes'), title: L(`${cfg.count} Titans are coming`, `Llegan ${cfg.count} titanes`, `タイタンが${cfg.count}体やって来る`) }
+            state.bossIntro = { name: L('Titan invasion', 'Invasión de titanes'), title: L(messageKey`${cfg.count} Titans are coming`, `Llegan ${cfg.count} titanes`, `タイタンが${cfg.count}体やって来る`) }
             state.bossIntroAt = now
             state.flash = { at: now, ms: 650, rgb: '120, 10, 30' }
         }
@@ -6688,7 +6581,7 @@ function eatFood(now, heal = FOOD.heal) {
     sound?.pickup()
     if (healed > 0) addHealNumber(p, healed, now)
     const all = healed + Math.round(tail)
-    showMapMessage(L(`🍗 Chicken: +${all} HP`, `🍗 Pollo: +${all} de vida`, `🍗 チキン：HP+${all}`), 1800)
+    showMapMessage(L(messageKey`🍗 Chicken: +${all} HP`, `🍗 Pollo: +${all} de vida`, `🍗 チキン：HP+${all}`), 1800)
 }
 
 /** La parte de la curación del pollo que entra de a poco (FOOD.tail en FOOD.tailMs); se corta si morís o termina la partida. */
@@ -6848,7 +6741,9 @@ function updateGearBar() {
 function excBadge(p) {
     const n = Object.keys(p.exc || {}).length
     const names = Object.keys(p.exc || {}).map((k) => EXC_SET[k]).join(', ') || L('none yet', 'ninguna todavía')
-    return `<span class="exc-badge${n ? '' : ' is-empty'}" title="${L(`Excellent set (${n}/5): ${names}. Excellent damage chance`, `Set Excelente (${n}/5): ${names}. Chance de golpe excelente`, `エクセレントセット（${n}/5）：${names}。エクセレント攻撃の確率`)} ${Math.round(excChance(p) * 100)}%">✦${n}/5 · ${Math.round(excChance(p) * 100)}%</span>`
+    const chance = Math.round(excChance(p) * 100)
+    const label = L(messageKey`Excellent set (${n}/5): ${names}. Excellent damage chance`, `Set Excelente (${n}/5): ${names}. Chance de golpe excelente`, `エクセレントセット（${n}/5）：${names}。エクセレント攻撃の確率`)
+    return `<span class="exc-badge${n ? '' : ' is-empty'}" title="${label} ${chance}%" role="img" aria-label="${label} ${chance}%"><span>✦${n}/5</span><strong>${chance}%</strong></span>`
 }
 
 // Piezas del set Excellent en pixel art (diseño propio): acero claro con brillo celeste.
@@ -6982,11 +6877,11 @@ function changeMap(mapId, now, champs) {
         c.y = spot.y
     }
     const { icon, label } = ARENAS[mapId]
-    if (state.demo) return showMapMessage(L(`${icon} ${label} arena`, `${icon} Arena: ${label}`, `${icon} ${label}のアリーナ`), 3000)
-    if (state.practice) return showMapMessage(L(`${icon} ${label} arena: ${label} rats deal double damage!`, `${icon} Arena: ${label}. ¡Las ratas de ${label.toLowerCase()} pegan el doble!`, `${icon} ${label}のアリーナ：${label}のネズミのダメージが2倍！`), 3000)
-    if (mapId === 'NEUTRAL') return showMapMessage(L(`${icon} Neutral arena: no bonus for anyone.`, `${icon} Arena neutral: nadie tiene ventaja.`, `${icon} 中立のアリーナ：誰にもボーナスなし。`), 4000)
+    if (state.demo) return showMapMessage(L(messageKey`${icon} ${label} arena`, `${icon} Arena: ${label}`, `${icon} ${label}のアリーナ`), 3000)
+    if (state.practice) return showMapMessage(L(messageKey`${icon} ${label} arena: ${label} rats deal double damage!`, `${icon} Arena: ${label}. ¡Las ratas de ${label.toLowerCase()} pegan el doble!`, `${icon} ${label}のアリーナ：${label}のネズミのダメージが2倍！`), 3000)
+    if (mapId === 'NEUTRAL') return showMapMessage(L(messageKey`${icon} Neutral arena: no bonus for anyone.`, `${icon} Arena neutral: nadie tiene ventaja.`, `${icon} 中立のアリーナ：誰にもボーナスなし。`), 4000)
     const mine = state.player?.element === mapId ? L(' Your champion is boosted!', ' ¡Tu campeón sale reforzado!') : ''
-    showMapMessage(L(`${icon} ${label} arena! ${label} champions: +${BONUS_PCT}% damage, faster class skill.${mine}`, `${icon} ¡Arena: ${label}! Campeones de ${label.toLowerCase()}: +${BONUS_PCT}% de daño y habilidad de clase más rápida.${mine}`, `${icon} ${label}のアリーナ！${label}の英雄：ダメージ+${BONUS_PCT}%、クラススキルが速くたまる。${mine}`), 4000)
+    showMapMessage(L(messageKey`${icon} ${label} arena! ${label} champions: +${BONUS_PCT}% damage, faster class skill.${mine}`, `${icon} ¡Arena: ${label}! Campeones de ${label.toLowerCase()}: +${BONUS_PCT}% de daño y habilidad de clase más rápida.${mine}`, `${icon} ${label}のアリーナ！${label}の英雄：ダメージ+${BONUS_PCT}%、クラススキルが速くたまる。${mine}`), 4000)
 }
 
 /** Las ratas (y el jefe) del elemento del escenario pegan el doble; el caballero nunca. */
@@ -7133,7 +7028,7 @@ function showMapMessage(text, ms = 3000) {
 
 function arenaStatus() {
     const { icon, label } = ARENAS[state.mapId]
-    return L(`${icon} ${label} arena`, `${icon} Arena: ${label}`, `${icon} ${label}のアリーナ`)
+    return L(messageKey`${icon} ${label} arena`, `${icon} Arena: ${label}`, `${icon} ${label}のアリーナ`)
 }
 
 function updateMapStatus() {
@@ -7287,7 +7182,7 @@ function updateXpBar() {
     if (dom.xpBar.style.getPropertyValue('--xp-rgb') !== rgb) dom.xpBar.style.setProperty('--xp-rgb', rgb)
     const got = max ? per : Math.min(per, Math.floor(state.xp || 0))
     const pct = Math.round((got / per) * 100)
-    const text = max ? `Lv ${p.level} · XP MAX` : L(`Lv ${p.level} · XP ${got}/${per} · next Lv ${p.level + 1}`, `Lv ${p.level} · XP ${got}/${per} · próximo Lv ${p.level + 1}`, `Lv ${p.level} · XP ${got}/${per} · 次は Lv ${p.level + 1}`)
+    const text = max ? `Lv ${p.level} · XP MAX` : L(messageKey`Lv ${p.level} · XP ${got}/${per} · next Lv ${p.level + 1}`, `Lv ${p.level} · XP ${got}/${per} · próximo Lv ${p.level + 1}`, `Lv ${p.level} · XP ${got}/${per} · 次は Lv ${p.level + 1}`)
     if (dom.xpText.textContent !== text) {
         dom.xpText.textContent = text
         dom.xpFill.style.width = `${pct}%`
@@ -7505,7 +7400,7 @@ function drawHurtNumbers({ world, camX, camY, time }) {
         const y = Math.round((f.y - HURT.rise * t) * world - camY)
         c.globalAlpha = t < 0.5 ? 1 : 1 - (t - 0.5) / 0.5
         c.font = `700 ${Math.round(size * DAMAGE_K)}px ${DAMAGE_FONT}`
-        const text = `-${Math.round(f.damage).toLocaleString('en-US')}`
+        const text = `-${Math.round(f.damage).toLocaleString(globalThis.I18n?.locale || 'en-US')}`
         c.lineWidth = Math.max(2, size * 0.18)
         c.strokeStyle = '#0b0612'
         c.strokeText(text, x, y)
@@ -7557,7 +7452,7 @@ const dmgCanvas = () => document.createElement('canvas') // v0.33: cada imagen q
 const DMG_CACHE = new Map()
 const DMG_CACHE_MAX = 240
 function damageCached(f, style, size) {
-    const key = `${f.damage}|${style.top}|${style.bottom}|${size}|${f.excellent ? L('EXCELLENT', 'EXCELENTE') : ''}|${f.heal ? 1 : 0}`
+    const key = `${globalThis.I18n?.lang}|${f.damage}|${style.top}|${style.bottom}|${size}|${f.excellent ? L('EXCELLENT', 'EXCELENTE') : ''}|${f.heal ? 1 : 0}`
     let b = DMG_CACHE.get(key)
     if (b) { DMG_CACHE.delete(key); DMG_CACHE.set(key, b); return b } // al final: el más usado queda
     b = damageBitmap(f, style, size)
@@ -7566,7 +7461,7 @@ function damageCached(f, style, size) {
     return b
 }
 function damageBitmap(f, style, size) {
-    const text = typeof f.damage === 'number' ? f.damage.toLocaleString('en-US') : String(f.damage) // 13,488
+    const text = typeof f.damage === 'number' ? f.damage.toLocaleString(globalThis.I18n?.locale || 'en-US') : String(f.damage) // 13,488
     const lw = Math.max(2, size * 0.16) // borde oscuro fino #0B0612
     const small = Math.max(8, Math.round(size * 0.42))
     const label = f.excellent ? L('EXCELLENT', 'EXCELENTE') : ''
@@ -8021,7 +7916,7 @@ function drawFoes(view) {
         for (const e of plain) e.draw('#ff8a80', view)
         foePass = 'body'
         ctx.save()
-        ctx.imageSmoothingEnabled = false
+        ctx.imageSmoothingEnabled = state.demo?.art === 'cover'
         foeBase = ctx.getTransform()
         for (const e of state.enemies) if (!e.invader) e.draw('#ff8a80', view)
         ctx.restore()
@@ -8474,9 +8369,8 @@ const menuBackground = (() => {
 })()
 
 // ================= SELECTOR DE NIVELES =================
-// Después de Nueva partida. Por ahora solo se juega el nivel 1 (la pradera); los demás quedan bloqueados
-// como "Próximamente", de verde a rojo: 2 Bosque, 3 Ruinas del desierto, 4 Volcán, y la oscuridad como nivel
-// final (donde juega la demo, con todo al máximo). Esos niveles todavía no tienen juego. Cada tarjeta lleva una miniatura del centro de su mapa.
+// Praderas se puede jugar. Las tres cartas intermedias permanecen selladas
+// y Abismo conserva su miniatura aunque está bloqueado en Nueva partida.
 /**
  * Carrusel con auras para las tarjetas de mapa (Andres: la misma lógica que "Elegí tu clase"). El mapa que se juega
  * va al centro y los que vienen a su derecha; tocar uno lo desliza al centro y lo enfoca. Los bloqueados siguen
@@ -8487,12 +8381,8 @@ const menuBackground = (() => {
 const MAP_AURA = {
     // Praderas: luz verde suave con luciérnagas
     meadow: { blobs: ['120, 210, 90', '210, 255, 150'], alpha: [0.38, 0.3], add: true, mote: '230, 255, 140', motes: 12, rate: 4.5 },
-    // Bosque: niebla verde oscura con chispas claras
-    forest: { blobs: ['16, 64, 26', '46, 112, 52'], alpha: [0.85, 0.55], add: false, mote: '150, 255, 160', motes: 7, rate: 2.5 },
-    // Ruinas del desierto: polvo de arena
-    ruins: { blobs: ['232, 190, 120', '196, 146, 78'], alpha: [0.34, 0.3], add: true, mote: '255, 232, 176', motes: 8, rate: 3 },
-    // Volcán: brasas que suben
-    volcano: { blobs: ['255, 104, 36', '255, 54, 20'], alpha: [0.4, 0.34], add: true, mote: '255, 206, 90', motes: 14, rate: 6 },
+    // El aura tampoco revela la identidad del mapa.
+    secret: { blobs: ['82, 62, 104', '151, 111, 137'], alpha: [0.35, 0.22], add: true, mote: '235, 201, 169', motes: 5, rate: 2 },
     // Oscuridad: niebla violeta, como el cartel del mapa
     dark: { blobs: ['22, 6, 40', '106, 53, 184'], alpha: [0.92, 0.55], add: false, mote: '196, 150, 255', motes: 7, rate: 2.5 },
 }
@@ -8836,7 +8726,7 @@ const afkSelect = (() => {
             add('afk-rank-icon', r.icon)
             add('level-name', r.name)
             add('level-desc', r.desc)
-            if (!open) add('level-soon', L(`🔒 Master level ${r.ml}`, `🔒 Master level ${r.ml}`, `🔒 Master Lv.${r.ml}`))
+            if (!open) add('level-soon', L(messageKey`🔒 Master level ${r.ml}`, `🔒 Master level ${r.ml}`, `🔒 Master Lv.${r.ml}`))
             return btn
         }))
     }
@@ -9206,7 +9096,7 @@ const classSelect = (() => {
         }))
         screens.cls.querySelector('[data-class-back]')?.addEventListener('click', back)
         document.addEventListener('keydown', (e) => {
-            if (!screens.cls.classList.contains('is-active')) return
+            if (!screens.cls.classList.contains('is-active') || wikiDialog.isOpen() || skillsDialog.isOpen()) return
             if (e.key === 'Escape') {
                 e.preventDefault()
                 back()
@@ -9472,6 +9362,7 @@ function openOptions() {
     state.options = true
     sound?.music?.hold?.('options', true)
     clearInput()
+    $('demo-change-style').hidden = !demoAuto()
     dom.options.hidden = false
     dom.options.querySelector('input[data-level]')?.focus()
 }
@@ -9547,7 +9438,7 @@ const nickDialog = (() => {
             else btn.textContent = label()
             btn.setAttribute('aria-label', label())
             const next = master.lv >= MASTER.max ? L('max level', 'nivel máximo') : `${Math.floor(master.xp)}/${masterNeed(master.lv)} XP`
-            btn.title = `${L('Change your nickname', 'Cambiar tu nickname')} · Master level ${master.lv} (${next})`
+            btn.title = `${L('Change your nickname', 'Cambiar tu nickname')} · ${L('Master level', 'Master level')} ${master.lv} (${next})`
         })
         updateAfkBadge() // también cambia de idioma
         try { heroKnight.repaint() } catch (_) { /* todavía no existe al arrancar */ }
@@ -9807,12 +9698,12 @@ const invDialog = (() => {
         if (!wrap) return
         const lv = master.lv
         wrap.querySelector('[data-inv-master]').textContent = lv >= MASTER.max
-            ? L(`⭐ Master level ${lv} · max`, `⭐ Master level ${lv} · máximo`, `⭐ Master Lv.${lv} · 最大`)
-            : L(`⭐ Master level ${lv} · ${Math.floor(master.xp)}/${masterNeed(lv)} XP to the next`, `⭐ Master level ${lv} · ${Math.floor(master.xp)}/${masterNeed(lv)} XP para el siguiente`, `⭐ Master Lv.${lv} · 次まで ${Math.floor(master.xp)}/${masterNeed(lv)} XP`)
+            ? L(messageKey`⭐ Master level ${lv} · max`, `⭐ Master level ${lv} · máximo`, `⭐ Master Lv.${lv} · 最大`)
+            : L(messageKey`⭐ Master level ${lv} · ${Math.floor(master.xp)}/${masterNeed(lv)} XP to the next`, `⭐ Master level ${lv} · ${Math.floor(master.xp)}/${masterNeed(lv)} XP para el siguiente`, `⭐ Master Lv.${lv} · 次まで ${Math.floor(master.xp)}/${masterNeed(lv)} XP`)
         const b = invBonus()
         const total = invBonusText(b) || L('no bonus', 'sin bono')
         const fly = wingsOn() ? L(' · flies, +18% speed', ' · vuela, +18% de velocidad') : ''
-        wrap.querySelector('[data-inv-total]').textContent = `${equippedArmor().name}\n${L('Equipped', 'Puesto')}: ${total}${fly}\n${L(`Cap: ${pctOf(INV.cap.dmg)}% each`, `Tope: ${pctOf(INV.cap.dmg)}% cada uno`, `上限：それぞれ${pctOf(INV.cap.dmg)}%`)}`
+        wrap.querySelector('[data-inv-total]').textContent = `${equippedArmor().name}\n${L('Equipped', 'Puesto')}: ${total}${fly}\n${L(messageKey`Cap: ${pctOf(INV.cap.dmg)}% each`, `Tope: ${pctOf(INV.cap.dmg)}% cada uno`, `上限：それぞれ${pctOf(INV.cap.dmg)}%`)}`
         painters = [previewPainter(wrap.querySelector('[data-inv-knight]'))]
         const slots = wrap.querySelector('[data-inv-slots]')
         slots.replaceChildren(...INV_SLOTS.map((slot) => {
@@ -9851,7 +9742,7 @@ const invDialog = (() => {
                     Object.assign(document.createElement('span'), { className: 'inv-bonus', textContent: (invBonusText(it) || '—') + extra }),
                     Object.assign(document.createElement('span'), {
                         className: 'inv-req',
-                        textContent: open ? `Master level ${it.ml} ✓` : L(`Master level ${it.ml} · ${it.ml - lv} to go`, `Master level ${it.ml} · te faltan ${it.ml - lv}`, `Master Lv.${it.ml} · あと${it.ml - lv}`),
+                        textContent: open ? L(messageKey`Master level ${it.ml} ✓`, `Master level ${it.ml} ✓`, `Master Lv.${it.ml} ✓`) : L(messageKey`Master level ${it.ml} · ${it.ml - lv} to go`, `Master level ${it.ml} · te faltan ${it.ml - lv}`, `Master Lv.${it.ml} · あと${it.ml - lv}`),
                     }),
                 )
                 const btn = document.createElement('button')
@@ -10012,11 +9903,17 @@ const skillsDialog = (() => {
         if (!wrap) return
         render()
         wrap.hidden = false
+        screens.cls.inert = true
         const boxEl = wrap.querySelector('.skills-box')
         wrap.querySelector('[data-skills-close]')?.focus?.({ preventScroll: true })
         if (boxEl) boxEl.scrollTop = 0
     }
-    function close() { if (wrap) wrap.hidden = true }
+    function close() {
+        if (!wrap) return
+        wrap.hidden = true
+        screens.cls.inert = false
+        $('skills-button')?.focus?.({ preventScroll: true })
+    }
     function init() {
         wrap = $('skills-dialog')
         $('skills-button')?.addEventListener('click', open)
@@ -10032,16 +9929,14 @@ const skillsDialog = (() => {
 })()
 
 /**
- * Wiki de personajes (botón 📖 del menú, v0.26; Andres): una ficha por clase con qué hace, su habilidad de clase y
- * qué gana en su máximo esplendor. El texto sale de los números reales del juego y queda en un solo lugar para que
- * después la Wiki de la landing use el mismo. El Nigromante muestra solo su línea de la tarjeta de clase y "???" no
+ * Ficha de clase: cómo lucha, su habilidad y sus mejoras. El Nigromante muestra solo su línea de la tarjeta y "???" no
  * revela nada: los dos quedan con 🔒 Próximamente. No cambia el juego ni guarda nada.
  */
 const WIKI = [
     {
         id: 'knight', name: 'class.knight.name',
         // Andres: la cara del paladín oculta en el casco, en sombra, que parezca un guardián divino (dibujo propio)
-        portrait: './assets/icons/wiki-clerigo.svg', // Andres v0.27: un clérigo con la cara en la sombra de la capucha
+        portrait: './assets/ui/icono-yelmo.png?v=1800003902', // mismo casco que en Demo
         intro: ['A holy knight. The sword hits the nearest rat by itself and the shield takes the blows up close.',
             'Caballero sagrado. La espada pega sola a la rata más cercana y el escudo aguanta los golpes de cerca.',
             '聖なる騎士。剣は一番近いネズミを自動で攻撃し、盾が近くの攻撃を受け止める。'],
@@ -10160,16 +10055,23 @@ const wikiDialog = (() => {
     }
     function open() {
         if (!wrap) return
+        pick = screens.cls.querySelector('.class-card.is-focus [data-class-thumb]')?.dataset.classThumb || 'knight'
         render()
         wrap.hidden = false
+        screens.cls.inert = true
         const boxEl = wrap.querySelector('.wiki-box')
         wrap.querySelector('[data-wiki-close]')?.focus?.({ preventScroll: true })
         if (boxEl) boxEl.scrollTop = 0
     }
-    function close() { if (wrap) wrap.hidden = true }
+    function close() {
+        if (!wrap) return
+        wrap.hidden = true
+        screens.cls.inert = false
+        $('class-details-button')?.focus?.({ preventScroll: true })
+    }
     function init() {
         wrap = $('wiki-dialog')
-        $('wiki-button')?.addEventListener('click', open)
+        $('class-details-button')?.addEventListener('click', open)
         if (!wrap) return
         wrap.querySelector('[data-wiki-close]')?.addEventListener('click', close)
         wrap.addEventListener('click', (e) => { if (e.target === wrap) close() })
@@ -10318,7 +10220,19 @@ function setupLanguage(refresh) {
         document.querySelectorAll('.lang-switch').forEach((el) => (el.hidden = true))
         return
     }
-    // desplegable 🌐 (Andres, v0.24): un botón con el idioma actual que abre la lista Español / English / 日本語
+    // Abrir los enlaces con el idioma activo incluso sin acceso a localStorage.
+    function localizeLinks() {
+        const wiki = $('wiki-button')
+        if (wiki) {
+            wiki.href = './wiki/index.html?lang=' + i18n.lang
+            wiki.title = i18n.t('wiki.aria')
+        }
+        const bestiary = $('bestiary-button')
+        if (bestiary) bestiary.href = '?bestiario=1&lobby=1&lang=' + i18n.lang
+    }
+    localizeLinks()
+    i18n.onChange(localizeLinks)
+    // desplegable 🌐 (Andres, v0.24): un botón con el idioma actual que abre la lista de idiomas
     const drops = [...document.querySelectorAll('[data-lang-drop]')]
     const listOf = (drop) => drop.querySelector('[data-lang-list]')
     const toggleOf = (drop) => drop.querySelector('[data-lang-toggle]')
@@ -10995,8 +10909,8 @@ function init() {
     heroKnight.start()
     menuBackground.start()
     setupControls()
-    // Nueva partida abre partida nueva / Nueva partida+ (y después los niveles); Demo arranca directo
-    dom.modeButtons.forEach((btn) => btn.addEventListener('click', () => (btn.dataset.mode === 'single' ? runSelect.open() : btn.dataset.mode === 'afk' && screens.afk ? afkSelect.open()
+    DemoPicker.setup()
+    dom.modeButtons.forEach((btn) => btn.addEventListener('click', () => (btn.dataset.mode === 'demo' ? DemoPicker.show() : btn.dataset.mode === 'single' ? runSelect.open() : btn.dataset.mode === 'afk' && screens.afk ? afkSelect.open()
         : btn.dataset.mode === 'demoplay' ? (ENABLE_DEMO_PLAY && secretDemo.tap(btn)) : btn.dataset.mode === 'buy' ? buyCard.tap(btn) : btn.dataset.mode === 'ngplus' && btn.classList.contains('is-locked') ? ngLockedCard.tap(btn) : btn.dataset.mode === 'full' && ENABLE_FULL_MODE ? secretFull.tap(btn) : startGame(btn.dataset.mode))))
     levelSelect.setup()
     runSelect.setup()
@@ -11013,7 +10927,7 @@ function init() {
     try { tcDialog.init() } catch (_) { /* Titan Coins es solo de muestra: si falla, el menú sigue igual */ }
     try { wipeDialog.init() } catch (_) { /* si falla, Opciones sigue igual */ }
     dom.reviveChest?.addEventListener('click', reviveTap)
-    dom.againButton?.addEventListener('click', () => dom.againButton.dataset.revive === '1' ? revivePlayer() : state.demo ? startGame(state.demo.manual ? 'demoplay' : 'demo') : startGame(state.afk ? 'afk' : state.full ? 'full' : 'single', Number(dom.againButton.dataset.ng) || 0))
+    dom.againButton?.addEventListener('click', () => dom.againButton.dataset.revive === '1' ? revivePlayer() : state.demo ? startGame(state.demo.manual ? 'demoplay' : 'demo', null, state.demo.art) : startGame(state.afk ? 'afk' : state.full ? 'full' : 'single', Number(dom.againButton.dataset.ng) || 0))
     updateNgCard()
     fpsMeter.init()
     fullscreen.init()
@@ -11046,16 +10960,17 @@ function init() {
     // ?demo=1 en la URL arranca la demo directo, sin tocar nada; recién cuando se va la pantalla de "Conectando al
     // servidor" (v0.30, Andres), así la música, el cartel del mapa y el reloj no empiezan detrás de la barra
     if (meadowPreview) (window.TitanBoot?.whenShown ?? ((fn) => fn()))(() => startGame('afk'))
-    else if (demoLink()) (window.TitanBoot?.whenShown ?? ((fn) => fn()))(() => startGame('demo'))
+    else if (demoLink()) (window.TitanBoot?.whenShown ?? ((fn) => fn()))(() => DemoPicker.select(DemoPicker.fromURL(location.search)))
     // la primera vez (Andres v0.27): con el nickname ya puesto y sin clase guardada, se elige la clase antes del lobby
-    else if (NICK && !playerClass.chosen) classSelect.open()
+    // Volver del Bestiario también debe respetar a quien salió de la selección sin elegir clase.
+    else if (NICK && !playerClass.chosen && !window.TitanBoot?.returningToLobby) classSelect.open()
     return ready // la barra de "Conectando al servidor" espera a que esté todo listo
 }
 
 // arranca cuando la persona aprieta "Conectar al servidor" (v0.28, Andres); sin esa pantalla, enseguida
 if (new URLSearchParams(location.search).has('bestiario')) {
     const book = document.createElement('script')
-    book.src = './bestiario.js?v=3960'
+    book.src = './bestiario.js?v=3990'
     document.head.append(book)
 } else if (window.TitanBoot) window.TitanBoot.start(init)
 else init()
