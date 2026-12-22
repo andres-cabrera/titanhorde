@@ -311,7 +311,7 @@ test('camera: the world is always bigger than the view, in portrait and landscap
   const WORLD_MAX = +src.match(/const WORLD_MAX = (\d+)/)[1];
   const CAMERA_ZOOM = +src.match(/const CAMERA_ZOOM = ([\d.]+)/)[1];
   assert.ok(CAMERA_ZOOM > 0.7 && CAMERA_ZOOM < 1, 'the camera is a little farther than before');
-  const VIEW = { byH: 2.23 };
+  const VIEW = { byH: 2.23, refHalfW: 0.52 };
   const worldScale = eval(src.match(/const worldScale = (\(w, h, wrap = Terrain\.wraps\(\), camK = 1, free = false\) => \{[\s\S]*?\n\})/)[1]);
   for (const [w, h] of [[360, 600], [360, 800], [390, 700], [800, 1200], [1280, 640], [1500, 760], [1900, 900]]) {
     // arena con bordes: el mapa siempre llena la pantalla
@@ -1471,7 +1471,7 @@ test('navidad: cartel y nieve en el menú, por fecha y con interruptor', () => {
 test('espadazo y bolas de luz: crecen con el equipo, remate al máximo y destello que corta', () => {
   assert.match(CLIENT, /const swordK = \(c\) => 1 \+ gearLv\(c, 'weapon'\) \* MELEE\.perLv/);
   assert.match(CLIENT, /fxR: 1\.25, perLv: 0\.05, minK/);
-  assert.match(CLIENT, /const reach = \(e\) => MELEE\.reach \* slashK\(p\) \* SLASH\.reachK \+ e\.size \* 0\.35/, 'hit reach follows the drawn slash');
+  assert.match(CLIENT, /const baseReach = MELEE\.reach \* slashK\(p\) \* SLASH\.reachK\s+const reach = \(e\) => baseReach \+ e\.size \* 0\.35/, 'hit reach follows the drawn slash');
   assert.match(CLIENT, /minK: 0\.75, curve: 1\.3, slow: 0\.4 \}/, 'slash is half size without a sword and grows to the same max');
   assert.match(CLIENT, /const power = MELEE\.power \* slow \* powerOf\(p, now, 'sword'\)/, 'slower swings hit harder: same damage per second');
   assert.match(CLIENT, /if \(sl\.max\) drawSlashSpikes/);
@@ -2554,7 +2554,7 @@ test('v0.31 rendimiento: arenas en segundo plano, precarga durante la barra, nú
   assert.match(js, /b = damageBitmap\(f, style, size\)/, 'cada número se dibuja una vez');
   assert.match(js, /pixelSprite\(GEM_ART/, 'gemas pegadas como imagen');
   assert.match(js, /for \(const o of crowdNear\(crowd, cx, cy, this\.size\)\)/, 'separación solo con los vecinos');
-  assert.match(js, /const touch = \(\) => Boolean\(window\.matchMedia\?\.\('\(pointer: coarse\)'\)\.matches\)/, 'la calidad automática es solo para pantallas táctiles');
+  assert.match(js, /const pointer = typeof window !== 'undefined' && window\.matchMedia\?\.\('\(pointer: coarse\)'\)\s+const touch = \(\) => Boolean\(pointer\?\.matches\)/, 'la calidad automática es solo para pantallas táctiles');
   assert.match(js, /quality\.frame\(ts - state\.lastFrame, ts\)/);
 });
 

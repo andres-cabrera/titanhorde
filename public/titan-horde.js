@@ -27,7 +27,12 @@ const VIEW = { byH: 2.23, refHalfW: 0.52, maxAspect: 1.86, windowK: 0.87 } // en
 const worldScale = (w, h, wrap = Terrain.wraps(), camK = 1, free = false) => {
     if (wrap) {
         const z = Math.max(Math.min(w, h) * VIEW.byH * camK, (h / Terrain.MAP_H) * 1.15)
-        return Math.round((free ? z : Math.min(WORLD_MAX, Math.max(WORLD_MIN, z))) * CAMERA_ZOOM)
+        // En táctil, el piso fijo recortaba las alas en apaisado corto. Alejar como máximo
+        // un 20 %, sin ampliar la distancia de aparición de la horda (spawnK).
+        const floor = !free && w > h
+            ? Math.min(WORLD_MIN, Math.max(WORLD_MIN * 0.8, Math.ceil(w / (2 * VIEW.refHalfW)) / CAMERA_ZOOM))
+            : WORLD_MIN
+        return Math.round((free ? z : Math.min(WORLD_MAX, Math.max(floor, z))) * CAMERA_ZOOM)
     }
     const base = Math.min(WORLD_MAX, Math.max(WORLD_MIN, Math.min(w, h) * 2.2, w * 1.15, (h / Terrain.MAP_H) * 1.15)) * CAMERA_ZOOM
     return Math.round(Math.max(base, w * 1.02, (h / Terrain.MAP_H) * 1.02))
@@ -1833,12 +1838,16 @@ function landHit(target, damage, killed, ownerId, mult, now, excellent = false) 
 function swordRules(p, now) {
     if (p.dead || now < (p.nextSwingAt || 0) || hexed(p, 'WATER', now)) return // congelado: no ataca
     const pc = { x: p.x + p.size / 2, y: p.y + p.size / 2 }
-    const reach = (e) => MELEE.reach * slashK(p) * SLASH.reachK + e.size * 0.35
+    const baseReach = MELEE.reach * slashK(p) * SLASH.reachK
+    const reach = (e) => baseReach + e.size * 0.35
     let best = null
     let bestD = Infinity
     for (const e of state.enemies) {
         if (e.dead || !Combat.canBeHit(e, now)) continue
-        const d = Math.hypot(e.x + e.size / 2 - pc.x, e.y + e.size / 2 - pc.y)
+        const dx = e.x + e.size / 2 - pc.x
+        const dy = e.y + e.size / 2 - pc.y
+        if (Math.abs(dx) > reach(e) || Math.abs(dy) > reach(e)) continue
+        const d = Math.hypot(dx, dy)
         if (d <= reach(e) && d < bestD) {
             best = e
             bestD = d
@@ -1858,6 +1867,7 @@ function swordRules(p, now) {
         if (e.dead || !Combat.canBeHit(e, now)) continue
         const dx = e.x + e.size / 2 - pc.x
         const dy = e.y + e.size / 2 - pc.y
+        if (Math.abs(dx) > reach(e) || Math.abs(dy) > reach(e)) continue
         const d = Math.hypot(dx, dy)
         let da = Math.abs(Math.atan2(dy, dx) - angle)
         if (da > Math.PI) da = Math.PI * 2 - da
@@ -1973,19 +1983,29 @@ function skyRules(p, now) {
     if (!p.skyAt || p.skyAt > now + SKY.everyMs(1)) p.skyAt = now + 1500 // al conseguirlo, el primero cae enseguida
     if (now < p.skyAt) return
     const pc = centerOf(p)
-    const foes = state.enemies.filter((e) => !e.dead && Combat.canBeHit(e, now)).map((e) => ({ e, c: centerOf(e) }))
+    const foes = state.enemies.filter((e) => !e.dead && Combat.canBeHit(e, now)).map((e) => ({ c: centerOf(e), score: e.boss ? 9 : 1 }))
         .filter((f) => Math.hypot(f.c.x - pc.x, f.c.y - pc.y) < SKY.range)
     if (!foes.length) { p.skyAt = now + 400; return }
     p.skyAt = now + SKY.everyMs(lv)
+    // Cada objetivo se cuenta a sí mismo (+8 si es jefe). La distancia entre dos
+    // objetivos es simétrica y no cambia al elegir los siguientes rayos de la tanda.
+    for (let i = 0; i < foes.length; i++) {
+        const a = foes[i]
+        for (let j = i + 1; j < foes.length; j++) {
+            const b = foes[j]
+            const dx = b.c.x - a.c.x
+            const dy = b.c.y - a.c.y
+            if (Math.abs(dx) > SKY.radius || Math.abs(dy) > SKY.radius) continue
+            if (Math.hypot(dx, dy) < SKY.radius) { a.score++; b.score++ }
+        }
+    }
     const spots = []
     for (let i = 0; i < SKY.bolts(lv); i++) {
         let best = null
         let bestN = -1
         for (const f of foes) {
             if (spots.some((s) => Math.hypot(s.x - f.c.x, s.y - f.c.y) < SKY.radius * 1.3)) continue // no cae dos veces en el mismo lugar
-            let n = f.e.boss ? 8 : 0
-            for (const o of foes) if (Math.hypot(o.c.x - f.c.x, o.c.y - f.c.y) < SKY.radius) n++
-            if (n > bestN) { bestN = n; best = f.c }
+            if (f.score > bestN) { bestN = f.score; best = f.c }
         }
         if (!best) break
         spots.push(best)
@@ -2008,8 +2028,10 @@ function bladeRules(p, now) {
         const by = pc.y + Math.sin(a) * r
         for (const e of state.enemies) {
             if (e.dead || !Combat.canBeHit(e, now) || now - (e.bladeAt ?? -1e9) < BLADES.hitMs) continue
-            const c = centerOf(e)
-            if (Math.hypot(c.x - bx, c.y - by) > e.size * 0.5 + BLADES.touch) continue
+            const dx = e.x + e.size / 2 - bx
+            const dy = e.y + e.size / 2 - by
+            const reach = e.size * 0.5 + BLADES.touch
+            if (Math.abs(dx) > reach || Math.abs(dy) > reach || Math.hypot(dx, dy) > reach) continue
             e.bladeAt = now
             powerHit(p, e, BLADES.power(lv), now)
             sound?.blade?.()
@@ -2639,7 +2661,10 @@ function drawMinimap(view) {
     const W = Terrain.width()
     const H = Terrain.height()
     // tampoco más alto que el 40% de la pantalla, así no llega a los botones táctiles (celular acostado)
-    const mw = Math.round(Math.min(MINIMAP.css * k, dom.canvas.width * MINIMAP.maxFrac, dom.canvas.height * MINIMAP.maxH * (W / H)))
+    // Al girar un teléfono chico, reservar lugar para las dos líneas de nombre y las barras.
+    const tagRoom = state.camFree === false && dom.canvas.width < 500 && dom.canvas.height > 300
+        ? Math.max(56, dom.canvas.height / 2 - 116) : Infinity
+    const mw = Math.round(Math.min(MINIMAP.css * k, dom.canvas.width * MINIMAP.maxFrac, Math.min(dom.canvas.height * MINIMAP.maxH, tagRoom) * (W / H)))
     const mh = Math.round(mw * (H / W))
     const x0 = dom.canvas.width - mw - Math.round(MINIMAP.margin * k)
     const y0 = Math.round(MINIMAP.margin * k)
@@ -3100,6 +3125,10 @@ function gemRules(now, dt) {
     for (const g of state.gems) {
         const dx = cx - g.x
         const dy = cy - g.y
+        if (!g.fly && (Math.abs(dx) > GEM.magnet || Math.abs(dy) > GEM.magnet)) {
+            keep.push(g)
+            continue
+        }
         const d = Math.hypot(dx, dy) || 1e-6
         if (!g.fly && d < GEM.magnet && now - g.at >= GEM.restMs) { g.fly = true; g.speed = -GEM.hop } // saltito hacia atrás y sale volando
         if (g.fly) {
@@ -3911,10 +3940,21 @@ function afkThink(now, a = state.afk, cfg = afkCfg()) {
     if (state.choice) return
     const cx = p.x + p.size / 2
     const cy = p.y + p.size / 2
-    const foes = state.enemies.filter((e) => !e.dead)
-    const near = foes.filter((e) => Math.hypot(e.x + e.size / 2 - cx, e.y + e.size / 2 - cy) < 0.18).length
-    // el jefe más cercano (con varios titanes, va por el que tiene más a mano)
-    const boss = foes.filter((e) => e.boss).reduce((a, e) => (!a || Math.hypot(e.x - p.x, e.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? e : a), null)
+    // La alerta y el jefe se comprueban en cada paso. Solo se arma la lista
+    // para evaluar rutas en los pasos en los que el bot decide adónde ir.
+    let near = 0, boss = null, bossDistance = Infinity
+    const foes = now < a.nextAt ? null : []
+    for (const e of state.enemies) {
+        if (e.dead) continue
+        if (foes) foes.push(e)
+        const dx = e.x + e.size / 2 - cx
+        const dy = e.y + e.size / 2 - cy
+        if (Math.abs(dx) < 0.18 && Math.abs(dy) < 0.18 && Math.hypot(dx, dy) < 0.18) near++
+        if (e.boss) {
+            const dist = Math.hypot(e.x - p.x, e.y - p.y)
+            if (dist < bossDistance) { boss = e; bossDistance = dist }
+        }
+    }
     // el ultimate: se da cuenta tarde de que lo rodean
     if (near >= cfg.ultNear || (boss && near >= 1)) {
         if (!a.ultAt) a.ultAt = now + cfg.ultLateMs
@@ -3925,7 +3965,7 @@ function afkThink(now, a = state.afk, cfg = afkCfg()) {
         boss.attack.afkSeen = true
         if (Math.random() < cfg.roll) roll()
     }
-    if (now < a.nextAt) return
+    if (!foes) return
     a.nextAt = now + cfg.thinkMs[0] + Math.random() * (cfg.thinkMs[1] - cfg.thinkMs[0])
     // Demo automática torpe: a veces se queda quieto un rato, como un bot que se tildó
     if (cfg.idle && Math.random() < cfg.idle) {
@@ -4074,6 +4114,8 @@ function updateAfkBadge() {
         small.textContent = L('Full-build character test with maxed stats', 'Prueba de personaje con build completa y stats al máximo')
         small.style.setProperty('--chars', String(small.textContent.length))
         el.replaceChildren(big, small)
+        // La leyenda larga sólo hace falta al entrar. El título DEMO queda visible.
+        if (state.camFree === false) setTimeout(() => small.classList.add('is-read'), 9000)
     } else if (meadowPreview) el.textContent = L('DEMO 2 · Meadows · AFK · Not saved', 'DEMO 2 · Praderas · AFK · Sin guardado', 'デモ 2 · 草原 · AFK · 保存なし')
     else el.textContent = L(messageKey`AFK · ${afkRankOf(state.afk?.rank).name} · 33% Master Lv. XP · Esc for the menu`, `AFK · ${afkRankOf(state.afk?.rank).name} · 33% XP de Master Lv. · Esc para el menú`, `AFK · ${afkRankOf(state.afk?.rank).name} · Master Lv.経験値33% · Escでメニュー`)
 }
@@ -4337,6 +4379,14 @@ class Foe {
     }
 
     draw(_color, view) {
+        // Las tres pasadas comparten cámara y posición. Si no hubo sombra este
+        // cuadro, el enemigo quedó fuera del margen de dibujo.
+        if (foePass === 'body' || foePass === 'bar') {
+            const r = this.rd
+            if (!r || r.f !== view.frame || r.fade <= 0) return
+            if (foePass === 'bar') return this.drawRatBar(view, r.s, r.cx, r.feet, r.u, r.h, r.angry)
+            return this.drawRat(view, r.s, r.cx, r.feet, r.u, AURA_COLORS[this.element])
+        }
         const s = this.size * view.world
         const px = Math.round(this.x * view.world - view.camX)
         const py = Math.round(this.y * view.world - view.camY)
@@ -4345,11 +4395,11 @@ class Foe {
         const cx = px + Math.round(s / 2)
         const feet = py + Math.round(s * 0.95)
         const rgb = AURA_COLORS[this.element]
-        return this.drawRat(view, s, px, py, cx, feet, u, rgb) // el jefe tiene su propio dibujo (Boss.draw)
+        return this.drawRat(view, s, cx, feet, u, rgb) // el jefe tiene su propio dibujo (Boss.draw)
     }
 
     /** Rata: corre hacia vos, muerde cuando está pegada, se sacude al recibir un golpe y cae al morir. */
-    drawRat(view, s, px, py, cx, feet, u, rgb) {
+    drawRat(view, s, cx, feet, u, rgb) {
         const pass = foePass
         // v0.33: lo que se calcula de cada rata (cuadro de la animación, tamaño…) se hace una vez por cuadro, en la
         // pasada de las sombras, y las otras dos pasadas lo reusan
@@ -4383,6 +4433,10 @@ class Foe {
             r.fade = fade
             r.lift = lift
             this.rd = r
+            r.s = s
+            r.cx = cx
+            r.feet = feet
+            r.u = u
         }
         const { img, angry, row, frame, fade, w, h, fw, fh, dx, dy } = r
         if (fade <= 0) return
@@ -4404,7 +4458,7 @@ class Foe {
                 ctx.stroke()
             }
             const shade = footShadow(s) // v0.33: la sombra es una imagen guardada (antes, un óvalo nuevo por rata y cuadro)
-            ctx.globalAlpha = fade
+            if (fade !== 1) ctx.globalAlpha = fade
             if (shade) ctx.drawImage(shade, cx - shade.width / 2, feet - shade.height / 2)
             else {
                 ctx.fillStyle = 'rgba(0,0,0,.35)'
@@ -4412,20 +4466,22 @@ class Foe {
                 ctx.ellipse(cx, feet, s * 0.42, s * 0.09, 0, 0, Math.PI * 2)
                 ctx.fill()
             }
-            ctx.globalAlpha = 1
+            if (fade !== 1) ctx.globalAlpha = 1
             if (pass === 'shadow') return
         }
         if (pass === 'bar') return this.drawRatBar(view, s, cx, feet, u, h, angry)
         if (pass === 'body' && foeBase && img && img.complete && img.naturalWidth) {
-            // en la pasada de los cuerpos, sin guardar y restaurar el lienzo por cada rata (drawFoes lo hace una vez)
-            ctx.globalAlpha = fade
+            // Posición absoluta por cuerpo. Mantener dx/dy en el espacio del sprite
+            // evita cambiar el muestreo de píxeles en las hojas retro al escalar.
+            if (fade !== 1) ctx.globalAlpha = fade
             const b = foeBase, sx = this.faceLeft ? -1 : 1
             ctx.setTransform(b.a * sx, b.b * sx, b.c, b.d, b.a * cx + b.c * feet + b.e, b.b * cx + b.d * feet + b.f)
             ctx.drawImage(img, frame * fw, row * fh, fw, fh, dx, dy, w, h)
-            ctx.setTransform(b)
-            ctx.globalAlpha = 1
+            if (fade !== 1) ctx.globalAlpha = 1
             return
         }
+        // El marcador provisional usa coordenadas de pantalla.
+        if (pass === 'body' && foeBase) ctx.setTransform(foeBase)
         ctx.save()
         ctx.globalAlpha = fade
         if (img && img.complete && img.naturalWidth) {
@@ -5382,11 +5438,17 @@ function drawBossBar() {
         if (fit >= Math.min(width * 0.45, 260 * dpr)) w = fit
     }
     const h = Math.max(10, Math.round(Math.min(width * 0.018, 16 * dpr)))
-    const x = Math.round((width - w) / 2)
+    // En móviles bajos, debajo del equipo la barra taparía al paladín.
+    // Usar el hueco junto a los controles y por encima de la experiencia.
+    const compact = state.camFree === false && height < 540
+    const row = compact && width > 415
+    if (compact) w = Math.min(w, row ? width - 314 : width - 118)
+    const center = compact && !row ? 12 + w / 2 : width / 2
+    const x = Math.round(center - w / 2)
     // debajo del reloj de la partida y de todo lo fijo de arriba que le quede encima: cartel DEMO/AFK,
     // tira de equipo, minimapa (Andres: que no tape la vida de los titanes)
     const label = Math.max(12, Math.round(h * 1.25))
-    const y = Math.round(Math.max(84 * dpr, topClear(width, height, w / 2 + 3) + label + 10 * dpr))
+    const y = compact ? height - (row ? 28 : 68) : Math.round(Math.max(84 * dpr, topClear(width, height, w / 2 + 3) + label + 10 * dpr))
     // en la invasión, una sola barra con la vida que les queda a todos los titanes juntos
     const inv = b.invader ? state.invasion : null
     const ratio = inv
@@ -5424,12 +5486,12 @@ function drawBossBar() {
     const rage = b.enraged ? L(' · enraged', ' · furioso') : ''
     if (inv) {
         const left = DEMO.invasion.count - inv.titans.filter((t) => t.dead).length
-        say(`${BOSS.icon} ${L('TITAN INVASION', 'INVASIÓN DE TITANES')} · ${left}/${DEMO.invasion.count}`, width / 2, y - 5)
+        say(`${BOSS.icon} ${L('TITAN INVASION', 'INVASIÓN DE TITANES')} · ${left}/${DEMO.invasion.count}`, center, y - 5)
     } else if (b.copy) {
         const who = b.label.toUpperCase()
-        say(`🌑 ${who} · ${L('Lv.', 'Lv.')} ${b.level}${rage}`, width / 2, y - 5)
+        say(`🌑 ${who} · ${L('Lv.', 'Lv.')} ${b.level}${rage}`, center, y - 5)
     } else {
-        say(`${BOSS.icon} ${BOSS.name.toUpperCase()}${rage}`, width / 2, y - 5)
+        say(`${BOSS.icon} ${BOSS.name.toUpperCase()}${rage}`, center, y - 5)
     }
     ctx.restore()
 }
@@ -6402,7 +6464,7 @@ function topBoxes(height, badge = true) {
     const add = (el) => {
         if (!el || el.hidden) return
         const b = el.getBoundingClientRect()
-        if (b.height) out.push({ left: (b.left - cv.left) * k, right: (b.right - cv.left) * k, bottom: (b.bottom - cv.top) * k })
+        if (b.height && b.top < cv.bottom) out.push({ left: (b.left - cv.left) * k, right: (b.right - cv.left) * k, bottom: (b.bottom - cv.top) * k })
     }
     const badgeEl = document.getElementById('afk-badge')
     if (badge && !badgeEl?.classList.contains('is-bottom')) add(badgeEl) // abajo al centro (Demo) no estorba arriba
@@ -6768,15 +6830,7 @@ function drawLoot(view) {
         glow.addColorStop(1, 'rgba(70, 224, 230, 0)')
         ctx.fillStyle = glow
         ctx.fillRect(x - u * 8, y - u * 8, u * 16, u * 16)
-        const rows = EXC_ART[l.piece]
-        for (let r = 0; r < rows.length; r++) {
-            for (let c = 0; c < rows[r].length; c++) {
-                const ch = rows[r][c]
-                if (ch === '.') continue
-                ctx.fillStyle = EXC_COLORS[ch]
-                ctx.fillRect(x + (c - 4) * u, y + (r - 4) * u, u, u)
-            }
-        }
+        ctx.drawImage(pixelSprite(EXC_ART[l.piece], EXC_COLORS, u, `loot:${l.piece}`), x - 4 * u, y - 4 * u)
         // nombre en el piso: cartel oscuro y letra celeste, arriba de la pieza
         const name = EXC_SET[l.piece]
         const fs = Math.max(11, Math.round(u * 4.2))
@@ -6826,14 +6880,7 @@ function drawFood(view) {
         ctx.fillRect(x - u * 7, y + bob - u * 7, u * 14, u * 14)
         ctx.fillStyle = 'rgba(0,0,0,.35)'
         ctx.fillRect(x - u * 3, y + u * 4, u * 6, u)
-        for (let r = 0; r < FOOD_ART.length; r++) {
-            for (let c = 0; c < FOOD_ART[r].length; c++) {
-                const ch = FOOD_ART[r][c]
-                if (ch === '.') continue
-                ctx.fillStyle = FOOD_COLORS[ch]
-                ctx.fillRect(x + (c - 6) * u, y + bob + (r - 6) * u, u, u)
-            }
-        }
+        ctx.drawImage(pixelSprite(FOOD_ART, FOOD_COLORS, u, 'food'), x - 6 * u, y + bob - 6 * u)
     }
 }
 
@@ -7503,6 +7550,7 @@ function damageBitmap(f, style, size) {
     return { cv, size, ax: x, ay: y }
 }
 function drawDamageNumbers({ world, camX, camY, time }) {
+    if (!state.floaters.length) return
     const keep = []
     for (const f of state.floaters) {
         if (time - f.at < FLOAT_MS) keep.push(f)
@@ -7523,6 +7571,8 @@ function drawDamageNumbers({ world, camX, camY, time }) {
         const b = f.bmp
         const x = Math.round(f.x * world - camX)
         const y = Math.round((f.y - 0.07 * t) * world - camY) // sube derecho
+        if (x + (b.cv.width - b.ax) * pop < 0 || x - b.ax * pop > dom.canvas.width ||
+            y + (b.cv.height - b.ay) * pop < 0 || y - b.ay * pop > dom.canvas.height) continue
         ctx.globalAlpha = t < 0.55 ? 1 : 1 - (t - 0.55) / 0.45
         if (pop === 1) ctx.drawImage(b.cv, x - b.ax, y - b.ay)
         else ctx.drawImage(b.cv, x - b.ax * pop, y - b.ay * pop, b.cv.width * pop, b.cv.height * pop) // crece desde la base del número
@@ -7532,11 +7582,11 @@ function drawDamageNumbers({ world, camX, camY, time }) {
 
 // Onda de energía que sale del campeón al tirar el ultimate
 function drawBursts({ world, camX, camY, time }) {
-    const all = [state.player, ...state.enemies]
+    if (!state.bursts.length) return
     state.bursts = state.bursts.filter((b) => time - b.at < 450)
     for (const b of state.bursts) {
         if (time < b.at) continue
-        const c = all.find((x) => x && x.id === b.id)
+        const c = state.player?.id === b.id ? state.player : state.enemies.find((x) => x && x.id === b.id)
         if (!c) continue
         const t = (time - b.at) / 450
         const x = (c.x + c.size / 2) * world - camX
@@ -7697,6 +7747,8 @@ function drawBridge(b, { world, camX, camY }) {
     const y = b.y * world - camY
     const w = b.w * world
     const h = b.h * world
+    // Incluye el trazo de las barandas y la sombra del puente.
+    if (x + w < -6 || y + h < -6 || x > dom.canvas.width + 6 || y > dom.canvas.height + 6) return
     ctx.fillStyle = 'rgba(0,0,0,.45)'
     ctx.fillRect(x + 3, y + 5, w, h)
     const planks = Math.max(4, Math.round(w / (h * 0.28)))
@@ -7729,6 +7781,11 @@ function drawArenaFrame(mapId, view) {
 // Afuera de la arena: piso oscuro con un leve tinte del elemento, para que no queden franjas negras
 function drawOutside(view) {
     const { width, height } = dom.canvas
+    // ArenaArt es opaco. El mosaico de Praderas y Abismo siempre cubre la vista.
+    // En los mapas con borde dejamos un píxel de margen para el redondeo.
+    if (Terrain.wraps(state.mapId) || (view.camX >= 1 && view.camY >= 1 &&
+        view.camX + width <= Terrain.width(state.mapId) * view.world - 1 &&
+        view.camY + height <= Terrain.height(state.mapId) * view.world - 1)) return
     ctx.fillStyle = '#0d0a12'
     ctx.fillRect(0, 0, width, height)
     // v0.33: los puntitos del vacío salen de un mosaico guardado (un solo dibujo) y no de unos 1.200 cuadraditos por
@@ -7769,6 +7826,11 @@ function outsideDots(rgb, step) {
 function drawArenaEdge(view) {
     if (Terrain.wraps()) return // sin bordes
     const b = Terrain.bounds()
+    // Si la cámara queda adentro, ni el borde ni el halo de hasta 14 px son visibles.
+    const margin = 48
+    if (view.camX >= b.x0 * view.world + margin && view.camY >= b.y0 * view.world + margin &&
+        view.camX + dom.canvas.width <= b.x1 * view.world - margin &&
+        view.camY + dom.canvas.height <= b.y1 * view.world - margin) return
     const fullW = Terrain.width()
     const fullH = Terrain.height()
     if (b.x0 > 0 || b.y0 > 0 || b.x1 < fullW || b.y1 < fullH) {
@@ -7840,11 +7902,27 @@ function drawArena(view) {
     ctx.imageSmoothingEnabled = true
 }
 
+// El Eclipse puede medir más que el alto disponible en horizontal. Abrir el
+// plano al terminar el aviso y volver después de la caída del último titán.
+// Es exclusivo de la demo automática: state.world sigue rigiendo las apariciones.
+function invasionView(base, width, height, now, inv) {
+    if (!inv || width <= height || state.camFree !== false) return base
+    const target = Math.max(base * 0.62, height * 2, width / 2.1)
+    if (target >= base) return base
+    const ms = 1250
+    let t = 0
+    if (inv.active) t = 1
+    else if (inv.warnAt != null) t = clamp(1 - (inv.nextAt - now) / ms, 0, 1)
+    else if (inv.pressureAt != null) t = clamp(1 - (now - inv.pressureAt - BOSS.dieMs) / ms, 0, 1)
+    return Math.round(base + (target - base) * t * t * (3 - 2 * t))
+}
+
 function draw() {
     state.drawCount = (state.drawCount || 0) + 1 // el contador de FPS cuenta estos (ver fpsMeter)
     const { width, height } = dom.canvas
     const p = state.player
-    const world = state.world || worldScale(width, height, undefined, state.camK || 1, Boolean(state.camFree))
+    const base = state.world || worldScale(width, height, undefined, state.camK || 1, Boolean(state.camFree))
+    const world = invasionView(base, width, height, clock(), state.invasion)
     // tu campeón queda siempre en el centro, también en los bordes: afuera de la arena se ve el vacío
     // temblor chiquito cuando cae un rayo del cielo
     const shook = clock() - (state.shakeAt ?? -1e9)
@@ -7907,6 +7985,7 @@ function cssScaleNow(width, now) {
 let foeBase = null // v0.33: la posición del lienzo al empezar la pasada de los cuerpos
 let foePass = 'all'
 function drawFoes(view) {
+    if (!state.enemies.length) return
     const plain = []
     for (const e of state.enemies) {
         if (e.draw === Foe.prototype.draw) plain.push(e)
@@ -7916,10 +7995,20 @@ function drawFoes(view) {
         for (const e of plain) e.draw('#ff8a80', view)
         foePass = 'body'
         ctx.save()
-        ctx.imageSmoothingEnabled = state.demo?.art === 'cover'
-        foeBase = ctx.getTransform()
-        for (const e of state.enemies) if (!e.invader) e.draw('#ff8a80', view)
-        ctx.restore()
+        try {
+            ctx.imageSmoothingEnabled = state.demo?.art === 'cover'
+            foeBase = ctx.getTransform()
+            for (const e of state.enemies) {
+                if (e.invader) continue
+                // Las criaturas se colocan de forma absoluta. Los jefes y campeones
+                // intercalados necesitan la transformación inicial del lienzo.
+                if (e.draw !== Foe.prototype.draw) ctx.setTransform(foeBase)
+                e.draw('#ff8a80', view)
+            }
+        } finally {
+            ctx.restore()
+            foeBase = null
+        }
         foePass = 'bar'
         for (const e of plain) e.draw('#ff8a80', view)
         // Por encima de los cuerpos y las barras de la horda, debajo del jugador.
@@ -8031,7 +8120,11 @@ function setupControls() {
     })
 
     window.addEventListener('resize', () => {
-        if (screens.map.classList.contains('is-active')) resizeCanvas()
+        if (screens.map.classList.contains('is-active')) {
+            touchStick.release()
+            resizeCanvas()
+            badgeAt = -Infinity
+        }
     })
 }
 
@@ -10341,9 +10434,9 @@ function setupHowtoOne(howto) {
 //   Pro de Andres) el juego intentaba 120 y, cuando un cuadro no llegaba a tiempo, el celular saltaba a 60 o a 30:
 //   el contador iba de 120 a 60 a 30. Con el tope de 60 va parejo y gasta la mitad.
 // - Calidad: si aun así los cuadros tardan en promedio más de 19,5 ms (menos de ~51 por segundo) dos veces seguidas
-//   (unos 2 s cada vez), baja un escalón, y así hasta tres: 1) sin brillos difuminados del lienzo (shadowBlur: el aro
+//   (muestras de al menos 700 ms), baja un escalón, y así hasta tres: 1) sin brillos difuminados del lienzo (shadowBlur: el aro
 //   del caballero, los rayos, los bordes); 2) los rayos de la estocada sin el halo azul ancho y con menos chispas;
-//   3) 30 cuadros por segundo parejos, que se ven mejor que saltar entre 30 y 60. Queda así hasta recargar la página.
+//   3) 30 cuadros por segundo parejos, que se ven mejor que saltar entre 30 y 60.
 // ?quality=low o ?quality=high fuerzan la calidad; ?fpscap=0, 30 o 60 fuerzan el tope (también en la compu).
 // v0.33 (Andres, Poco): también vuelve a subir. Si anduvo holgado goodMs seguidos (o, en el tope de 30, pasaron probeMs),
 // prueba un escalón más arriba; si en trialMs vuelve a ir lento, baja otra vez y espera el doble antes de reintentar
@@ -10355,13 +10448,15 @@ const quality = (() => {
     let sum = 0
     let n = 0
     let strikes = 0
-    let lastRun = -1e9
+    let lastRun = -Infinity, nextDue = 0, lastCap = 0
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams()
     const forced = q.get('quality')
     let bench = false
 
     const forcedCap = q.has('fpscap') ? Number(q.get('fpscap')) : bench ? 0 : null
-    const touch = () => Boolean(window.matchMedia?.('(pointer: coarse)').matches)
+    // La consulta sigue los cambios de dispositivo sin crear un MediaQueryList por cuadro.
+    const pointer = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)')
+    const touch = () => Boolean(pointer?.matches)
     function setLow(on = true) {
         // los dibujos siguen pidiendo su brillo, pero el lienzo lo ignora (sin tocar cada función de dibujo)
         for (const c of [ctx, introCtx]) {
@@ -10410,7 +10505,6 @@ const quality = (() => {
         strikes = 0
         sum = 0
         n = 0
-        tickMin = Infinity
     }
     /** Al empezar una partida: unos segundos sin medir (el cartel del mapa y lo que se carga al principio). */
     function grace(now = clock()) { graceUntil = now + QUALITY.graceMs; sum = 0; n = 0; strikes = 0 }
@@ -10428,17 +10522,18 @@ const quality = (() => {
         return level >= 3 ? QUALITY.lowCapMs : QUALITY.capMs
     }
     /** true: este cuadro de la pantalla se saltea (llegó antes de tiempo para el tope). */
-    let lastTick = 0
-    let tickMin = Infinity // el cuadro más corto de la pantalla en esta muestra: cada cuánto refresca (60, 90, 120 Hz)
-    let refreshMs = 1000 / 60
+    // Avanzar desde el plazo ideal conserva la fracción sobrante. En 90 Hz
+    // alterna uno y dos refrescos, y en 144 Hz alterna dos y tres. No intenta
+    // recuperar cuadros tras una pausa ni entrega dos actualizaciones juntas.
     function skip(ts) {
-        const d = ts - lastTick
-        lastTick = ts
-        if (d > 4 && d < 50) tickMin = Math.min(tickMin, d)
         const cap = capMs()
-        if (!cap) return false
-        if (ts - lastRun < cap - QUALITY.slackMs) return true
+        if (!cap) { lastCap = 0; return false }
+        if (cap !== lastCap || ts < lastRun || ts - nextDue >= cap) {
+            nextDue = ts
+            lastCap = cap
+        } else if (ts < nextDue - QUALITY.slackMs || ts - lastRun < cap * 0.52) return true
         lastRun = ts
+        nextDue += cap
         return false
     }
     /** Lo llama la partida en cada cuadro que avanza, con cuánto tardó desde el anterior. */
@@ -10454,12 +10549,9 @@ const quality = (() => {
         // v0.33: muestras por tiempo (0,7 s), no por cantidad de cuadros: a 11 cuadros por segundo, 60 cuadros eran
         // más de 5 s y tardaba demasiado en reaccionar
         if (++n < QUALITY.minFrames || sum < QUALITY.sampleMs) return
-        refreshMs = Math.min(refreshMs, tickMin) // el más corto que se vio (con el juego trabado los cuadros llegan tarde)
-        tickMin = Infinity
-        // lo que tardaría un cuadro si llega a tiempo: con el tope de 60 en una pantalla de 90 Hz son 2 refrescos (22 ms),
-        // eso no es lento; lento es pasarse de eso (slowMs es para 60 Hz: 16,7 ms → 19,5 ms)
-        const cap = capMs()
-        const due = cap ? Math.max(refreshMs, Math.ceil((cap - QUALITY.slackMs) / refreshMs - 0.05) * refreshMs) : refreshMs
+        // El presupuesto es el promedio objetivo de toda la muestra, incluso
+        // cuando la frecuencia de la pantalla no es múltiplo de ese objetivo.
+        const due = capMs() || QUALITY.capMs
         const late = due * (QUALITY.slowMs / (1000 / 60))
         const avg = sum / n
         strikes = avg > late ? strikes + 1 : 0
