@@ -677,7 +677,7 @@ test('the menu has a short How to play section with the controls and the goal', 
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   const howto = html.slice(html.indexOf('<details class="howto">'), html.indexOf('</details>', html.indexOf('<details class="howto">')));
   assert.ok(howto.length > 0, 'How to play is on the menu');
-  for (const words of ['Espacio', 'Shift', 'la espada pega sola', 'Paladín Titán', 'Nueva partida+', 'el hielo te congela', 'como en Pac-Man', 'minimapa', 'Opciones', 'salto de rayo', 'Lv 5', 'Créditos']) assert.ok(howto.includes(words), words);
+  for (const words of ['Espacio', 'Shift', 'la espada pega sola', 'Soberano del Abismo', 'Nueva partida+', 'el hielo te congela', 'como en Pac-Man', 'minimapa', 'Opciones', 'salto de rayo', 'Lv 5', 'Créditos']) assert.ok(howto.includes(words), words);
   // Andres: sección de Créditos en el menú, con los autores de todo lo que no es propio (misma ventana que Cómo jugar)
   const credits = html.slice(html.indexOf('<details class="howto credits">'), html.indexOf('</details>', html.indexOf('<details class="howto credits">')));
   assert.ok(credits.length > 0, 'Credits are on the menu');
@@ -702,7 +702,7 @@ test('the menu has a short How to play section with the controls and the goal', 
   assert.match(CLIENT, /if \(e\.pointerType !== 'mouse'\) hold\(true\)\(\)/);
   assert.match(cssC, /prefers-reduced-motion: reduce\) \{\n    \.credits-roll \{ overflow-y: auto;/);
   const en = I18N.TEXT['howto.list'].en;
-  for (const words of ['Space', 'Shift', 'sword swings by itself', 'Titan Paladin', 'New Game+', 'ice freezes you', 'like Pac-Man', 'minimap', 'Options', 'lightning dash', 'Lv 5', 'Credits']) assert.ok(en.includes(words), words);
+  for (const words of ['Space', 'Shift', 'sword swings by itself', 'Abyssal Sovereign', 'New Game+', 'ice freezes you', 'like Pac-Man', 'minimap', 'Options', 'lightning dash', 'Lv 5', 'Credits']) assert.ok(en.includes(words), words);
   assert.equal(howto.includes(I18N.TEXT['howto.list'].es), true, 'the menu shows the Spanish list until the script runs');
 });
 
@@ -986,7 +986,7 @@ test('trial: the normal match has no level cap, the floor aura comes at 15 and b
   assert.match(js, /const TRIAL = \{ ringLevel: 15 \}/);
   assert.match(js, /state\.trial = demo \|\| state\.full \? null : \{\}/);
   assert.match(js, /const from = state\.trial \? TRIAL\.ringLevel : HERO_RING\.fromLevel/);
-  assert.match(js, /if \(m\.winAt && now >= m\.winAt\) return state\.trial \? endTrial\(now\) : endMatch\(now, true\)/);
+  assert.match(js, /if \(m\.winAt\) \{\s*if \(now >= m\.winAt\) return state\.trial \? endTrial\(now\) : endMatch\(now, true\)/);
   assert.match(js, /Llegaste al final de la prueba\. El juego completo está en desarrollo y todavía no está a la venta\./);
   assert.match(js, /if \(!state\.trial\) \{\n\s*ngWon = /, 'the trial does not unlock New Game+');
   // los 5 mapas: niveles al terminar cada uno, y el mapa 1 ajustado a ~15
@@ -1018,7 +1018,7 @@ test('trial: the normal match has no level cap, the floor aura comes at 15 and b
 test('boss: the Titan Paladin is a giant dark clone of your knight with telegraphed attacks and a rage phase', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '../public/titan-horde.js'), 'utf8');
   assert.doesNotMatch(src, /Rey Slime|Slime King|drawCrown/, 'no trace of the old boss');
-  assert.match(src, /drawK: 4\.6/, 'titan sized');
+  assert.match(src, /drawK: 6\.072/, 'titan sized');
   assert.match(src, /const titanSheet = /, 'uses your own knight sheet, darkened');
   assert.match(src, /const TITAN_SHEET = '\.\/assets\/champions\/knight-1\.png/, 'built on the original classic armor, not the paladin look');
   assert.match(src, /img\.src = TITAN_SHEET/);
@@ -1282,10 +1282,13 @@ test('gemas de experiencia: caen al morir, vuelan como imán y un imán las junt
   assert.match(CLIENT, /`\$\{L\('Paladin', 'Paladín'\)\} Lv\. \$\{this\.level\}`/, 'name on top, class and level below');
 });
 
-test('play: la copia oscura invade a mitad del mapa con aviso', () => {
-  assert.match(CLIENT, /atMs: MATCH\.bossAt \/ 2/, 'appears at half the map');
+test('play: tres reflejos con aviso y victoria al derrotar al Soberano', () => {
+  assert.match(CLIENT, /atMs: 180000[^]*atMs: 540000[^]*atMs: MATCH\.bossAt,/, '3, 9 and 15 minutes');
   assert.match(CLIENT, /darkCopyRules\(now, elapsed\)/, 'the match clock runs it');
-  assert.match(CLIENT, /if \(!m \|\| m\.boss \|\| m\.darkAt\) return/, 'once per match, not after the boss');
+  assert.match(CLIENT, /if \(!m \|\| m\.boss\) return/, 'no further copies during the final fight');
+  assert.match(CLIENT, /m\.rank = rank \+ 1/, 'each rank spawns only once');
+  assert.match(CLIENT, /return bossDefeated\(now, m\.darkCopy\.label\)/, 'the last copy triggers victory');
+  assert.doesNotMatch(CLIENT, /spawnBoss\(/, 'no additional boss after the Sovereign');
   assert.match(CLIENT, /sheet: p\.sheet \|\| sheetOf\(lookStage\(p\.level\)\)/, 'copies your current look');
   assert.match(CLIENT, /const lookStage = \(level\) => \(state\.demo \? INV\.armor\[INV\.armor\.length - 1\]\.stage :/, 'demo always wears the best armor (Andres)');
   assert.match(CLIENT, /el\.hidden = !\(afkOn\(\) \|\| demo\)/, 'DEMO banner on top during the demo (Andres)');
@@ -1359,9 +1362,9 @@ test('cartel de entrada del mapa: Praderas, Mapa 1', () => {
 
 test('versión del juego en el menú y en la partida', () => {
   const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(CLIENT, /const GAME_VERSION = '0\.39\.1'/);
+  assert.match(CLIENT, /const GAME_VERSION = '0\.39\.6'/);
   assert.equal((HTML.match(/data-version/g) || []).length, 3, 'entry logo, menu and map');
-  assert.match(HTML, /<\/span><span class="game-version game-version--boot" data-version>v0\.39\.1 alpha<\/span><\/div>/, 'v0.29 (Andres): the entry screen logo shows the version too');
+  assert.match(HTML, /<\/span><span class="game-version game-version--boot" data-version>v0\.39\.6 alpha<\/span><\/div>/, 'v0.29 (Andres): the entry screen logo shows the version too');
 });
 
 test('inventario: master level desbloquea armaduras, espadas, escudos y las Wings of Paladin, con bonos chicos y tope', () => {
@@ -2347,7 +2350,7 @@ test('v0.28: la pantalla de entrada espera el botón "Conectar al servidor" ante
   assert.match(js, /if \(window\.TitanBoot\) window\.TitanBoot\.start\(init\)\nelse init\(\)\n$/, 'el juego arranca recién al conectar');
   assert.match(audio, /if \(root\.TitanBoot && !root\.TitanBoot\.connected\) return/, 'el sonido espera al botón');
   assert.match(css, /\.boot-screen\.is-waiting \.boot-bar/, 'antes del botón no se ve la barra');
-  assert.match(js, /const GAME_VERSION = '0\.39\.1'/);
+  assert.match(js, /const GAME_VERSION = '0\.39\.6'/);
 });
 
 test('v0.28: volver al menú principal va directo al lobby, sin el botón de conectar', () => {
@@ -2514,7 +2517,7 @@ test('v0.32 (Andres, Google Play): Press Start 2P servida desde el sitio y sin c
 
 test('v0.33 (Andres, celular): ritmo parejo, calidad por escalones y menos trabajo por cuadro', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
-  assert.match(js, /const GAME_VERSION = '0\.39\.1'/);
+  assert.match(js, /const GAME_VERSION = '0\.39\.6'/);
   assert.match(js, /const QUALITY = \{ sampleMs: 700, minFrames: 8, slowMs: 19\.5, verySlowK: 1\.8, strikes: 2, capMs: 1000 \/ 60, lowCapMs: 1000 \/ 30, slackMs: 3,\s+goodK: 1\.08, goodMs: 8000, probeMs: 8000, trialMs: 4000, maxWaitMs: 60000, graceMs: 2500 \}/);
   // la calidad también vuelve a subir (con espera que se duplica si la prueba falla) y no mide el arranque de la partida
   assert.match(js, /if \(level > floor && good >= wait\[level\]\) up\(now\)/);

@@ -1,0 +1,59 @@
+@font-face{font-family:Jost;src:url(assets/fonts/jost-400-latin.woff2)}
+@font-face{font-family:Arvo;src:url(assets/fonts/arvo-700-latin.woff2);font-weight:bold}
+@font-face{font-family:Pixel;src:url(assets/fonts/press-start-2p-latin.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#3b1d32,transparent 65%),#0e0b14;color:#eee2da;font:16px Jost,sans-serif}
+main{max-width:1340px;margin:auto;padding:12px 3vw 28px}
+header,.tools,.shelf,.brand,label,.slot div{display:flex;align-items:center;gap:9px}
+header{justify-content:space-between;border-bottom:1px solid #a8785055;padding-bottom:9px}
+.brand{font:11px Pixel;color:#ffbd81;text-shadow:0 2px #822423}
+.brand img{width:32px}
+a{color:#dec4af;text-decoration:none}
+h1,h2,strong{font-family:Arvo,serif}
+h1{font-size:clamp(27px,3vw,43px);text-align:center;letter-spacing:.035em;margin:10px auto;color:#ffdbac;text-shadow:0 3px #783129,0 0 25px #ff934855}
+h1:before,h1:after{content:'';display:inline-block;width:1.5em;height:1.35em;background:url(assets/ui/logo-ala-izq.png) center/contain no-repeat;vertical-align:middle;margin:0 14px}
+h1:after{background-image:url(assets/ui/logo-ala-der.png)}
+button,select{color:inherit;background:linear-gradient(#352537,#211827);border:1px solid #765058;border-radius:4px;cursor:pointer;padding:6px 13px;font:inherit;line-height:1.3}
+select{background:#241b2c;padding:5px}
+button:hover,button:focus-visible,select:hover,[aria-pressed=true]{border-color:#e5b371;color:#ffdc97}
+.tools{flex-wrap:wrap;justify-content:center;font-size:15px;margin:10px auto 15px}
+label{color:#d3b6ad}
+#arena{border:1px solid #b5885f;outline:1px solid #5f3b40;outline-offset:3px;box-shadow:0 12px 36px #06040980;background:#191322}
+#scene{height:clamp(275px,40vh,500px);background:radial-gradient(ellipse at 50% 95%,#80433564,transparent 60%),repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 1px 5%),linear-gradient(#100f1e,#38273d 74%,#24172a 92%,#140f1c);overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#captions{display:grid;grid-template-columns:39% 22% 39%;text-align:center;border-top:1px solid #78554a}
+.slot,.ref{display:grid;align-content:center;padding:8px 5px;gap:4px}
+.slot{background:#271d2b}
+.active{background:linear-gradient(90deg,#44242a,#342030);box-shadow:inset 0 -3px #ecad63}
+small{font:11px monospace;color:#cbb5bf;letter-spacing:2px}
+.active small,.ref small{color:#f2b76c}
+.slot div{justify-content:center}
+.slot button{padding:0 10px;font:24px Georgia}
+.slot .choose{font:bold clamp(14px,1.4vw,19px) Arvo;min-width:60%;border:none;background:none;padding:3px 0}
+.ref strong{font-size:18px;color:#ffddab}
+.shelf{gap:16px;margin:20px 0 12px}
+h2{font-size:21px;color:#f2cea4;margin:0}
+.shelf label{margin-left:auto}
+#help,footer{color:#b69faf;font-size:15px}
+#cards{display:grid;grid-template-columns:repeat(11,1fr);gap:7px}
+#cards button{position:relative;padding:5px 2px 9px;background:radial-gradient(ellipse at top,#433046,#1b1522 83%);display:flex;flex-direction:column;align-items:center;justify-content:start;font-size:14px;line-height:1.12}
+#cards canvas{height:auto;aspect-ratio:200/146;margin-bottom:6px}
+#cards button:not([data-mark=""]){border-color:#b69ecf}
+#cards button:not([data-mark=""]):before{content:attr(data-mark);position:absolute;left:2px;top:2px;color:#25172c;background:#d0badd;font:bold 12px monospace;padding:3px}
+#cards button.selected,#cards button:hover{border-color:#efb66f;background:radial-gradient(ellipse at top,#6c3731,#2a1a21);color:#ffdb9c}
+#cards button.selected:before{background:#efb66f}
+footer{margin-top:14px;text-align:center}
+@media(max-width:930px){#cards{grid-template-columns:repeat(6,1fr)}#scene{height:32vw;min-height:200px}.slot div{gap:3px}.slot button{padding:0 6px}}
+@media(max-width:620px){#cards{grid-template-columns:repeat(4,1fr)}.brand{font-size:9px}#help{display:none}.tools{gap:5px;font-size:14px}.tools button{padding:6px 8px}.slot small,.ref small{font-size:9px;letter-spacing:0}.slot .choose,.ref strong{font-size:12px}.slot button{padding:0 4px}.slot{padding:6px 2px}#scene{min-height:165px}.shelf{gap:4px}header{font-size:14px}}
+.slot{cursor:pointer}#cards button{min-width:0}#cards button span{overflow-wrap:anywhere}
+#group,.lineup #captions,.lineup #swap,.lineup .shelf label,.lineup #cards button:nth-child(-n+6),.lineup #cards button:last-child{display:none}
+.lineup #group{display:grid;grid-template-columns:23% 15% 17% 16% 29%;text-align:center;font:bold clamp(11px,1.25vw,18px) Arvo;color:#ffdcaa;align-items:center;padding:14px 0}
+.lineup #cards{grid-template-columns:repeat(4,minmax(0,120px));justify-content:center}
+.lineup #cards button:before{display:none}
+.lineup #scene{height:clamp(185px,27vw,390px)}
+@media(max-width:650px){
+  .lineup #scene{height:clamp(128px,34vw,211px);min-height:0}
+  .lineup #group{font-size:clamp(9px,2.55vw,12px);padding:9px 0;grid-template-columns:21% 18% 15% 22% 24%}
+  .lineup #group span{padding:0 1px;overflow-wrap:anywhere}
+  .lineup #cards button{padding:4px 2px}
+}

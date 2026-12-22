@@ -78,7 +78,7 @@ const ARENA_FOE = { power: 2 } // solo para el cartel del cambio de arena (las a
 const BONUS_PCT = Math.round((ARENA_FOE.power - 1) * 100)
 // Versión del juego que se ve en el menú y, muy tenue, en la partida. Sube el número de después del punto con cada
 // PR que se publica (PR 17 = 0.17, PR 18 = 0.18…).
-const GAME_VERSION = '0.39.1'
+const GAME_VERSION = '0.39.6'
 // Navidad (Andres): cartel "¡Feliz Navidad!" bajo el título del menú y nieve suave detrás. Sale solo del 1 de
 // diciembre al 6 de enero (Reyes); para apagarlo antes, enabled: false.
 // lights: luces de colores en los arbustos de Praderas, solo en esas fechas (Andres: más adelante las va a querer sacar;
@@ -155,7 +155,7 @@ const GEAR_SLOTS = {
 }
 // Poderes de late game (diseño propio): rayos que caen del cielo sobre los grupos de ratas y espadas de luz
 // que giran alrededor del paladín. Cada nivel suma rayos (y recarga más rápido) o espadas (y más radio).
-// Largo de la partida en minutos (al final llega el Paladín Titán). La curva de las hordas se diseñó para 10 minutos:
+// Largo de la partida en minutos (al final llega el Soberano del Abismo). La curva de las hordas se diseñó para 10 minutos:
 // curveMin() estira el tiempo real a esa escala, así la dificultad sube parejo en toda la partida.
 const MATCH_MIN = 15
 const curveMin = (ms) => (ms / 60000) * (10 / MATCH_MIN)
@@ -259,11 +259,9 @@ const rollCooldown = (level) => {
 // Sonido (public/audio.js): música tranquila y efectos generados con Web Audio. Si no está, todo sigue sin sonido.
 const sound = typeof Sound !== 'undefined' ? Sound : null
 const STEP_MS = 300 // un paso cada 0,3 s mientras camina (dos por vuelta de la animación de correr)
-// Partida de Play: MATCH_MIN minutos de hordas (las pausas para elegir pieza no cuentan). Al final llega el mini jefe,
-// el Paladín Titán; al derrotarlo ganás la partida y las alas, y se desbloquea New Game+ (empezás con alas, más difícil).
-// Si te matan, perdés la partida.
+// Praderas termina al derrotar al tercer reflejo. Las pausas no avanzan el reloj.
 const MATCH = { bossAt: MATCH_MIN * 60 * 1000, warnMs: 5000, skipTo: 5000, winHoldMs: 2500 }
-
+// Demo 2 usa Nueva Partida en AFK con un perfil temporal, desde cero.
 const meadowPreview = typeof location !== 'undefined' && new URLSearchParams(location.search).get('demo') === '2'
 const NG_KEY = 'titanhorde.ngplus' // vuelta más alta desbloqueada (0: ninguna)
 /** New Game+ (vuelta n): ratas con más vida, más daño, más rápidos y más seguidos; el jefe, más vida. */
@@ -279,10 +277,10 @@ const BOSS = {
     get title() { return L('Boss of map 1', 'Jefe del mapa 1') },
     icon: '⚔️',
     element: 'SHADOW', // oscuridad: en el escenario oscuro pega el doble
-    sizeK: 2.6, // caja de golpe respecto a tu caballero (justa: se le pega desde afuera de su alcance de contacto)
-    drawK: 4.6, // tamaño dibujado: un titán, 4,6 veces tu caballero
+    sizeK: 3.432, // caja de golpe respecto a tu caballero (justa: se le pega desde afuera de su alcance de contacto)
+    drawK: 6.072, // tamaño dibujado: un titán, 6,072 veces tu caballero
     hp: 1500,
-    level: 13,
+    level: 13, // un poco abajo de 15, el nivel con el que llegás al final del mapa 1
     power: 1.8, // su contacto pega 1,8 veces lo que una rata de su nivel
     speedK: 0.42, // respecto a la velocidad del caballero
     lungeForMs: 450, // embestida: dura esto
@@ -298,17 +296,18 @@ const BOSS = {
     dieMs: 1800, // tarda en caer
     killXp: 0,
 }
-// Copia oscura: a mitad de la partida (Play) te invade una copia de tu caballero, con tu armadura y tu etapa, en
-// versión enemiga: morado oscuro con ojos rojos. Pega como el Titán pero con el alcance de un caballero.
+// Tres reflejos del equipo actual. Los tiempos usan el reloj de partida.
 const DARK = {
-    atMs: MATCH.bossAt / 2, // a mitad del mapa (7:30 de 15)
-    warnMs: 5000, // aviso antes de que aparezca
-    scale: 0.26, // respecto del Titán: un poco más grande que tu caballero
-    reachK: 0.45, // alcance de sus ataques respecto del Titán
-    speedK: 0.7, // respecto a tu velocidad (el Titán va a 0,42)
-    hpK: 0.45, // vida respecto del Titán
-    dmgK: 0.6, // daño de sus golpes respecto del Titán
-    xpK: 1.5, // deja la experiencia de un nivel y medio
+    warnMs: 5000,
+    waves: [
+        { atMs: 180000, scale: .36, reachK: .46, speedK: .70, hpK: .45, dmgK: .60, xpK: 1.5 },
+        { atMs: 540000, scale: .41, reachK: .55, speedK: .76, hpK: .68, dmgK: .74, xpK: 1.5 },
+        { atMs: MATCH.bossAt, scale: .46, reachK: .65, speedK: .82, hpK: .95, dmgK: .90, xpK: 1.5 },
+    ],
+}
+function reflectionName(rank) {
+    const name = [L("Dark Copy", "Copia Oscura", "闇の分身"), L("Fallen Echo", "Eco Caído", "落ちた残響"), L("Abyssal Sovereign", "Soberano del Abismo", "深淵のロード")][rank]
+    return NICK && rank < 2 ? L(name + ' of ' + NICK, name + ' de ' + NICK, NICK + 'の' + name) : name
 }
 // Modo AFK: tu caballero juega solo una Nueva partida normal, pero torpe para no ser mejor que vos: piensa cada
 // medio segundo, a veces va para cualquier lado, mide mal el peligro, tira el ultimate tarde y rueda poco.
@@ -370,7 +369,7 @@ const clock = () => performance.now() - (state.pausedMs || 0)
 // Para el Inventario hay dos hojas más (scripts/build-paladin-extra.py): la 0, la 1ª apagada (acero gris, bronce
 // gastado, escudo de madera), y la 5, la 4ª encendida (oro más cálido, escudo carmesí). Andres sacó la
 // armadura clásica como opción del jugador; sus hojas (knight-*.png) quedan solo para el Titán.
-
+// glow: el resplandor marfil alrededor del paladín en cada etapa de armadura (radio en px, opacidad).
 const KNIGHT_SKINS = {
     paladin: { file: 'paladin', get label() { return L('Paladin', 'Paladín') }, glow: [null, [3, 0.25], [5, 0.4], [7, 0.55], [10, 0.75], [13, 0.77]] },
 }
@@ -398,7 +397,7 @@ let NICK = (() => {
 // todo el juego lee y escribe por acá.
 const MASTER_KEY = 'titanhorde.master'
 const progressStore = (() => {
-
+    // En caso de cuota agotada, la copia de esta sesión tiene prioridad.
     const pending = new Map()
     const decode = (key, raw) => {
         if (!raw || raw.length > 16384) return null
@@ -411,7 +410,7 @@ const progressStore = (() => {
             }
             return { lv: number(data.lv, 1), xp: number(data.xp, 0) }
         }
-
+        // El inventario y la clase solo usan identificadores. Se conservan ranuras antiguas.
         const result = Object.create(null)
         for (const [slot, id] of Object.entries(data)) {
             if (!/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(slot) || ['constructor', 'prototype'].includes(slot)) continue
@@ -433,7 +432,7 @@ const progressStore = (() => {
             try {
                 localStorage.setItem(key, raw)
                 pending.delete(key)
-            } catch {  }
+            } catch { /* disponible hasta recargar */ }
         },
     }
 })()
@@ -519,7 +518,7 @@ function invBonus(inv = inventory) {
 /** Texto del bono de un ítem: "+2% daño · -3% daño recibido". */
 const invBonusText = (b) => [b.dmg ? L(`+${pctOf(b.dmg)}% damage`, `+${pctOf(b.dmg)}% de daño`, `ダメージ+${pctOf(b.dmg)}%`) : '', b.red ? L(`-${pctOf(b.red)}% damage taken`, `-${pctOf(b.red)}% de daño recibido`, `受けるダメージ-${pctOf(b.red)}%`) : ''].filter(Boolean).join(' · ')
 // v0.29 (Andres): la Demo usa de verdad lo máximo del Inventario, no el tuyo: Armadura del Sol Carmesí y Wings of
-
+// Paladin, con sus bonos reales (+10% de daño, -11% de daño recibido, dentro del tope) y el +18% de velocidad de las alas
 const DEMO_INV = { armor: INV.armor[INV.armor.length - 1].id, wings: INV.wings[INV.wings.length - 1].id }
 /** Los bonos cuentan en Nueva partida y AFK (tu Inventario) y en la Demo (DEMO_INV), para el caballero del jugador. */
 const invActive = (c) => Boolean(c && c === state.player && state.waves)
@@ -527,10 +526,10 @@ const runInv = () => (state.demo ? DEMO_INV : inventory)
 const invDmgK = (c) => (invActive(c) ? 1 + invBonus(runInv()).dmg : 1)
 const invRed = (c) => (invActive(c) ? invBonus(runInv()).red : 0)
 // Vuelo de las Wings of Paladin (sin sprites nuevos): el caballero flota a 0,12 de su tamaño sobre su sombra y
-
+// sube y baja despacio; rodando o al morir baja al piso. También caminás un 18% más rápido.
 const FLIGHT = { lift: 0.09, bob: 0.03, hz: 0.5, speed: 0.18 } // Andres: con 0,12 no se notaba, con 0,3 subía demasiado y con 0,18 seguía alto
 // vuela siempre que tu caballero tenga alas: en Nueva partida y AFK con las Wings of Paladin, y en la demo desde que
-
+// le salen. El +18% de velocidad es solo de las Wings of Paladin.
 const flying = (c) => Boolean(c && c === state.player && !c.dead && lookWings(c.level) > 0)
 function flightLift(c, d, now) {
     if (!flying(c) || now < (c.rollUntil || 0)) return 0
@@ -826,10 +825,17 @@ const AURA_COLORS = {
     PLAIN: '150, 120, 96', // rata común
 }
 
-
+/** El anillo marfil del piso aparece recién en el nivel 20, con un destello que se cierra en appearMs. */
 const HERO_RING = { fromLevel: 20, appearMs: 900 }
 
-
+/**
+ * Anillo de tu caballero en el piso (diseño propio): brillo marfil que late, un aro principal, un aro de trazos que gira
+ * despacio al revés, dos ondas que se abren hacia afuera y una corona de puntas (conos) alrededor del borde que giran
+ * y se estiran en ola (Andres: mejor animación y puntas en los bordes). Todo se dibuja aplastado contra el piso. Solo
+ * se ve (no hace nada); es tenue para no tapar a las ratas que pasan por encima. s: tamaño en pantalla.
+ * t: cuánto apareció (0 recién en el nivel 20, 1 ya completo): crece desde más grande y se aclara.
+ * Con "reducir movimiento" queda quieto (sin giro, ondas ni pulso).
+ */
 const RING = { spikes: 14, turnS: 14, rippleS: 1.8, flat: 0.3, tilt: 0.6 }
 const ringStill = (() => {
     const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -1156,7 +1162,7 @@ const WING_SIDE_NARROW = 0.2 // de perfil quedan al 80% del ancho (al 50% se ve�
 // Para volver a como estaba en la v0.23 (siempre detrás, sin sincronizar): WING_BACK = false.
 const WING_BACK = true
 const wingsInFront = (dir) => WING_BACK && Math.sin((dir * Math.PI) / 4) < -0.3 // filas NO, N y NE: se le ve la espalda
-
+// Estela de vuelo en coordenadas del mapa. Solo emite si hubo desplazamiento real.
 const WING_WAKE_MS = 610
 function recordWingWake(p, now, x0, y0) {
     if (!flying(p) || flightSpeedK(p) <= 1 || p.dash || now < (p.rollUntil || 0) || ringStill()) {
@@ -1674,7 +1680,9 @@ function startGame(mode = 'single', ng = null) {
         state.player.hp = state.player.maxHp
     }
     state.waves = { n: 0, spawned: 0, nextAt: now + (demo ? 300 : 800), foodAt: demo ? Infinity : now + FOOD.firstMs }
-    state.match = demo ? null : { at: now, boss: false, warned: false }
+    const previewRank = demo ? Number(new URLSearchParams(location.search).get('shadow')) : 0
+    state.shadowPreview = [1,2,3].includes(previewRank) ? { rank: previewRank-1, at: now } : null
+    state.match = demo ? null : { at: now, boss: false, rank: 0 }
     fitGearHp(state.player) // vida con la escala de poder de su nivel
     state.player.hp = state.player.maxHp
     // la partida normal es la prueba; el modo completo (apagado por ahora, ENABLE_FULL_MODE) no termina en el jefe
@@ -1702,8 +1710,8 @@ function startGame(mode = 'single', ng = null) {
     else {
         const at = `${MATCH.bossAt / 60000}:00`
         showMapMessage(state.ng
-            ? L(`New Game+${state.ng > 1 ? state.ng : ''}: tougher hordes · the ${BOSS.name} comes at ${at}`, `Nueva partida+${state.ng > 1 ? state.ng : ''}: hordas más duras · el ${BOSS.name} llega a los ${at}`, `ニューゲーム+${state.ng > 1 ? state.ng : ''}：手ごわい群れ · ${at}に${BOSS.name}が来る`)
-            : L(`Survive the horde · the ${BOSS.name} comes at ${at}`, `Sobreviví a la horda · el ${BOSS.name} llega a los ${at}`, `群れを生き延びろ · ${at}に${BOSS.name}が来る`), 4500)
+            ? L(`New Game+${state.ng > 1 ? state.ng : ''}: tougher hordes · the last reflection arrives at ${at}`, `Nueva partida+${state.ng > 1 ? state.ng : ''}: hordas más duras · el último reflejo llega a los ${at}`, `ニューゲーム+${state.ng > 1 ? state.ng : ''}：手ごわい群れ · ${at}に最後の分身が来る`)
+            : L(`Survive the horde · the last reflection arrives at ${at}`, `Sobreviví a la horda · el último reflejo llega a los ${at}`, `群れを生き延びろ · ${at}に最後の分身が来る`), 4500)
     }
 }
 
@@ -2609,7 +2617,7 @@ function minimapBase(mapId) {
             img.data[i + 3] = 255
         }
     g.putImageData(img, 0, 0)
-
+    // Relieve y cuadrícula precalculados una vez por mapa.
     g.fillStyle = '#ffe6b42b'
     for (let r=1; r<c.height; r++) for (let x=0; x<c.width; x++)
         if (grid[r][x] === '.' && grid[r-1][x] !== '.') g.fillRect(x,r,1,1)
@@ -3784,7 +3792,7 @@ function drawBlind(view) {
 
 /** Distancia entre centros a la que un enemigo ya te está tocando. */
 const touchDist = (e, p) => (e.size + p.size) / 2 * 0.62
-
+// Las coordenadas se miden desde el centro de los pies del titán, como en draw().
 function bodyContact(e, p, now, distance, factor) {
     if (e.invader && typeof BridgeTitan !== 'undefined') {
         e.dir = dirRow(e.face)
@@ -3803,7 +3811,7 @@ function bodyContact(e, p, now, distance, factor) {
 // completo y las alas, contra una horda enorme de ratas que no para. No recibe daño.
 // Play: hasta el nivel 30 en la partida. Cada rata da 1 de experiencia (las grandes, más) y cada nivel pide un poco más.
 // Experiencia: cada nivel pide XP_CURVE.grow veces más que el anterior (las hordas crecen mucho al final), así el
-
+// mapa 1 termina cerca de 15. Las ratas suben de nivel a FOE_LEVEL_K de la curva de antes (1 a 27).
 // v0.31 (Andres: el AFK Novato llegaba al nivel 10 en el minuto 3, "sube muy rápido"): first 30 → 60 y grow
 // 1,23 → 1,36. Los primeros niveles siguen llegando pronto (con 210 fijo el Novato moría en el nivel 1 antes del
 // minuto 1, sin ninguna pieza) y después se sube cerca de un nivel por minuto: 3 al minuto 1, 5 al 2, 10 al 7 y
@@ -4178,6 +4186,8 @@ const EXC_SET = {
 }
 const excChance = (p) => EXC.chance + EXC.per * Object.keys((p && p.exc) || {}).length
 
+
+// Ratas de Here They Come, generadas con scripts/build-rats.cjs. Cuadros de 70x24 hacia la derecha.
 const RAT = {
     fw: 70, fh: 24, footX: 36, footY: 23, // dónde están las patas dentro del cuadro
     drawK: 2.3, // ancho del cuadro respecto al tamaño del enemigo
@@ -4435,11 +4445,8 @@ class Foe {
     }
 }
 
-// ================= JEFE DEL MAPA 1: PALADÍN TITÁN =================
-// Al final de la partida llega el Paladín Titán: un clon oscuro y gigante de tu propio caballero (la misma hoja de
-// sprites de la armadura clásica original, teñida de acero negro), con ojos rojos y aura oscura. Te persigue y ataca con
-// golpes que se ven venir: un tajo amplio de espada, una embestida en línea recta y una onda oscura de su escudo.
-// Con la mitad de la vida se enfurece. Al derrotarlo ganás la partida y las alas (en la prueba, termina la prueba).
+// ================= JEFE DEL MAPA 1 Y OTROS TITANES =================
+// El Paladín Titán se conserva para el Bestiario. Los invasores y los reflejos comparten la clase Boss.
 
 /** La hoja de la armadura clásica original (sin los cambios del paladín, sea cual sea la tuya) pasada a acero negro.
  *  El tono sigue el brillo de cada píxel (con contraste), así se ven las placas, el escudo y la espada. Se hace una vez. */
@@ -4502,7 +4509,7 @@ const darkSheet = (() => {
             for (let i = 0; i < d.length; i += 4) {
                 if (!d[i + 3]) continue
                 const k = ((0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255) ** 1.2
-                d[i] = 22 + k * 120; d[i + 1] = 6 + k * 44; d[i + 2] = 34 + k * 150 // morado oscuro
+                d[i] = 14 + k * 164; d[i + 1] = 6 + k * 85; d[i + 2] = 31 + k * 208 // morado oscuro
             }
             g.putImageData(data, 0, 0)
         } catch (e) {
@@ -4518,6 +4525,86 @@ const darkSheet = (() => {
 // De espaldas (5, 6 y 7) no se le ven.
 const TITAN_HEAD = [[45, 24], [39, 26], [36, 24], [38, 22], [35, 20], null, null, null]
 
+// Fragmentos de obsidiana articulados en el manto. El aura no inflige daño.
+function drawShadowMantle(g, rank, x, feet, h, now, pulse) {
+    const royal = rank === 2
+    const [dark,facet,rim,light] = [
+        ['#241536','#503071','#9670bf','#ceb1ed'],
+        ['#410e28','#a31639','#ff4053','#ffceba'],
+        ['#501622','#b74820','#ffac38','#fff3bd'],
+    ][rank]
+    const shard = (points,color) => {
+        g.fillStyle=color
+        g.beginPath()
+        for (const [u,v] of points) g.lineTo(u,v)
+        g.closePath()
+        g.fill()
+    }
+    g.save()
+    g.translate(x, feet-h*.36)
+    g.scale(h/100,h/100)
+    if (rank) {
+        const glow=g.createRadialGradient(0,-7,4,0,-7,43)
+        glow.addColorStop(0,royal?'#ff9b3caf':'#fc15498c')
+        glow.addColorStop(1,royal?'#df560000':'#a8024600')
+        g.fillStyle=glow
+        g.fillRect(-44,-51,88,88)
+        g.save()
+        g.translate(0,-7)
+        g.rotate(now/2800)
+        g.strokeStyle=rim
+        g.lineWidth=.72
+        g.globalAlpha*=.67+.32*pulse
+        for(let j=0;j<8;j++){
+            g.rotate(Math.PI/4)
+            g.beginPath()
+            g.arc(0,0,26,.07,.69)
+            g.stroke()
+            shard([[23,0],[26,-1.3],[30,0],[26,1.3]],light)
+        }
+        g.restore()
+    }
+    for (const sign of [-1,1]) {
+        g.save()
+        g.scale(sign,1)
+        g.rotate(.045*Math.sin(now/410))
+        // Cada hilera suma una pluma de cristal y una arista iluminada.
+        const span=rank === 0 ? 0.76 : royal ? 1.1 : 1
+        g.scale(span,span)
+        for(let i=3+rank;i>=0;i--){
+            const u=[26,35,37,32,25,18][i]
+            const v=[-33,-22,-10,4,16,24][i]+1.65*Math.sin(now/400-i*.55)
+            const k=14+i*.7, y=-12+i*5.6
+            shard([[4,9],[k-4,y-4],[u-6,v+2],[u,v],[u-4,v+10],[k,y+7],[6,13]],'#100b1f')
+            shard([[6,6],[k,y-3],[u,v],[k+2,y+1]],dark)
+            shard([[k,y-3],[u,v],[u-5,v+5],[k,y+3]],facet)
+            shard([[k,y-3],[u,v],[u-4,v+2]],rim)
+            shard([[k,y],[u-4,v+4],[k+1,y+2]],rank?light:rim)
+            if(rank)shard([[k-2,y],[k,y-2],[k+2,y],[k,y+4]],rim)
+        }
+        g.restore()
+    }
+    if(royal){
+        g.save()
+        g.translate(0,-16)
+        g.lineWidth=1.2
+        g.strokeStyle=light
+        g.beginPath()
+        g.arc(0,0,18,0,Math.PI*2)
+        g.stroke()
+        for(let i=-3;i<=3;i++){
+            g.save()
+            g.rotate(i*.36)
+            const tip=-29+Math.abs(i)*2-pulse
+            shard([[-3,-19],[0,tip],[3,-19]],rim)
+            shard([[0,-19],[0,tip],[2,-19]],light)
+            g.restore()
+        }
+        g.restore()
+    }
+    g.restore()
+}
+
 class Boss extends Foe {
     /** opt (invasión de la demo): invader, id, scale (tamaño) y hpK (vida), respecto del Titán del mapa 1. */
     constructor(spot, now, opt = {}) {
@@ -4527,6 +4614,7 @@ class Boss extends Foe {
         this.id = opt.id || 'boss'
         this.boss = true
         this.invader = Boolean(opt.invader)
+        this.eclipse = this.invader
         this.copy = Boolean(opt.copy) // la copia oscura de tu caballero
         this.sheetSrc = opt.sheet || null
         this.reachK = opt.reachK || 1
@@ -4615,6 +4703,7 @@ class Boss extends Foe {
         ctx.beginPath()
         ctx.ellipse(cx, feet, w * 0.28, h * 0.06, 0, 0, Math.PI * 2)
         ctx.fill()
+        if (this.copy && !this.dead) drawShadowMantle(ctx, this.rank, cx, feet, h, now, pulse)
         const sheet = this.sheetSrc ? darkSheet(this.sheetSrc) : titanSheet()
         const shake = now - this.hitAt < 140 ? (Math.floor(now / 40) % 2 ? u : -u) : 0
         if (sheet) {
@@ -4709,27 +4798,6 @@ class Boss extends Foe {
     }
 }
 
-function spawnBoss(now) {
-    const m = state.match
-    m.boss = true
-    for (const g of state.gems || []) if (!g.fly) { g.fly = true; g.speed = 0 } // llega el jefe: todas las gemas que quedaron vienen a vos
-    sound?.music?.play?.('boss') // llega el jefe: Epic Battle (en loop)
-    let spot = null
-    for (let i = 0; i < 40 && !spot; i++) {
-        const s = spotNear([0.3, 0.42], state.enemies)
-        if (Terrain.canStand(s.x, s.y, SIZE * BOSS.sizeK)) spot = s
-    }
-    const boss = new Boss(spot || Terrain.randomSpot(SIZE * BOSS.sizeK), now)
-    boss.team = 'foes'
-    state.enemies.push(boss)
-    // entrada de jefe: temblor fuerte, destello oscuro y su nombre en grande
-    state.bossIntroAt = now
-    state.quake = { at: now, ms: 1100, px: 9 }
-    state.flash = { at: now, ms: 650, rgb: '60, 10, 90' }
-    sound?.titan?.('cry')
-    showMapMessage(L(`${BOSS.icon} The ${BOSS.name} is here! Beat it to win`, `${BOSS.icon} ¡Llegó el ${BOSS.name}! Vencelo para ganar`, `${BOSS.icon} ${BOSS.name}が現れた！倒せば勝利`), 5000)
-}
-
 /** Golpe de un ataque del titán: saca una parte de tu vida máxima (la rodada lo esquiva). */
 function titanHit(b, p, frac, now) {
     if (!Combat.canBeHit(p, now)) return false
@@ -4782,7 +4850,7 @@ function titanRules(b, now) {
         state.quake = { at: now, ms: 900, px: b.invader || b.copy ? 5 : 8 }
         if (!b.invader && !b.copy) state.flash = { at: now, ms: 500, rgb: '160, 20, 30' }
         sound?.titan?.('cry')
-        if (b.copy) showMapMessage(L('🌑 Your dark copy is enraged!', '🌑 ¡Tu copia oscura se enfurece!'), 3000)
+        if (b.copy) showMapMessage(L('🌑 ' + b.label + ' is enraged!', '🌑 ¡' + b.label + ' se enfurece!', '🌑 ' + b.label + 'が怒り狂った！'), 3000)
         else if (!b.invader) showMapMessage(L(`${BOSS.icon} The ${BOSS.name} is enraged!`, `${BOSS.icon} ¡El ${BOSS.name} se enfurece!`, `${BOSS.icon} ${BOSS.name}が怒り狂った！`), 3000)
     }
     const pace = b.enraged ? BOSS.rage.pace : 1
@@ -4836,7 +4904,15 @@ function titanRules(b, now) {
 }
 
 /** Jefe derrotado: ganás la partida, con un destello dorado (las alas ya no salen de acá: Inventario, master level 400). */
-function bossDefeated(now) {
+function bossDefeated(now, label = BOSS.name) {
+    if (!state.match || state.match.winAt) return
+    state.match.finalName = label
+    state.bossIntroAt = null
+    state.bossIntro = null
+    state.match.lostAt = null
+    state.picks = 0
+    if (state.choice) closeGearPick()
+    state.projectiles = []
     const p = state.player
     state.match.bossDoneAt = now - state.match.at
     state.match.winAt = now + MATCH.winHoldMs // unos segundos para festejar y termina
@@ -4850,15 +4926,16 @@ function bossDefeated(now) {
     state.wingFx = now
     sound?.fanfare()
     sound?.pickup()
-    showMapMessage(L(`${BOSS.icon} ${BOSS.name} defeated!`, `${BOSS.icon} ¡Venciste al ${BOSS.name}!`, `${BOSS.icon} ${BOSS.name}を倒した！`), 5000)
+    showMapMessage(L(`${BOSS.icon} ${label} defeated!`, `${BOSS.icon} ¡Venciste al ${label}!`, `${BOSS.icon} ${label}を倒した！`), 5000)
     for (const e of state.enemies) if (e.foe && !e.dead) { e.dead = true; e.diedAt = now } // la horda se deshace
 }
 
-/** A mitad de la partida: aviso (pantalla que late en morado y el cartel) y después llega la copia oscura. */
-function darkCopyRules(now, elapsed) {
-    const m = state.match
-    if (!m || m.boss || m.darkAt) return
-    if (!m.darkWarnAt && elapsed >= DARK.atMs - DARK.warnMs) {
+function darkCopyRules(now, elapsed, m = state.match) {
+    if (!m || m.boss) return
+    const rank = m.rank || 0
+    const wave = DARK.waves[rank]
+    if (!wave || elapsed < wave.atMs - DARK.warnMs) return
+    if (!m.darkWarnAt) {
         m.darkWarnAt = now
         sound?.titan?.('warning')
         showMapMessage(L('🌑 Something dark is following you…', '🌑 Algo oscuro te sigue los pasos…'), DARK.warnMs)
@@ -4868,57 +4945,72 @@ function darkCopyRules(now, elapsed) {
         m.darkVoiced = true
         sound?.titan?.('voice') // la misma voz del Titán (Andrés) en el aviso de la copia oscura
     }
-    if (elapsed < DARK.atMs) {
+    if (elapsed < wave.atMs) {
         const k = clamp((now - m.darkWarnAt) / DARK.warnMs, 0, 1)
         if (!state.quake || now - state.quake.at > state.quake.ms) state.quake = { at: now, ms: 260, px: Math.round(1 + 4 * k) }
         return
     }
-    spawnDarkCopy(now)
+    spawnDarkCopy(now, m, rank, wave)
 }
 
 /** Aparece la copia oscura cerca: tu armadura y tu etapa de ahora, en morado oscuro con ojos rojos. */
-function spawnDarkCopy(now) {
-    const m = state.match
+function spawnDarkCopy(now, m, rank, wave) {
     const p = state.player
-    m.darkAt = now
-    if (!p) return
-    const size = SIZE * BOSS.sizeK * DARK.scale
+    if (!p || p.dead) return
+    // Si la anterior sobrevivió, se transforma sin otorgar una victoria ni XP.
+    const old = m.darkCopy
+    if (old && !old.dead) {
+        const index = state.enemies.indexOf(old)
+        if (index >= 0) state.enemies.splice(index,1)
+        old.dead = true
+    }
+    m.rank = rank + 1
+    m.darkWarnAt = null
+    m.darkVoiced = false
+    const size = SIZE * BOSS.sizeK * wave.scale
     let spot = null
     for (let i = 0; i < 40 && !spot; i++) {
-        const s = spotNear([0.22, 0.32], state.enemies)
+        const s = spotNear(state.shadowPreview ? [0.13, 0.18] : [0.22, 0.32], state.enemies)
         if (Terrain.canStand(s.x, s.y, size)) spot = s
     }
     const copy = new Boss(spot || Terrain.randomSpot(size), now, {
-        copy: true, id: 'dark-copy', scale: DARK.scale, hpK: DARK.hpK, reachK: DARK.reachK, speedK: DARK.speedK, dmgK: DARK.dmgK,
+        copy: true, id: 'dark-copy-' + rank, ...wave,
         sheet: p.sheet || sheetOf(lookStage(p.level)), // tu look de ahora (la armadura del Inventario)
     })
+    copy.rank = rank
+    copy.label = reflectionName(rank)
     copy.team = 'foes'
     copy.level = p.level
-    copy.xp = Math.round(xpToNextNow(p.level) * DARK.xpK)
+    copy.xp = Math.round(xpToNextNow(p.level) * wave.xpK)
     state.enemies.push(copy)
     m.darkCopy = copy
+    if (m === state.match && rank === DARK.waves.length - 1) {
+        m.boss = true
+        for (const gem of state.gems || []) if (!gem.fly) { gem.fly = true; gem.speed = 0 }
+    }
     sound?.music?.play?.('boss')
-    state.bossIntro = { name: L('Dark copy', 'Copia oscura'), title: L('You have been invaded by a dark copy', 'Te ha invadido una copia oscura') }
+    state.bossIntro = { name: copy.label, title: m.boss ? L('Final battle', 'Batalla final', '最終決戦') : L('You have been invaded by a dark copy', 'Te ha invadido una copia oscura') }
     state.bossIntroAt = now
     state.quake = { at: now, ms: 800, px: 6 }
     state.flash = { at: now, ms: 650, rgb: '70, 10, 110' }
     sound?.titan?.('cry')
-    showMapMessage(L('🌑 You have been invaded by a dark copy!', '🌑 ¡Te ha invadido una copia oscura!'), 4000)
+    showMapMessage('🌑 ' + copy.label, 4000)
 }
 
 /** Cayó la copia oscura: vuelve la música del mapa (si no llegó el jefe) y festejo. */
 function copyDefeated(now) {
     const m = state.match
-    if (m) m.darkDoneAt = now
-    if (m && !m.boss) sound?.music?.play?.(themeOf(LEVEL_1.map) === 'SHADOW' ? 'dark' : 'level1')
+    if (m?.boss && m.darkCopy?.rank === DARK.waves.length - 1) return bossDefeated(now, m.darkCopy.label)
+    if (state.shadowPreview || (m && !m.boss && !m.winAt)) sound?.music?.play?.(themeOf(LEVEL_1.map) === 'SHADOW' ? 'dark' : 'level1')
     sound?.fanfare?.()
-    showMapMessage(L('🌑 You defeated your dark copy!', '🌑 ¡Venciste a tu copia oscura!'), 4000)
+    const name = (m || state.shadowPreview).darkCopy.label
+    showMapMessage('🌑 ' + L('Defeated: ' + name, 'Venciste a ' + name, name + 'を撃破'), 4000)
 }
 
 /** Aviso de la copia oscura: la pantalla late en morado desde los bordes y el cartel titila arriba. */
 function drawDarkWarning(width, height, now) {
-    const m = state.match
-    if (!m || !m.darkWarnAt || m.darkAt) return
+    const m = state.match || state.shadowPreview
+    if (!m || !m.darkWarnAt) return
     const k = clamp((now - m.darkWarnAt) / DARK.warnMs, 0, 1)
     const beat = 0.5 + 0.5 * Math.sin((now - m.darkWarnAt) / (260 - 140 * k))
     const a = (0.18 + 0.32 * k) * (0.45 + 0.55 * beat)
@@ -4995,7 +5087,7 @@ function overlayBegin() {
     if (dom.intro.width !== w || dom.intro.height !== h) { dom.intro.width = w; dom.intro.height = h; introShown = true }
     if (introShown) { introCtx.clearRect(0, 0, w, h); introShown = false }
 }
-
+// The Abyss: sello del eclipse, polvo ascendente y un reflejo que recorre la plata.
 function abyssTitle(c, name, cfg, w, y, size, t, opacity) {
     const still = ringStill()
     const px = Math.round(size * (w < c.canvas.height ? 1.02 : .86))
@@ -5435,13 +5527,13 @@ function drawBossBar() {
     ctx.lineWidth = Math.max(3, label * 0.22)
     ctx.strokeStyle = '#0b0612'
     ctx.fillStyle = '#ffba64'
-    const say = (txt, fx, fy) => { ctx.strokeText(txt, fx, fy); ctx.fillText(txt, fx, fy) }
+    const say = (txt, fx, fy) => { ctx.strokeText(txt, fx, fy, w); ctx.fillText(txt, fx, fy, w) }
     const rage = b.enraged ? L(' · enraged', ' · furioso') : ''
     if (inv) {
         const left = DEMO.invasion.count - inv.titans.filter((t) => t.dead).length
         say(`${BOSS.icon} ${L('TITAN INVASION', 'INVASIÓN DE TITANES')} · ${left}/${DEMO.invasion.count}`, width / 2, y - 5)
     } else if (b.copy) {
-        const who = NICK ? L(`DARK COPY OF ${NICK.toUpperCase()}`, `COPIA OSCURA DE ${NICK.toUpperCase()}`, `${NICK.toUpperCase()}のダークコピー`) : L('YOUR DARK COPY', 'TU COPIA OSCURA')
+        const who = b.label.toUpperCase()
         say(`🌑 ${who} · ${L('Lv.', 'Lv.')} ${b.level}${rage}`, width / 2, y - 5)
     } else {
         say(`${BOSS.icon} ${BOSS.name.toUpperCase()}${rage}`, width / 2, y - 5)
@@ -5459,13 +5551,12 @@ const fmtTime = (ms) => {
 function matchRules(now) {
     const m = state.match
     if (!m || state.over) return
+    if (m.winAt) {
+        if (now >= m.winAt) return state.trial ? endTrial(now) : endMatch(now, true)
+        return
+    }
     const elapsed = now - m.at
     sound?.music?.intensity?.(elapsed / MATCH.bossAt) // la música del nivel suma capas a medida que pasan los minutos
-    if (!m.boss && !m.warned && elapsed >= MATCH.bossAt - MATCH.warnMs) {
-        m.warned = true
-        showMapMessage(L(`${BOSS.icon} The ${BOSS.name} is coming…`, `${BOSS.icon} Se acerca el ${BOSS.name}…`, `${BOSS.icon} ${BOSS.name}が近づいてくる…`), MATCH.warnMs)
-    }
-    if (!m.boss && elapsed >= MATCH.bossAt) spawnBoss(now)
     darkCopyRules(now, elapsed)
     if (!m.lateSaid && elapsed >= LATE.fromMs + LATE.sayMs) {
         m.lateSaid = true
@@ -5476,7 +5567,6 @@ function matchRules(now) {
     const p = state.player
     if (p && p.dead && !m.lostAt) m.lostAt = now + 1200 // se ve la caída y termina
     if (m.lostAt && now >= m.lostAt) return endMatch(now, false)
-    if (m.winAt && now >= m.winAt) return state.trial ? endTrial(now) : endMatch(now, true)
 }
 
 const HUD_EVERY_MS = 200
@@ -5495,8 +5585,8 @@ function updateMatchTimer(now) {
     const ng = state.ng ? ` · NG+${state.ng > 1 ? state.ng : ''}` : ''
     // v0.34 (Andres: "modernizar el reloj y timer/kills/dps"): el tiempo grande y el total al lado más chico; abajo una
     // fila de casillas (valor y su nombre chiquito) para ratas, DPS, daño total y XP, separadas por filetes
-    const now0 = d ? fmtTime(Math.min(t, DEMO.matchMs)) : !m ? '' : m.boss ? `${BOSS.icon} ${fmtTime(t)}` : fmtTime(Math.min(t, MATCH.bossAt))
-    const max0 = d ? `/ ${fmtTime(DEMO.matchMs)}` : !m || m.boss ? '' : `/ ${fmtTime(MATCH.bossAt)}`
+    const now0 = d ? fmtTime(Math.min(t, DEMO.matchMs)) : !m ? '' : m.boss || m.rank === 3 ? `${BOSS.icon} ${fmtTime(t)}` : fmtTime(Math.min(t, MATCH.bossAt))
+    const max0 = d ? `/ ${fmtTime(DEMO.matchMs)}` : !m || m.boss || m.rank === 3 ? '' : `/ ${fmtTime(MATCH.bossAt)}`
     const text = `${now0}|${max0}${ng}`
     if (dom.matchTimer._t !== text) {
         dom.matchTimer._t = text
@@ -5696,22 +5786,22 @@ const xmasBurst = (() => {
 const ngLabel = (n) => (n > 1 ? String(n) : '')
 
 // Prueba: la partida normal es la prueba. No tiene tope de nivel; el aura del piso sale antes (nivel 15, de regalo)
-// y al vencer al Paladín Titán del mapa 1 termina con las gracias y el aviso de comprar el juego. El modo completo
+// y al vencer al Soberano del Abismo muestra la victoria. El modo completo
 // (apagado por ahora) sigue sin cortes y con el aura desde el 20.
 const TRIAL = { ringLevel: 15 }
 
-/** Fin de la prueba (venciste al Paladín Titán): se congela como el fin de partida y pide comprar el juego. */
+/** Fin de la prueba (venciste al Soberano del Abismo): muestra el resultado y permite volver a jugar. */
 function endTrial(now) {
     const m = state.match
     state.over = true
     state.picks = 0
     closeGearPick()
     const p = state.player
-    dom.endTitle.textContent = NICK ? L(`Thanks so much for playing, ${NICK}!`, `¡Muchas gracias por jugar, ${NICK}!`, `${NICK}さん、遊んでくれて本当にありがとう！`) : L('Thanks so much for playing!', '¡Muchas gracias por jugar!')
+    dom.endTitle.textContent = NICK ? L(`Victory, ${NICK}!`, `¡Victoria, ${NICK}!`, `${NICK}さん、勝利！`) : L('Victory!', '¡Victoria!')
     const lines = [
-        L("You reached the end of the trial. The full game is in development and not for sale yet.", 'Llegaste al final de la prueba. El juego completo está en desarrollo y todavía no está a la venta.'),
-        L(`${BOSS.icon} You beat the ${BOSS.name} at ${fmtTime(m.bossDoneAt || now - m.at)} · Lv ${p.level} · ${state.kills} rats defeated`, `${BOSS.icon} Venciste al ${BOSS.name} a los ${fmtTime(m.bossDoneAt || now - m.at)} · Lv ${p.level} · ${state.kills} ratas eliminadas`, `${BOSS.icon} ${fmtTime(m.bossDoneAt || now - m.at)}で${BOSS.name}を撃破 · Lv ${p.level} · ネズミ${state.kills}匹撃破`),
+        L(`${BOSS.icon} You beat the ${m.finalName || BOSS.name} at ${fmtTime(m.bossDoneAt || now - m.at)} · Lv ${p.level} · ${state.kills} enemies defeated`, `${BOSS.icon} Venciste al ${m.finalName || BOSS.name} a los ${fmtTime(m.bossDoneAt || now - m.at)} · Lv ${p.level} · ${state.kills} enemigos derrotados`, `${BOSS.icon} ${fmtTime(m.bossDoneAt || now - m.at)}で${m.finalName || BOSS.name}を撃破 · Lv ${p.level} · 敵${state.kills}体撃破`),
         masterLine(),
+        L("You reached the end of the trial. The full game is in development and not for sale yet.", 'Llegaste al final de la prueba. El juego completo está en desarrollo y todavía no está a la venta.'),
     ]
     dom.endText.replaceChildren(...lines.map((t) => Object.assign(document.createElement('p'), { textContent: t })))
     if (dom.revive) dom.revive.hidden = true
@@ -5735,7 +5825,7 @@ function endMatch(now, won) {
     const time = fmtTime((won ? m.bossDoneAt : now - m.at) || 0)
     dom.endTitle.textContent = won ? (NICK ? L(`Victory, ${NICK}!`, `¡Victoria, ${NICK}!`, `${NICK}さん、勝利！`) : L('Victory!', '¡Victoria!')) : NICK ? L(`Defeated, ${NICK}`, `Derrota, ${NICK}`, `${NICK}さん、敗北`) : L('Defeated', 'Derrota')
     const lines = won
-        ? [L(`${BOSS.icon} You beat the ${BOSS.name} at ${time}`, `${BOSS.icon} Venciste al ${BOSS.name} a los ${time}`, `${BOSS.icon} ${time}で${BOSS.name}を撃破`), L(`Lv ${p.level} · ${state.kills} rats defeated`, `Lv ${p.level} · ${state.kills} ratas eliminadas`, `Lv ${p.level} · ネズミ${state.kills}匹撃破`), L(`New Game+${ngLabel((state.ng || 0) + 1)} unlocked: tougher hordes`, `Nueva partida+${ngLabel((state.ng || 0) + 1)} desbloqueada: hordas más duras`, `ニューゲーム+${ngLabel((state.ng || 0) + 1)}解放：手ごわい群れ`)]
+        ? [L(`${BOSS.icon} You beat the ${m.finalName || BOSS.name} at ${time}`, `${BOSS.icon} Venciste al ${m.finalName || BOSS.name} a los ${time}`, `${BOSS.icon} ${time}で${m.finalName || BOSS.name}を撃破`), L(`Lv ${p.level} · ${state.kills} enemies defeated`, `Lv ${p.level} · ${state.kills} enemigos derrotados`, `Lv ${p.level} · 敵${state.kills}体撃破`), L(`New Game+${ngLabel((state.ng || 0) + 1)} unlocked: tougher hordes`, `Nueva partida+${ngLabel((state.ng || 0) + 1)} desbloqueada: hordas más duras`, `ニューゲーム+${ngLabel((state.ng || 0) + 1)}解放：手ごわい群れ`)]
         : [] // Andres: en la derrota, sin "la horda te atrapó" ni las ratas eliminadas; solo el master level
     lines.push(masterLine())
     dom.endText.replaceChildren(...lines.map((t) => Object.assign(document.createElement('p'), { textContent: t })))
@@ -5889,7 +5979,7 @@ function spawnPack(now) {
     const alive = state.enemies.filter((e) => e.foe && !e.dead).length
     const room = Math.round(HORDE.maxAlive(m) * earlyK(now, EARLY.alive)) - alive
     if (room <= 0) return
-
+    // Las especiales se incorporan de a una. El resto de la manada sigue neutral.
     const affinity = specialAffinity(state.mapId)
     w.specialAt ??= state.match.at + SPECIAL.firstMs
     const special = affinity && now >= w.specialAt
@@ -5914,7 +6004,7 @@ function spawnPack(now) {
     w.spawned = (w.spawned || 0) + n
 }
 
-
+/** Afinidad de las especiales. Los mapas sin afinidad conservan ratas comunes. */
 function specialAffinity(mapId) {
     const theme = themeOf(mapId)
     if (theme === 'MEADOW') return 'NATURE'
@@ -6305,7 +6395,7 @@ function demoHorde(now, w, crowd) {
         w.n++
         state.enemies.push(new Foe(w.n, DEMO.foeLevel, element, spot, ratTier(w.n, DEMO.foeMinute)))
     }
-    let room = DEMO.horde - crowd.length
+    let room = (state.shadowPreview && !state.shadowPreview.darkCopy?.dead ? 14 : DEMO.horde) - crowd.length
     if (now >= w.nextAt && room > 0) {
         w.nextAt = now + DEMO.packEveryMs - (DEMO.packEveryMs - DEMO.pressure.packEveryMs) * demoPressure(now) // más seguido tras una invasión
         const at = spotNear(spawnRange(), [])
@@ -6329,7 +6419,12 @@ function demoHorde(now, w, crowd) {
     }
     // las que quedaron muy lejos vuelven a salir cerca (los titanes no: caminan hacia el caballero)
     for (const e of crowd) if (!e.boss && Math.hypot(e.x - p.x, e.y - p.y) >= FOE.far * spawnK()) Object.assign(e, spotNear(spawnRange(), []))
-    invasionRules(now)
+    const preview = state.shadowPreview
+    if (preview && !preview.darkCopy) darkCopyRules(now, now-preview.at+DARK.waves[preview.rank].atMs-8000, preview)
+    if (preview?.darkCopy && !preview.darkCopy.dead) {
+        if (state.invasion) state.invasion.nextAt = now + 12000
+        bossRules(now)
+    } else invasionRules(now)
     updateMatchTimer(now) // contador de ratas eliminadas
 }
 
@@ -7082,7 +7177,7 @@ function gameStep(ts) {
     // eligiendo una pieza: la partida queda quieta (el reloj del juego no avanza) y solo se redibuja
     // cartel del mapa al empezar: igual, quieta hasta que termina (introHold)
     if (state.choice || state.options || state.over || introHold() || ts < (state.hitstopUntil || 0)) {
-
+        // El combate queda quieto, pero el pulso sigue a la pista durante la elección.
         if (state.choice && !state.options && !state.over && !document.hidden) {
             lowHpRules(state.lastFrame - state.pausedMs, ts)
         }
@@ -7113,6 +7208,13 @@ function gameStep(ts) {
     const t0 = PERF.on ? performance.now() : 0
 
     const p = state.player
+    if (state.match?.winAt) {
+        // Durante la celebración no aparecen enemigos ni se abre otra elección de nivel.
+        matchRules(now)
+        draw()
+        state.rafId = requestAnimationFrame(gameLoop)
+        return
+    }
     if (afkOn()) afkThink(now) // AFK: aprieta las teclas por vos (después todo sigue como una partida normal)
     // Demo automática (Andres): juega con la IA del AFK Experto, pero se va poniendo torpe y cae a los pocos minutos
     if (state.demo && !state.demo.manual) afkThink(now, state.demo.bot, demoBotCfg(now))
@@ -7236,7 +7338,7 @@ function trimFloaters() {
  * Poca vida (Andres): por debajo de 25% suena "Crisis" (el tema de siempre queda en pausa y se reanuda al salir) y los
  * bordes de la pantalla se ponen rojos y laten. Cuanta menos vida, más se cierra el rojo hacia el centro, pero siempre
  * queda un hueco limpio alrededor del caballero. Sale cuando vuelve a más de 40% (y al menos 4 s después de entrar),
- * para que no entre y salga a cada mordida. En todos los modos; la música no cambia con el Paladín Titán del mapa 1
+ * para que no entre y salga a cada mordida. En todos los modos; la música no cambia con el Soberano del Abismo
  * ni durante el aviso de una invasión.
  */
 const LOW_HP = {
@@ -7266,7 +7368,7 @@ const ANGEL = { splitMs: 650, fadeMs: 900, everyMs: 900, power: 0.25, guard: 0.3
  * crece parejo con cada nivel del casco y en el casco 10 (y en la Demo) queda como antes.
  */
 const angelK = (p) => (state.demo ? 1 : 0.35 + 0.65 * (gearLv(p, 'helmet') / GEAR_MAX))
-
+// El primer golpe grave abre la fase intensa hasta salir del rojo.
 const CRISIS_HIT_S = 49.90
 const CRISIS_FADE_S = 2.4
 function heartCycle(lo, now, hp, seconds) {
@@ -7274,7 +7376,7 @@ function heartCycle(lo, now, hp, seconds) {
     const rise = lo.rise || seconds >= CRISIS_HIT_S ? 1 : 0
     const drive = rise ? 0.84 + 0.16 * depth : 0.35 * depth
     const crossing = rise > 0 && !lo.rise
-
+    // El golpe sigue a tiempo. La viñeta entra gradualmente y se conserva al repetir la pista.
     const t = clamp((seconds - CRISIS_HIT_S) / CRISIS_FADE_S, 0, 1)
     lo.tint = rise ? Math.max(lo.tint || 0, t * t * (3 - 2 * t)) : 0
     lo.rise = rise
@@ -7343,7 +7445,7 @@ function drawLowHp({ time }) {
             dom.gearPick.style.setProperty('--clear', Math.round(65 * edge) + '%')
         }
         paint(edge, edge + (1 - edge) * 0.48, 0.32 + 0.34 * pressure + 0.15 * beat)
-
+        // Oscurecer las esquinas, sin tapar al jugador ni hacer destellar el centro.
         if (rise > 0) {
             const shade = ctx.createRadialGradient(0,0,0.74,0,0,1.38)
             shade.addColorStop(0,'rgba(23,0,9,0)')
@@ -7538,6 +7640,7 @@ function drawBursts({ world, camX, camY, time }) {
     const all = [state.player, ...state.enemies]
     state.bursts = state.bursts.filter((b) => time - b.at < 450)
     for (const b of state.bursts) {
+        if (time < b.at) continue
         const c = all.find((x) => x && x.id === b.id)
         if (!c) continue
         const t = (time - b.at) / 450
@@ -7924,7 +8027,7 @@ function drawFoes(view) {
         ctx.restore()
         foePass = 'bar'
         for (const e of plain) e.draw('#ff8a80', view)
-
+        // Por encima de los cuerpos y las barras de la horda, debajo del jugador.
         for (const e of state.enemies) if (e.invader) e.draw('#ff8a80', view)
     } finally { foePass = 'all' }
 }
@@ -10950,5 +11053,9 @@ function init() {
 }
 
 // arranca cuando la persona aprieta "Conectar al servidor" (v0.28, Andres); sin esa pantalla, enseguida
-if (window.TitanBoot) window.TitanBoot.start(init)
+if (new URLSearchParams(location.search).has('bestiario')) {
+    const book = document.createElement('script')
+    book.src = './bestiario.js?v=3960'
+    document.head.append(book)
+} else if (window.TitanBoot) window.TitanBoot.start(init)
 else init()

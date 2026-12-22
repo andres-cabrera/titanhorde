@@ -9,8 +9,8 @@
  */
 ;(function (root) {
     'use strict'
-
-
+    // Migrar partidas anteriores a v0.22 antes de leer el idioma y el perfil.
+    // Conservar los datos originales y dar prioridad a los valores actuales.
     const OLD_PREFIX = 'retroarena.'
     const PREFIX = 'titanhorde.'
     try {
@@ -68,7 +68,7 @@
         'level.title': { es: 'Elegí el nivel', en: 'Choose a level' },
         'level.1.num': { es: 'Nivel 1', en: 'Level 1' },
         'level.1.name': { es: '🌳 Praderas', en: '🌳 Meadows' },
-        'level.1.desc': { es: 'Ratas comunes y alguna especial. Sobreviví 15 minutos y vencé al Paladín Titán.', en: 'Common rats and a few special ones. Survive 15 minutes and beat the Titan Paladin.' },
+        'level.1.desc': { es: 'Ratas comunes y alguna especial. Sobreviví 15 minutos y derrotá al Soberano del Abismo.', en: 'Common rats and a few special ones. Survive 15 minutes and defeat the Abyssal Sovereign.' },
         'level.2.num': { es: 'Nivel 2', en: 'Level 2' },
         'level.forest.name': { es: '🌲 Bosque', en: '🌲 Forest' },
         'level.forest.desc': { es: 'Árboles que tapan la vista y arañas.', en: 'Trees that block your view, and spiders.' },
@@ -114,7 +114,7 @@
         'wipe.word': { es: 'BORRAR', en: 'DELETE' },
         'wipe.hold': { es: 'Mantené apretado 3 s para borrar', en: 'Hold for 3 s to delete' },
         'wipe.cancel': { es: '← Volver', en: '← Back' },
-
+        // modo completo: apagado por ahora (ENABLE_FULL_MODE en titan-horde.js); no se muestra en el juego
         'mode.full.name': { es: 'Modo completo (VIP)', en: 'Full game (VIP)' },
         'mode.full.desc': { es: 'Solo para jugadores que compraron el juego', en: 'Only for players who bought the game' },
         'mode.full.buy': { es: 'Solo para jugadores que compraron el juego. Comprale el juego a Andrés.', en: 'Only for players who bought the game. Buy it from Andrés.' },
@@ -140,7 +140,7 @@
                 '<li><b>Vida 🍗:</b> no se cura sola. Solo los muslos de pollo te curan (+30% de vida: 25% al instante y el resto en 2 s): son raros, aparecen en el campo cada tanto o los suelta una rata, un poco más seguido cuando tenés poca vida.</li>',
                 '<li><b>Mapa:</b> Praderas, un campo grande con árboles y sin bordes: si salís por un lado, volvés a entrar por el otro, como en Pac-Man. El minimapa (arriba a la derecha) muestra dónde estás.</li>',
                 '<li><b>Ratas especiales:</b> casi todas son comunes. Cada tanto aparece una del color de un elemento, y su mordida deja un efecto: 💧 el hielo te congela, 🔥 el fuego te quema unos segundos, 🟢 el veneno te saca vida un rato, ⚡ el rayo hace más lenta tu espada, 🌑 la oscuridad te ciega.</li><li><b>Ratas grandes y élite:</b> las grandes tienen el doble de vida y de daño. Las élite, con un aro rojo debajo, el triple.</li><li><b>Otros bichos:</b> 🦇 desde el minuto 1, murciélagos rápidos y frágiles que vuelan por encima de árboles y rocas; desde el 2, slimes que avanzan a saltos y aguantan más; desde el 3, mímicos: cofres con dientes, lentos, muy duros y que muerden fuerte.</li>',
-                '<li><b>Objetivo:</b> sobreviví 15 minutos. Después llega el Paladín Titán ⚔️: vencelo para ganar. Si morís, la partida termina.</li>',
+                '<li><b>Objetivo:</b> las copias oscuras llegan a los 3, 9 y 15 minutos. Derrotá al Soberano del Abismo para ganar. Si morís, la partida termina.</li>',
                 '<li><b>Poderes del final:</b> desde la mitad de la partida (minuto 7 y medio), al subir de nivel te pueden ofrecer 🌩️ Rayo celestial (rayos que caen sobre los grupos más grandes) y 🗡️ Espadas radiantes (espadas de luz que giran a tu alrededor).</li>',
                 '<li><b>Nueva partida+:</b> se desbloquea cuando ganás. Hordas más duras.</li>',
                 '<li><b>Inventario 🎒:</b> con el master level (sube con la XP de cada partida, hasta el 1000) desbloqueás armaduras y las Wings of Paladin (master level 400, para volar). Dan un bono chico: lo que más pesa es lo que mejorás en el mapa.</li>',
@@ -159,7 +159,7 @@
                 '<li><b>Special rats:</b> most rats are plain. Now and then one shows up in an element\'s color, and its bite leaves an effect: 💧 ice freezes you, 🔥 fire burns for a few seconds, 🟢 poison drains your health for a while, ⚡ lightning slows your sword, 🌑 darkness blinds you.</li>',
                 '<li><b>Big and elite rats:</b> big rats have double health and damage. Elite rats, with a red ring under them, have triple.</li>',
                 '<li><b>Other creatures:</b> 🦇 from minute 1, fast, fragile bats that fly over trees and rocks; from minute 2, slimes that hop forward and take more hits; from minute 3, mimics: toothed chests, slow, very tough, with a hard bite.</li>',
-                '<li><b>Goal:</b> survive 15 minutes. Then the Titan Paladin ⚔️ comes: beat it to win. If you die, the run ends.</li>',
+                '<li><b>Goal:</b> dark copies arrive at 3, 9 and 15 minutes. Defeat the Abyssal Sovereign to win. If you die, the run ends.</li>',
                 '<li><b>Late game powers:</b> from halfway through the run (minute 7.5), level ups can offer 🌩️ Heaven\'s Lightning (bolts strike the thickest packs) and 🗡️ Radiant Blades (swords of light circle you).</li>',
                 '<li><b>New Game+:</b> unlocks when you win. Tougher hordes.</li>',
                 '<li><b>Inventory 🎒:</b> Master level (it grows with the XP of every match, up to 1000) unlocks armor sets and the Wings of Paladin (Master level 400, to fly). They give a small bonus: what matters most is what you upgrade on the map.</li>',

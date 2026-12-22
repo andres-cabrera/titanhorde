@@ -3944,10 +3944,10 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 /* Iluminación del emblema */
 .game-logo .logo-art img {image-rendering:auto}
 .game-logo .logo-art .logo-word {
-    filter:brightness(1.18) saturate(1.09) drop-shadow(0 2px 1px #0b0612) drop-shadow(0 0 3px var(--rim)) drop-shadow(0 0 15px var(--aura));
+    filter:brightness(1.025) saturate(.96) contrast(1.035) drop-shadow(0 2px 2px #090710) drop-shadow(0 0 6px var(--rim)) drop-shadow(0 0 14px var(--aura));
 }
-.game-logo .logo-titan {--rim:#ffbc6955;--aura:#ff853e55}
-.game-logo .logo-horde {--rim:#ff433755;--aura:#ea1f305c}
+.game-logo .logo-titan {--rim:#ce885029;--aura:#ae5e261c}
+.game-logo .logo-horde {--rim:#ac342b2e;--aura:#9b1e211f}
 .game-logo .logo-art .logo-wing--left,#gear-pick .ascend-crest::before{filter:brightness(1.32) drop-shadow(0 0 4px #7a93ff65) drop-shadow(0 0 11px #435fff55)}
 .game-logo .logo-art .logo-wing--right,#gear-pick .ascend-crest::after{filter:brightness(1.32) drop-shadow(0 0 4px #fc515d65) drop-shadow(0 0 11px #fc233655)}
 #gear-pick.is-god .gear-pick-title{
@@ -4112,3 +4112,26 @@ body, .mode-desc, .level-desc { font-weight: 400; }
  body.in-game .map-bar .btn-sm{min-width:0;padding-inline:10px;white-space:normal;font-size:10px;line-height:1.15}
  body.in-game #sound-button{width:42px;height:41px;font-size:20px}
 }
+
+/* La máscara comparte pivote y aleteo con su ala. */
+.game-logo .crest-light{
+  position:absolute;pointer-events:none;z-index:-1;
+  width:156.91%;height:209.79%;left:-28.455%;top:-68.88%;
+}
+.game-logo .crest-glint{
+  position:absolute;pointer-events:none;display:block;
+  mask:var(--plume) center/contain no-repeat;
+  background:linear-gradient(var(--tilt),transparent 41%,var(--hue) 47%,#fffce6 50%,var(--hue) 53%,transparent 59%) 0 0/340% 100% no-repeat;
+  mix-blend-mode:screen;
+}
+.game-logo .crest-glint.logo-wing--left{
+  --plume:url(assets/ui/logo-ala-izq.png);--tilt:55deg;--hue:#9fcbffc9;aspect-ratio:222/286;
+  animation:logo-flap-left 2s ease-in-out infinite alternate,light-left 4s ease-in-out infinite;
+}
+.game-logo .crest-glint.logo-wing--right{
+  --plume:url(assets/ui/logo-ala-der.png);--tilt:125deg;--hue:#ff9077c9;aspect-ratio:212/283;
+  animation:logo-flap-right 2s ease-in-out infinite alternate,light-right 4s ease-in-out infinite;
+}
+@keyframes light-left{0%,12%{background-position:100% 0;opacity:0}26%,38%{opacity:.72}54%,100%{background-position:0 0;opacity:0}}
+@keyframes light-right{0%,12%{background-position:0 0;opacity:0}26%,38%{opacity:.72}54%,100%{background-position:100% 0;opacity:0}}
+@media(prefers-reduced-motion:reduce){.game-logo .crest-light,.game-logo .crest-glint{display:none;animation:none}}
