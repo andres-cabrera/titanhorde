@@ -41,7 +41,7 @@
       $('chapter').hidden=!expanded
       $('read').setAttribute('aria-expanded',expanded)
       $('read').firstChild.textContent=expanded?t.less:t.more
-      if(!expanded)$('historia').scrollIntoView({block:'start'})
+      if(!expanded && $('historia').getBoundingClientRect().top<0)$('historia').scrollIntoView({block:'start'})
     }
     for(let i=1;i<=31;i++){
       const ember=make('i')

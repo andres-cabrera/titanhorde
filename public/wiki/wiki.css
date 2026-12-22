@@ -33,11 +33,12 @@ nav a{white-space:nowrap}
 #historia{position:relative;isolation:isolate;background:#120f19}
 .bg,.bg:after,.art,#sparks{position:absolute;inset:0;overflow:hidden}
 .bg{z-index:-1}
-.art{left:auto;width:max(81%,840px);height:100%;background:url(../assets/bestiario/portada.jpg) center 58.7% / 177.778% auto no-repeat;mask-image:linear-gradient(to right,transparent,#000 36%)}
-.bg:after{content:'';background:linear-gradient(to right,#120e18 0%,#120e18d9 27%,#1b0e1c40 59%,transparent 82%),linear-gradient(#0d091252,transparent 30%,transparent 73%,#120e19a3 100%)}
+/* Recorte 1080 × 540 de la portada entre y=360 e y=900, independiente del texto. */
+.art{left:auto;bottom:auto;width:max(81%,1024px);right:min(0px,40.5% - 512px);aspect-ratio:2/1;background:linear-gradient(#0d091252,transparent 24%,transparent 76%,#120f19),url(../assets/bestiario/portada.jpg) center 66.667% / 177.778% auto no-repeat;mask-image:linear-gradient(to right,transparent,#000 36%)}
+.bg:after{content:'';background:linear-gradient(to right,#120e18 0%,#120e18d9 27%,#1b0e1c40 59%,transparent 82%)}
 #sparks i{position:absolute;bottom:-8px;width:2px;height:3px;background:#ffcf7e;box-shadow:0 0 6px 1px #f35722;animation:rise 7s linear infinite}
 @keyframes rise{0%{opacity:0}14%{opacity:.94}100%{opacity:0;transform:translate(60px,-330px)}}
-.hero{display:flex;flex-direction:column;align-items:start;justify-content:center;min-height:clamp(385px,32vw,490px);padding:54px 0 62px}
+.hero{display:flex;flex-direction:column;align-items:start;min-height:clamp(385px,32vw,490px);padding:clamp(54px,4.5vw,76px) 0 62px}
 .hero p,#chapter{max-width:min(480px,47vw)}
 .hero p{margin:0 0 25px;font-size:clamp(18px,1.5vw,21px);color:#f0deda;line-height:1.52;text-shadow:0 1px 4px #120817}
 .kicker{font:600 12px/1.4 Jost,sans-serif;color:var(--gold);text-transform:uppercase;letter-spacing:.22em}
@@ -46,7 +47,6 @@ h1,h2,h3{margin:0;font-family:Arvo,Georgia,serif;font-weight:700;text-wrap:balan
 h1{margin:14px 0 18px;font-size:clamp(44px,5vw,74px);color:#ffe3b8;letter-spacing:-.05em;text-shadow:0 3px #6f302b,0 5px 22px #120612}
 h2{font-size:clamp(30px,3vw,42px);letter-spacing:-.03em}
 #read[aria-expanded=true] .arrow{transform:translateY(2px) rotate(-135deg)}
-#historia:has(#read[aria-expanded=true]) .art{background-size:177.778% 235%;background-position:center 53%}
 blockquote{margin:6px 0 25px;padding-left:16px;font:bold 19px/1.5 Arvo;border-left:2px solid var(--gold);color:var(--gold)}
 .ornament{width:100%;position:relative;height:1px;background:linear-gradient(to right,#3f2a32,#db935c50,#ffc977,#db935c50,#3f2a32)}
 .ornament i,.ornament:before,.ornament:after{position:absolute;left:50%;top:50%;width:12px;height:12px;border:1px solid #ffd691;transform:translate(-50%,-50%) rotate(45deg);background:#a85333;box-shadow:inset 0 0 0 2px #32192a,0 0 14px #f9531a75}
@@ -117,14 +117,13 @@ dialog::backdrop{background:#07040ccd;backdrop-filter:blur(4px)}
   nav{font-size:15px;gap:15px}
   .bar,.control{gap:15px}
   #cards{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .art{background-size:177.778% 235%}
+  .art{width:clamp(100%,980px,110%);right:calc(36% - clamp(50%,490px,55%))}
   .hero p,#chapter{max-width:51vw}
 }
 @media(max-width:910px){
   .bar{flex-wrap:wrap;gap:0;padding-top:12px}
   nav{order:3;width:100%;justify-content:space-between;overflow:auto;padding:12px 0}
   .hero{padding-block:40px}
-  .art{width:100%;background-size:177.778% 225%}
   #trio strong{font-size:15px}
   #trio,.tracks{gap:9px}
 }
@@ -137,8 +136,8 @@ dialog::backdrop{background:#07040ccd;backdrop-filter:blur(4px)}
   .game img{width:18px}
   .language svg{display:none}
   .hero{min-height:auto;padding:41vw 0 30px}
-  .art,#historia:has(#read[aria-expanded=true]) .art{top:0;height:62vw;background-size:205% auto;background-position:center 68%;mask-image:linear-gradient(black 42%,transparent)}
-  .bg:after{background:linear-gradient(#190f1b27,transparent 21%,#120e18 58%)}
+  .art{width:100%;right:0;mask-image:linear-gradient(black 52%,transparent)}
+  .bg:after{display:none}
   .hero p,#chapter{max-width:100%;font-size:17px;margin-bottom:19px}
   h1{font-size:clamp(34px,9vw,47px)}
   h2{font-size:28px}
