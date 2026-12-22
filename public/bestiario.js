@@ -24,6 +24,7 @@
     copied:t('Copiado','Copiado','Lien copié','Copied','コピーしました'),
     link:t('Enlace de la comparación','Link da comparação','Lien de comparaison','Comparison link','比較用リンク'),
     paladin:t('Paladín','Paladino','Paladin','Paladin','パラディン'),
+    shelved:t('Descartado por ahora','Descartado por enquanto','Écarté pour le moment','Shelved for now','現在は不使用'),
     all:t('Ver los cuatro','Ver os quatro','Voir les quatre','Show all four','4体を表示'),
     two:t('Comparar dos','Comparar dois','Comparer deux','Compare two','2体を比較'),
     choose:t('Elegí un modelo para {slot}','Escolha um modelo para {slot}','Choisissez un modèle pour {slot}','Choose a model for {slot}','{slot}のモデルを選択'),
@@ -90,7 +91,7 @@
   document.querySelector('link[href*="styles.css"]').remove()
   const css = document.createElement('link')
   css.rel='stylesheet'
-  css.href='./bestiario.css?v=3990'
+  css.href='./bestiario.css?v=3991'
   document.head.append(css)
   document.body.removeAttribute('class')
   document.body.innerHTML = `
@@ -98,7 +99,7 @@
     <header><div class="brand"><img src="./assets/ui/icono-yelmo.png" alt="">TITAN HORDE</div><a id="backLink" href="./">← ${ui.back}</a></header>
     <h1>${ui.title}</h1>
     <div class="tools">
-      <a class="cover-link" id="coverLink" href="?bestiario=1&vista=portada">${t('Actual vs. portada','Atual vs. capa','Jeu et couverture','Game vs. cover','ゲームと表紙を比較')}</a><button id="lineup">${ui.all}</button><button id="skin"></button><button id="swap">⇄ ${t('Intercambiar','Trocar','Inverser','Swap','入れ替え')}</button>
+      <a class="cover-link" id="coverLink" href="?bestiario=1&vista=portada">${t('Oficial vs. Retro','Oficial vs. Retrô','Officiel vs Rétro','Official vs. Retro','正規版とレトロ版を比較')}</a><button id="lineup">${ui.all}</button><button id="skin"></button><button id="swap">⇄ ${t('Intercambiar','Trocar','Inverser','Swap','入れ替え')}</button>
       <label>${ui.armor} <select id="armor" aria-label="${t('Armadura del Paladín','Armadura do Paladino','Armure du Paladin','Paladin armor','パラディンの鎧')}"></select></label>
       <button id="turn">↻ ${ui.turn}</button>
       <button id="pause">Ⅱ ${ui.pause}</button>
@@ -148,7 +149,7 @@
   const heights={}
   if(query.get('vista')==='portada'){
     const module=document.createElement('script')
-    module.src='./bestiario-portada.js?v=3990'
+    module.src='./bestiario-portada.js?v=3991'
     module.onload=()=>window.coverGallery({t,ui,context,setupBack,data:data.slice(0,6),elems,names,hero,armor,canvas,build,draw,measure})
     module.onerror=()=>location.replace('?'+new URLSearchParams({bestiario:1,...context}))
     document.querySelector('main').hidden=true
@@ -167,6 +168,7 @@
   const cards=data.map(([key,name],n)=>{
     const btn=document.createElement('button')
     btn.innerHTML='<canvas width="200" height="146"></canvas><span>'+name+'</span>'
+    if(key==='boss')btn.appendChild(document.createElement('span')).textContent=ui.shelved
     btn.onclick=()=>{lineup=false;selected[active]=n;refresh()}
     $('cards').append(btn)
     return btn

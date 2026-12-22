@@ -1,5 +1,9 @@
 window.codexText = {
   language:'Idioma', play:'Jogar', lore:'História', bestiary:'Bestiário', paladin:'Paladino', map:'Pradarias', music:'Trilha sonora', top:'Voltar ao topo',
+  characters:'Personagens', playable:'Disponível', necro:'Necromante', soon:'Em breve', summon:'Ressuscita os mortos para lutar ao seu lado.',
+  official:'Oficial', retro:'Retrô', styles:'A arte da capa inspirou o visual oficial da horda. Na demo, escolha “Capa” ou volte à pixel art original com “Retrô”.',
+  demoCover:'Demo oficial', demoRetro:'Demo Retrô', compareStyles:'Comparar estilos', discarded:'Descartado',
+  count:'12 faixas', playlist:'Playlist oficial no YouTube', listen:'Ouvir no YouTube',
   eyebrow:'Crônicas de Titan Horde', title:'O Primeiro Titã',
   lead:'O Primeiro Titã é o mais antigo de que se tem registro. Sua presença atrai pessoas e animais. Os ratos são especialmente sensíveis ao seu chamado.',
   more:'Continuar lendo', less:'Fechar crônica',
@@ -17,11 +21,11 @@ window.codexText = {
     ['Eco Caído','09:00','O segundo reflexo também leva seu nome. Tem mais alcance e se move mais rápido que a Cópia Sombria.'],
     ['Soberano do Abismo','15:00','O último reflexo tem nome próprio. Resista até ele aparecer e derrote-o para vencer a partida nas Pradarias.'],
     ['Titã invasor','Invasão','O som da trompa anuncia a chegada dos titãs. Na demo, cinco invasores entram em cena, um após o outro. A invasão só termina quando o último cai.'],
-    ['Titã Paladino','Arquivo','O Bestiário preserva este modelo. Quem espera por você no duelo final das Pradarias é o Soberano do Abismo.']
+    ['Titã Paladino','Modelo descartado por enquanto','O Titã Paladino não aparece nas partidas da versão atual.']
   ],
   trial:'Os três reflexos', intro:'Nas Pradarias, o primeiro reflexo veste uma armadura violeta. O nome dele é o seu. O aviso chega cinco segundos antes de cada encontro.', finale:'Aos quinze minutos, começa o duelo final. A vitória é sua quando o Soberano do Abismo cai.',
   skill:'A espada ataca sozinha o inimigo mais próximo. Use o rolamento para atravessar a horda. Ao ativar a Rajada de Luz, você invoca um Guardião Divino que luta ao seu lado por alguns segundos.',
   armory:'Armaduras', mastery:'Seu Master Lv. se mantém entre as partidas. Escolha uma armadura para ver como muda a aparência do Paladino.', wings:'No Master Lv. 400, você desbloqueia as Asas do Paladino.', level:'Master Lv.',
   sets:['Vestes da Alvorada','Peitoral da Aurora','Armadura do Juramento','Glória do Sol Eterno','Armadura do Sol Carmesim'],
-  songs:['Menu principal','Pradarias','Vida crítica'], credit:'Música de', original:'Título original', home:'Voltar ao jogo'
+  credit:'Música de', original:'Título original', home:'Voltar ao jogo'
 }

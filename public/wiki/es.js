@@ -1,5 +1,9 @@
 window.codexText = {
   language:'Idioma', play:'Jugar', lore:'Historia', bestiary:'Bestiario', paladin:'Paladín', map:'Praderas', music:'Banda sonora', top:'Volver arriba',
+  characters:'Personajes', playable:'Disponible', necro:'Nigromante', soon:'Próximamente', summon:'Levanta a los muertos para que peleen por él.',
+  official:'Oficial', retro:'Retro', styles:'El estilo oficial de la horda se inspira en la portada. En la demo, elegí «Portada» o recuperá el pixel art original con «Retro».',
+  demoCover:'Demo oficial', demoRetro:'Demo Retro', compareStyles:'Comparar estilos', discarded:'Descartado',
+  count:'12 canciones', playlist:'Playlist oficial en YouTube', listen:'Escuchar en YouTube',
   eyebrow:'Crónicas de Titan Horde', title:'El Primer Titán',
   lead:'Es la entidad titánica más antigua de la que hay registro. Su presencia atrae a las personas y a los animales. Las ratas son especialmente sensibles a su llamado.',
   more:'Seguir leyendo', less:'Cerrar la crónica',
@@ -17,11 +21,11 @@ window.codexText = {
     ['Eco Caído','09:00','El segundo reflejo vuelve con tu nombre. Tiene más alcance y se mueve más rápido que la Copia Oscura.'],
     ['Soberano del Abismo','15:00','El último reflejo tiene nombre propio. Resistí hasta que aparezca y derrotalo para ganar la partida en Praderas.'],
     ['Titán invasor','Invasión','El cuerno anuncia la llegada de los titanes. En la demo, cinco invasores entran de forma escalonada. La invasión continúa hasta que cae el último.'],
-    ['Paladín Titán','Archivo','Este modelo se conserva en el Bestiario. El duelo final de Praderas está a cargo del Soberano del Abismo.']
+    ['Paladín Titán','Modelo descartado por ahora','El Paladín Titán no aparece en las partidas de la versión actual.']
   ],
   trial:'Los tres reflejos', intro:'En Praderas, el primer reflejo viste una armadura violeta. Su nombre es el tuyo. El aviso llega cinco segundos antes de cada encuentro.', finale:'A los quince minutos empieza el duelo final. La victoria llega cuando cae el Soberano del Abismo.',
   skill:'La espada ataca sola al enemigo más cercano. Usá la rodada para atravesar la horda. Al activar la Ráfaga de luz, un Guardián divino pelea junto a vos por unos segundos.',
   armory:'Armaduras', mastery:'La maestría se conserva entre partidas. Elegí una armadura para ver cómo cambia el Paladín.', wings:'Al nivel 400 de maestría se desbloquean las Alas del Paladín.', level:'Nivel de maestría',
   sets:['Vestidura del Alba','Placas de la Aurora','Armadura del Juramento','Gloria del Sol Eterno','Armadura del Sol Carmesí'],
-  songs:['Menú principal','Praderas','Vida crítica'], credit:'Música de', original:'Título original', home:'Volver al juego'
+  credit:'Música de', original:'Título original', home:'Volver al juego'
 }

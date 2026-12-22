@@ -1,5 +1,9 @@
 window.codexText = {
   language:'Language', play:'Play', lore:'Lore', bestiary:'Bestiary', paladin:'Paladin', map:'Meadows', music:'Soundtrack', top:'Back to top',
+  characters:'Characters', playable:'Available', necro:'Necromancer', soon:'Coming soon', summon:'Raises the dead to fight for him.',
+  official:'Official', retro:'Retro', styles:'The cover art inspired the horde’s official look. In the demo, choose “Cover art” or switch to “Retro” for the original pixel art.',
+  demoCover:'Official demo', demoRetro:'Retro demo', compareStyles:'Compare styles', discarded:'Shelved',
+  count:'12 tracks', playlist:'Official YouTube playlist', listen:'Listen on YouTube',
   eyebrow:'Chronicles of Titan Horde', title:'The First Titan',
   lead:'The First Titan is the oldest of its kind on record. Its presence draws people and animals alike. Rats are especially sensitive to its call.',
   more:'Read on', less:'Close chronicle',
@@ -17,11 +21,11 @@ window.codexText = {
     ['Fallen Echo','09:00','The second reflection bears your name once more. It moves faster and reaches farther than the Dark Copy.'],
     ['Abyssal Sovereign','15:00','The last reflection has a name of its own. Survive until it appears, then defeat it to win the battle in the Meadows.'],
     ['Invading Titan','Invasion','A horn heralds the arrival of the Titans. In the demo, five invaders enter the fray one after another. The invasion lasts until the last one falls.'],
-    ['Titan Paladin','Archive','This model lives on in the Bestiary. The Abyssal Sovereign awaits you in the final duel in the Meadows.']
+    ['Titan Paladin','Model shelved for now','The Titan Paladin does not appear in battles in the current version.']
   ],
   trial:'The three reflections', intro:'In the Meadows, the first reflection wears violet armor. Its name is yours. A warning appears five seconds before each encounter.', finale:'The final duel begins at the fifteen-minute mark. Victory is yours when the Abyssal Sovereign falls.',
   skill:'Your sword automatically strikes the nearest enemy. Roll to break through the horde. Activate Burst of Light to call a Divine Guardian to your side for a few seconds.',
   armory:'Armor sets', mastery:'Your Master level carries over between runs. Choose an armor set to see how it changes the Paladin’s appearance.', wings:'The Wings of Paladin unlock at Master level 400.', level:'Master level',
   sets:['Dawn Vestment','Aurora Plate','Oathbound Armor','Eternal Sun Glory','Crimson Sun Armor'],
-  songs:['Main menu','Meadows','Critical health'], credit:'Music by', original:'Original title', home:'Back to the game'
+  credit:'Music by', original:'Original title', home:'Back to the game'
 }

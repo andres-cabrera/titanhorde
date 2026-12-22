@@ -5,22 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#140f18">
   <title>Wiki · Titan Horde</title>
-  <meta name="description" content="El Primer Titán, el Paladín y la horda. Explorá el Bestiario, las armaduras y los tres reflejos de Praderas.">
+  <meta name="description" content="Conocé al Paladín y al Nigromante, compará las criaturas de Titan Horde y escuchá las 12 canciones de la banda sonora.">
   <meta property="og:title" content="Titan Horde · Wiki">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://titanhorde.com/assets/bestiario/portada.jpg">
+  <meta property="og:image" content="https://titanhorde.com/wiki/portada-paladin.jpg">
   <link rel="icon" href="../assets/ui/icono-yelmo.png">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/arvo-700-latin.woff2">
-  <link rel="stylesheet" href="./wiki.css?v=2">
-  <script src="./es.js?v=2" defer></script>
-  <script src="./wiki.js?v=3" defer></script>
+  <link rel="stylesheet" href="./wiki.css?v=4">
+  <script src="./es.js?v=4" defer></script>
+  <script src="./wiki.js?v=4" defer></script>
 </head>
 <body id="inicio">
   <header><div class="wrap bar">
     <a class="brand" href="#inicio" aria-label="Titan Horde Wiki"><div><img src="../assets/ui/logo-titan.png" alt="Titan"><img src="../assets/ui/logo-horde.png" alt="Horde"></div><span>Wiki</span></a>
     <nav>
       <a href="#historia" data-t="lore">Historia</a><a href="#bestiario" data-t="bestiary">Bestiario</a>
-      <a href="#paladin" data-t="paladin">Paladín</a><a href="#praderas" data-t="map">Praderas</a>
+      <a href="#personajes" data-t="characters">Personajes</a><a href="#praderas" data-t="map">Praderas</a>
       <a href="#musica" data-t="music">Banda sonora</a>
     </nav>
     <div class="control">
@@ -50,7 +50,15 @@
     <section id="bestiario" class="wrap">
       <div class="heading">
         <h2 data-t="bestiary">Bestiario</h2>
-        <a class="compare" id="compare" href="../?bestiario=1&amp;wiki=bestiario"><span data-t="compare">Comparar modelos</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+        <a class="compare" id="compare" href="../?bestiario=1&amp;vista=portada&amp;wiki=bestiario"><span data-t="compareStyles">Comparar estilos</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+      </div>
+      <div class="styles">
+        <div class="switch" role="group" aria-labelledby="style-label">
+          <button data-look="cover" aria-pressed="true" data-t="official">Oficial</button>
+          <button data-look="retro" aria-pressed="false" data-t="retro">Retro</button>
+        </div>
+        <p id="style-label" data-t="styles"></p>
+        <a class="action" id="demo" href="../?demo=cover"><span aria-hidden="true" class="play-icon"></span><span id="demo-name"></span></a>
       </div>
       <div class="toolbar">
         <div id="filters"></div>
@@ -62,19 +70,30 @@
       <div id="cards"></div>
       <div id="empty" hidden><p data-t="none"></p><button data-t="reset" id="reset"></button></div>
     </section>
-    <section class="wrap chapter" id="paladin">
-      <div class="armory">
-        <div class="model">
-          <canvas id="hero" width="84" height="78" aria-hidden="true"></canvas>
-          <strong id="set"></strong><span id="ml"></span>
-        </div>
-        <div class="gear">
-          <div class="kicker">Titan Horde</div>
-          <h2 data-t="paladin">Paladín</h2>
-          <p data-t="skill"></p><p data-t="mastery"></p>
-          <div id="armor"></div>
-          <p class="wingText"><img alt="" src="../assets/ui/logo-ala-der.png"><span data-t="wings"></span></p>
-        </div>
+    <section class="wrap chapter" id="personajes">
+      <h2 data-t="characters">Personajes</h2>
+      <div class="classes">
+        <article id="paladin">
+          <div class="model">
+            <canvas id="hero" width="84" height="78" aria-hidden="true"></canvas>
+            <div aria-live="polite"><strong id="set"></strong><span id="ml"></span></div>
+          </div>
+          <div class="gear">
+            <div class="kicker" data-t="playable"></div>
+            <h3 data-t="paladin">Paladín</h3>
+            <p data-t="skill"></p><p data-t="mastery"></p>
+            <div id="armor" role="group"></div>
+            <p class="wingText"><img alt="" src="../assets/ui/logo-ala-der.png"><span data-t="wings"></span></p>
+          </div>
+        </article>
+        <article id="nigromante">
+          <img src="./nigromante.png" alt="" width="218" height="156" loading="lazy">
+          <div>
+            <div class="kicker" data-t="soon"></div>
+            <h3 data-t="necro">Nigromante</h3>
+            <p data-t="summon"></p>
+          </div>
+        </article>
       </div>
     </section>
     <section class="wrap chapter" id="praderas">
@@ -85,10 +104,19 @@
     </section>
     <section class="wrap chapter" id="musica">
       <h2 data-t="music">Banda sonora</h2>
-      <div class="tracks"></div>
-      <p class="by"><span data-t="credit"></span> <a href="https://peritune.com/" rel="noopener">PeriTune</a>
-      <span> · </span><a href="https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection" rel="noopener">Battle Tracks</a>
-      <span> · </span><a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">Prairie3 (CC BY 4.0)</a></p>
+      <div class="album">
+        <div class="sleeve">
+          <img alt="" src="./portada-paladin.jpg" width="1080" height="1080">
+          <div>
+            <p><span data-t="credit"></span> <a href="https://peritune.com/">PeriTune</a></p>
+            <div class="runtime"><span data-t="count"></span> · 35:24</div>
+            <a class="action game" id="playlist" href="https://www.youtube.com/playlist?list=PLOUSIFIXgXTo" target="_blank" rel="noopener noreferrer"><span aria-hidden="true" class="play-icon"></span><span data-t="playlist"></span></a>
+          </div>
+        </div>
+        <ol class="tracks"></ol>
+      </div>
+      <p class="by">PeriTune (Sei Mutsuki) · <a href="https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection" rel="noopener">Battle Tracks</a>
+      <span> · </span><a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a></p>
     </section>
   </main>
   <footer><div class="wrap"><span>© 2026 Andresoft Games</span><a href="#inicio"><span data-t="top"></span> ↑</a></div></footer>

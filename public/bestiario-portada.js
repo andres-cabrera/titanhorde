@@ -2,6 +2,8 @@
 // Comparación de los diseños que se pueden probar en la demo.
 window.coverGallery = function({t, ui, context, setupBack, data, elems, names, hero, armor, canvas, build, draw, measure}) {
   const $ = id => document.getElementById(id)
+  const official=t('Oficial','Oficial','Officiel','Official','正規版')
+  const retro=t('Retro','Retrô','Rétro','Retro','レトロ版')
   const views = {
     detalle:t('Detalle','Detalhe','Détail','Detail','拡大'),
     escala:t('A escala','Em escala','À l’échelle','To scale','同じ縮尺'),
@@ -86,10 +88,10 @@ window.coverGallery = function({t, ui, context, setupBack, data, elems, names, h
     <div id="specimens" role="group" aria-label="${t('Elegir criatura','Escolher criatura','Choisir une créature','Choose a creature','魔物を選択')}"></div>
     <p id="note"></p>
     <dialog id="cover" aria-labelledby="cover-title">
-      <div class="modal-top"><h2 id="cover-title">Here They Come</h2>
+      <div class="modal-top"><h2 id="cover-title">Titan Horde</h2>
         <button aria-label="${t('Cerrar portada','Fechar capa','Fermer la couverture','Close cover','表紙を閉じる')}" id="close">${ico('close')}</button></div>
       <div class="illustration">
-        <div class="poster"><img src="./assets/bestiario/portada.jpg" alt="${t('Portada de Here They Come con el Paladín rodeado por la horda','Capa de Here They Come com o Paladino cercado pela horda','Couverture de Here They Come montrant le Paladin encerclé par la horde','Here They Come cover showing the Paladin surrounded by the horde','魔物の大群に囲まれるパラディンを描いた『Here They Come』の表紙')}"><span id="crop"></span></div>
+        <div class="poster"><img src="./wiki/portada-paladin.jpg" alt="${t('Portada de Titan Horde. El Paladín encapuchado mira a los titanes en el horizonte.','Capa de Titan Horde. O Paladino encapuzado observa os titãs no horizonte.','Couverture de Titan Horde. Le Paladin encapuchonné observe les titans à l’horizon.','Titan Horde cover. The hooded Paladin faces the titans on the horizon.','遠くのタイタンを見つめるフード姿のパラディンを描いた『Titan Horde』の表紙')}"><span id="crop"></span></div>
         <div class="closeups">
           <figure><canvas id="source" width="480" height="260"></canvas><figcaption>${t('En la portada','Na capa','Sur la couverture','On the cover','表紙の姿')}</figcaption></figure>
           <figure><canvas id="proposal" width="480" height="260"></canvas><figcaption id="proposalText"></figcaption></figure>
@@ -148,13 +150,13 @@ window.coverGallery = function({t, ui, context, setupBack, data, elems, names, h
     $('equipment').hidden=mode==='detalle'
     $('reference').hidden=mode!=='escala'
     main.dataset.mode=mode
-    const side=flipped?t('Portada a la izquierda','Capa à esquerda','Couverture à gauche','Cover on the left','左が表紙'):t('Portada a la derecha','Capa à direita','Couverture à droite','Cover on the right','右が表紙')
+    const side=flipped?t('Oficial (portada) a la izquierda','Oficial (capa) à esquerda','Modèle officiel (couverture) à gauche','Official (cover) on the left','左が正規版（表紙）'):t('Oficial (portada) a la derecha','Oficial (capa) à direita','Modèle officiel (couverture) à droite','Official (cover) on the right','右が正規版（表紙）')
     canvas.setAttribute('aria-label', [title,views[mode],side].join(' · '))
     main.querySelectorAll('button[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode))
     document.querySelectorAll('#labels strong').forEach((s,i)=>{
       const cover=Boolean(i)!==flipped
       s.className=cover?'new':''
-      s.textContent=cover?t('Portada','Capa','Couverture','Cover','表紙'):t('Actual','Atual','Jeu actuel','Current','現在')
+      s.textContent=cover?official:retro
     })
     thumbs.forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
     models=[0,1].map(()=>build(index,element))
@@ -204,20 +206,22 @@ window.coverGallery = function({t, ui, context, setupBack, data, elems, names, h
     }catch{prompt(ui.link,location.href)}
   }
 
-  // El fotograma completo del máster y el recorte pertenecen a la misma toma.
+  // Coordenadas del fotograma completo de 1920 × 1080. El póster muestra el cuadrado central.
   const poster=main.querySelector('.poster img')
-  const sources={rat:[820,439,260,131],fire:[874,250,197,95],bat:[27,17,150,86],slime:[950,371,130,77],mimic:[24,241,215,157]}
+  const sources={rat:[1242,948,258,125],fire:[1299,762,191,91],bat:[592,337,183,108],slime:[1371,871,129,86],mimic:[448,745,209,155]}
   $('original').onclick=()=>{
     const [x,y,w,h]=sources[index<3&&elementSelect.value==='FIRE'?'fire':keyOf(index)]
-    Object.assign($('crop').style,{left:x/10.8+'%',top:(y+506)/10.8+'%',width:w/10.8+'%',height:h/10.8+'%'})
+    const margin=(poster.naturalWidth-poster.naturalHeight)/2
+    const percent=px=>100*px/poster.naturalHeight+'%'
+    Object.assign($('crop').style,{left:percent(x-margin),top:percent(y),width:percent(w),height:percent(h)})
     const src=$('source').getContext('2d'),prop=$('proposal').getContext('2d')
     src.clearRect(0,0,480,260)
     prop.clearRect(0,0,480,260)
     const s=Math.min(480/w,260/h)
-    src.drawImage(poster,x+420,y+506,w,h,(480-w*s)/2,(260-h*s)/2,w*s,h*s)
+    src.drawImage(poster,x,y,w,h,(480-w*s)/2,(260-h*s)/2,w*s,h*s)
     const cfg=current(),scale=Math.min(460/cfg.w,252/cfg.h)
     sprite(prop,cfg,0,getRow(index),240,130+(cfg.foot-cfg.h/2)*scale,scale,index<3||index===4)
-    $('proposalText').textContent=data[index][1]+(index<3&&elementSelect.value!==PLAIN?' · '+names[elementSelect.value]:'')+' · '+t('Propuesta','Proposta','Proposition','Proposed design','新デザイン案')
+    $('proposalText').textContent=data[index][1]+(index<3&&elementSelect.value!==PLAIN?' · '+names[elementSelect.value]:'')+' · '+official
     $('cover').showModal()
   }
   $('close').onclick=()=>$('cover').close()

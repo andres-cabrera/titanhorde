@@ -1,5 +1,9 @@
 window.codexText = {
   language:'Langue', play:'Jouer', lore:'Histoire', bestiary:'Bestiaire', paladin:'Paladin', map:'Prairies', music:'Bande originale', top:'Haut de page',
+  characters:'Personnages', playable:'Disponible', necro:'Nécromancien', soon:'Bientôt disponible', summon:'Relève les morts pour qu’ils combattent à ses côtés.',
+  official:'Officiel', retro:'Rétro', styles:'La pochette a inspiré le style officiel de la horde. Dans la démo, choisis « Pochette » ou retrouve le pixel art d’origine avec « Rétro ».',
+  demoCover:'Démo officielle', demoRetro:'Démo rétro', compareStyles:'Comparer les styles', discarded:'Écarté',
+  count:'12 morceaux', playlist:'Playlist officielle sur YouTube', listen:'Écouter sur YouTube',
   eyebrow:'Chroniques de Titan Horde', title:'Le Premier Titan',
   lead:'C’est le plus ancien Titan dont les chroniques gardent la trace. Sa présence attire les humains comme les animaux. Les rats sont particulièrement sensibles à son appel.',
   more:'Lire la suite', less:'Fermer la chronique',
@@ -17,11 +21,11 @@ window.codexText = {
     ['Écho déchu','09:00','Le deuxième reflet porte lui aussi ton nom. Il se déplace plus vite que le Double obscur et ses attaques ont une plus grande portée.'],
     ['Souverain de l’Abîme','15:00','Le dernier reflet a son propre nom. Survis jusqu’à son apparition, puis terrasse-le pour remporter la partie dans les Prairies.'],
     ['Titan envahisseur','Invasion','Le son du cor annonce l’arrivée des Titans. Dans la démo, cinq envahisseurs entrent en scène les uns après les autres. L’invasion dure jusqu’à la chute du dernier.'],
-    ['Paladin titan','Archives','Ce modèle est conservé dans le Bestiaire. Dans les Prairies, c’est le Souverain de l’Abîme qui te défie en duel à la fin de la partie.']
+    ['Paladin titan','Modèle écarté pour le moment','Le Paladin titan n’apparaît pas dans les parties de la version actuelle.']
   ],
   trial:'Les trois reflets', intro:'Dans les Prairies, le premier reflet revêt une armure violette. Son nom est le tien. Un avertissement apparaît cinq secondes avant chaque rencontre.', finale:'Au bout de quinze minutes, le duel final commence. La chute du Souverain de l’Abîme te donne la victoire.',
   skill:'L’épée attaque automatiquement l’ennemi le plus proche. Traverse la horde en faisant une roulade. Quand tu déclenches la Salve de lumière, un Gardien divin combat à tes côtés pendant quelques secondes.',
   armory:'Armures', mastery:'Tu conserves ta maîtrise d’une partie à l’autre. Choisis une armure pour voir comment elle transforme l’apparence du Paladin.', wings:'Les Ailes du paladin se débloquent au niveau de maîtrise 400.', level:'Niveau de maîtrise',
   sets:['Tunique de l’aube','Cuirasse de l’aurore','Armure du serment','Gloire du soleil éternel','Armure du soleil écarlate'],
-  songs:['Menu principal','Prairies','PV critiques'], credit:'Musique de', original:'Titre original', home:'Retour au jeu'
+  credit:'Musique de', original:'Titre original', home:'Retour au jeu'
 }

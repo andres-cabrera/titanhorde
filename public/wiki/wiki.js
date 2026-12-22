@@ -17,6 +17,7 @@
   }
   function sprite(i){
     const art=make('span','sprite')
+    art.classList.toggle('creature',group(i)===1)
     art.style.setProperty('--n',i)
     art.setAttribute('aria-hidden','true')
     return art
@@ -34,7 +35,7 @@
       location.href=url.href
     }
     document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t[el.dataset.t])
-    document.querySelector('meta[name=description]').content=t.lead
+    document.querySelector('meta[name=description]').content=[t.bestiary,t.characters,t.map,t.music].join(' · ')+' — Titan Horde'
     document.querySelectorAll('#chapter p').forEach((el,i)=>el.textContent=t.chronicle[i])
     $('read').onclick=()=>{
       const expanded=$('chapter').hidden
@@ -50,7 +51,28 @@
     }
     // El destino de regreso es una clave de la guía, nunca una URL.
     const viewer=(options={},wiki='bestiario')=>'../?'+new URLSearchParams({bestiario:1,...options,lang,wiki})
-    $('compare').href=viewer()
+    function compareCreature(id,mode,origin){
+      const options={vista:'portada',a:id,modo:mode}
+      if(document.body.dataset.style==='cover')options.lado='izq'
+      return viewer(options,origin)
+    }
+    // Esta preferencia solo afecta a la wiki y al enlace directo de la demo.
+    const styles=document.querySelectorAll('[data-look]')
+    function selectStyle(look){
+      const retro=look==='retro'
+      document.body.dataset.style=retro?'retro':'cover'
+      $('compare').href=compareCreature('rat','detalle')
+      styles.forEach(b=>b.setAttribute('aria-pressed',b.dataset.look===document.body.dataset.style))
+      $('demo').href=retro?'../?demo=1':'../?demo=cover'
+      $('demo-name').textContent=retro?t.demoRetro:t.demoCover
+    }
+    let initial='cover'
+    try{initial=sessionStorage.getItem('titanhorde.wiki.style')||initial}catch{}
+    selectStyle(initial)
+    styles.forEach(b=>b.onclick=()=>{
+      selectStyle(b.dataset.look)
+      try{sessionStorage.setItem('titanhorde.wiki.style',b.dataset.look)}catch{}
+    })
     const search=$('search'),entry=$('entry')
     search.placeholder=t.search
     search.setAttribute('aria-label',t.search)
@@ -72,7 +94,9 @@
         const card=make('a','card')
         card.href='#'+keys[i]
         card.dataset.id=keys[i]
-        card.append(sprite(i),make('span','',name))
+        const label=make('span','',name)
+        if(keys[i]==='boss')label.append(make('small','',t.discarded))
+        card.append(sprite(i),label)
         $('cards').append(card)
       })
       $('empty').hidden=!!$('cards').childElementCount
@@ -92,13 +116,15 @@
       const i=keys.indexOf(location.hash.slice(1))
       if(i===-1){entry.close();return}
       const [name,type,bio]=t.entries[i]
+      const creature=group(i)===1
+      $('figure').classList.toggle('creature',creature)
       $('figure').style.setProperty('--n',i)
       $('name').textContent=name
       $('family').textContent=t.filters[group(i)]
       $('type').textContent=type
       $('bio').textContent=bio
-      const other=i===9?'king':i<6?(i===0?'big':'rat'):'bridge'
-      $('inspect').href=viewer({a:keys[i],b:other,arm:5},keys[i])
+      $('inspect').href=creature?compareCreature(keys[i],'escala',keys[i]):viewer({a:keys[i],b:i===9?'king':'bridge',arm:5},keys[i])
+      $('inspect').textContent=creature?t.compareStyles:t.inspect
       entry.showModal()
     }
     window.addEventListener('hashchange',showEntry)
@@ -117,8 +143,9 @@
       $('trio').append(a)
     }
     const stages=[0,2,3,4,5], levels=[1,50,150,350,800]
+    $('armor').setAttribute('aria-label',t.armory)
     const ctx=$('hero').getContext('2d')
-    const imgs=stages.map(stage=>{const img=new Image();img.src='../assets/champions/paladin-'+stage+'.png';return img})
+    const imgs=stages.map(()=>new Image())
     let active=0, frame=0
     function paint(){
       const img=imgs[active]
@@ -131,7 +158,9 @@
       b.setAttribute('aria-label',t.sets[i]+' · '+t.level+' '+level)
       b.title=t.sets[i]
       b.onclick=()=>{
-        active=i;paint()
+        active=i
+        if(!imgs[i].src)imgs[i].src='../assets/champions/paladin-'+stages[i]+'.png'
+        paint()
         $('set').textContent=t.sets[i]
         $('ml').textContent=t.level+' '+level
         armor.forEach((a,k)=>a.setAttribute('aria-pressed',k===i))
@@ -148,18 +177,41 @@
         timer=setInterval(()=>{frame=(frame+1)%8;paint()},120)
       }
     }).observe($('hero'))
-    const songs=[['Here They Come','Epic'],['Where We Used to Run','Prairie3'],['We Are in Troubles','Crisis']]
-    songs.forEach(([title,original],i)=>{
-      const track=make('article')
-      track.append(make('div','kicker',t.songs[i]),make('h3','',title),make('small','',t.original+' · '+original))
+    // En el orden de la lista oficial de Andresoft Games. Cada tema enlaza también a la obra de PeriTune.
+    const playlist=new URL($('playlist').href).searchParams.get('list')
+    const songs=[
+      ['Before the Storm','2:07','JDMe3B1OK4M','Epic','2015/05/04/epic1/'],
+      ['Where We Used to Run','2:39','JVfNcDig3CY','Prairie3','2018/01/26/prairie3/'],
+      ['Here They Come','3:18','l0Mv6ExhTDQ','EpicBattle','2020/08/28/epicbattle/'],
+      ['We Are in Troubles (Crisis)','2:57','S6m287HYTog','Crisis','2015/09/04/crisis/'],
+      ['Where the Sand Never Sleeps','3:40','4e7C5rkM3mk','Raid_Ethnic','2019/06/12/raid_ethnic/'],
+      ['Another Journey, Just You and Me','2:20','ivo8BwOHN0I','BattleField','2016/01/06/battlefield/'],
+      ['We Die Tomorrow!','3:07','rP47QbwbVDM','Raid_FolkMetal','2019/08/26/raid_folkmetal/'],
+      ['Just a Little Longer…','2:51','1z2xMf3F_jo','Raid3','2016/09/16/raid3/'],
+      ['This Castle Looks Familiar…','2:48','z-rDbOpTiPA','Gothic_Dark','2017/01/16/gothic_dark/'],
+      ['This Castle Looks Familiar (I Remember Now)','3:43','PQWo2KbbdIk','Havoc','2018/08/01/havoc/'],
+      ['The Abyss','2:41','_H5hx-iLGtg','BattleField4','2019/02/15/battlefield4/'],
+      ['So This Is How It Ends','3:13','_oxwfsInNoQ','Demise','2018/11/06/demise/'],
+    ]
+    songs.forEach(([title,duration,id,original,source],i)=>{
+      const track=make('li'),watch=make('a','watch'),credit=make('a','source',t.original+' · '+original)
+      watch.href='https://www.youtube.com/watch?'+new URLSearchParams({v:id,list:playlist,index:i+1})
+      watch.setAttribute('aria-label',t.listen+' · '+(i+1)+'. '+title)
+      watch.append(make('span','track-no',String(i+1).padStart(2,'0')),make('strong','',title),make('span','time',duration))
+      credit.href='https://peritune.com/blog/'+source
+      credit.setAttribute('aria-label',t.original+' · '+original+' — PeriTune')
+      for(const a of [watch,credit]){a.rel='noopener noreferrer';a.target='_blank'}
+      track.append(watch,credit)
       document.querySelector('.tracks').append(track)
     })
     showEntry()
+    const section=$(location.hash.slice(1))
+    if(section)requestAnimationFrame(()=>section.scrollIntoView({behavior:'instant'}))
   }
   if(lang==='es')start()
   else{
     const pack=make('script')
-    pack.src='./'+lang+'.js?v=2'
+    pack.src='./'+lang+'.js?v=4'
     pack.onload=start
     pack.onerror=()=>{lang='es';start()}
     document.head.append(pack)

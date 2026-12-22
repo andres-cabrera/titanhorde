@@ -38,6 +38,7 @@ h2{font-size:21px;color:#f2cea4;margin:0}
 #cards{display:grid;grid-template-columns:repeat(11,1fr);gap:7px}
 #cards button{position:relative;padding:5px 2px 9px;background:radial-gradient(ellipse at top,#433046,#1b1522 83%);display:flex;flex-direction:column;align-items:center;justify-content:start;font-size:14px;line-height:1.12}
 #cards canvas{height:auto;aspect-ratio:200/146;margin-bottom:6px}
+#cards button span+span{color:#efba82;font-size:12px;margin-top:4px}
 #cards button:not([data-mark=""]){border-color:#b69ecf}
 #cards button:not([data-mark=""]):before{content:attr(data-mark);position:absolute;left:2px;top:2px;color:#25172c;background:#d0badd;font:bold 12px monospace;padding:3px}
 #cards button.selected,#cards button:hover{border-color:#efb66f;background:radial-gradient(ellipse at top,#6c3731,#2a1a21);color:#ffdb9c}
@@ -90,7 +91,7 @@ footer{margin-top:14px;text-align:center}
 .gallery #arena{border:1px solid #bd875b;outline:1px solid #70473f;outline-offset:3px;box-shadow:0 14px 34px #0905129c}
 .gallery #scene{position:relative;height:clamp(305px,min(43vh,33vw),438px);isolation:isolate;background-color:#130f19}
 .gallery #scene>canvas,.gallery .mist,.gallery #horizon{position:absolute;inset:0;width:100%;height:100%}
-.gallery #horizon{background:url(assets/bestiario/portada.jpg) center 41.4% / 177.778% 385% no-repeat;filter:saturate(.65);opacity:.7;z-index:-2}
+.gallery #horizon{background:url(wiki/portada-paladin.jpg) center 43% / 177.778% 385% no-repeat;filter:saturate(.65);opacity:.7;z-index:-2}
 .gallery .mist{background:linear-gradient(to bottom,#0c0913df 0%,#140d1d52 36%,#67354430 73%,#291629 82%),radial-gradient(ellipse at 50% 60%,#be727542,transparent 55%),linear-gradient(90deg,#0e0818aa,transparent 35%,transparent 65%,#0e0818aa);z-index:-1}
 .gallery #scene:after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 -18px 35px -18px #0a0510}
 .gallery #labels{position:absolute;top:6%;left:0;right:0;display:flex;justify-content:space-around;pointer-events:none}
