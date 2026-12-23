@@ -1,6 +1,6 @@
 # Titan Horde
 
-**v0.40.5 Alpha · [Jugar BOSSFIGHT en titanhorde.com](https://titanhorde.com/)**
+**v0.40.6 Alpha · [Jugar BOSSFIGHT en titanhorde.com](https://titanhorde.com/)**
 
 Entrá en BOSSFIGHT y elegí entre **Fauces** y **La Última Campana**. Con **Jugar duelo** controlás al Paladín. Con **Ver duelo** lo controla el juego. El Paladín de nivel 60 enfrenta al Berserker en tres fases. Usá WASD para moverte, Shift para esquivar y Espacio para invocar a tu clon. Salí de las zonas rojas antes del impacto. El titán se enfurece al 66 % y al 33 % de vida.
 
@@ -9,6 +9,13 @@ El duelo empieza con los dos combatientes a vida completa. Podés rodear las bot
 Nueva partida, Demo y Modo AFK están en mantenimiento. El duelo usa equipo y nivel temporales. Conserva tu progreso local y no otorga XP de Master. El nivel de la corona corresponde al perfil del navegador.
 
 El tema del duelo es «Just a Little Longer…» ([Raid3](https://peritune.com/blog/2016/09/16/raid3/)) de PeriTune (Sei Mutsuki), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se extrajo el audio del video de Titan Horde sin recodificarlo, se recortó la repetición y se ajustó el volumen. Web Audio enlaza las vueltas con un fundido de 245 ms.
+
+## Cambios en la v0.40.6
+
+- El salto de rayo te protege mientras viajás. Al aterrizar podés recibir daño aunque la estela siga visible. Si un pozo acorta el recorrido, el salto dura menos.
+- Si el primer paso está bloqueado, conservás la esquiva y el rayo no hace daño ni explota. En **Ver duelo**, el Paladín intenta salir en otra dirección.
+- El aviso del tajo y su impacto usan el mismo punto bajo los pies del Paladín. El punto rojo indica peligro, el dorado indica que estás fuera del cono y el celeste indica que el salto te protege.
+- Al resolverse el tajo se retira el cartel de esquiva de la onda anterior.
 
 ## Cambios en la v0.40.5
 

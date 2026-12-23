@@ -214,7 +214,7 @@ test('el daño del titán respeta las defensas y la inmunidad del salto antes y 
  const b=state.berserker.titan,p=state.player
  b.dmg=b.opt.dmgK
  Object.assign(p,{hp:26857,maxHp:26857,shieldUntil:400})
- const s={state,FOE:{demoMercyMs:500},BOSS:{rage:{hit:1.15}},DEMO:{hurt:{titan:1.6}},gearBonus:()=>.4,invRed:()=>.11,landHit(){},Combat:{canBeHit:(p,now)=>!p.dead&&now>=p.shieldUntil}}
+ const s={state,FOE:{demoMercyMs:500},BOSS:{rage:{hit:1.15}},DEMO:{hurt:{titan:1.6}},gearBonus:()=>.4,invRed:()=>.11,landHit(){},Combat:require('../public/combat.js')}
  const hit=vm.runInNewContext(src.slice(src.indexOf('function titanHit('),src.indexOf('function bossRules('))+';titanHit',s)
  assert.equal(hit(b,p,.2,350,'slash'),false)
  assert.equal(p.hp,p.maxHp)
@@ -811,55 +811,256 @@ test('la banda no atraviesa al héroe sin daño cuando hay un cuadro de 300 ms',
  assert.equal(hits().length,1)
 })
 
-function slashBot(){
- const f=impactDuel(.1),{s,p,piece,announce,step}=f
+function dashDuel(distance=.1){
+ const f=impactDuel(distance),{s,p,piece,announce,step}=f
+ const dealt=[],sounds=[]
  Object.assign(s,{SPEED:.15,hasFx:()=>true,maxLevelNow:()=>60,hexed:()=>false,
-  inArena:()=>true,introHold:()=>false,clampX:x=>x,clampY:y=>y})
- // Un obstáculo cancela el desplazamiento. Se prueba la inmunidad sin salir del sector.
- s.Terrain.canStand=()=>false
- const think=vm.runInNewContext(piece('const ROLL =','const sound =')+
-  piece('function lightningDash(','function dashSteer(')+piece('function roll()','function updateRollButton(')+
-  piece('function afkThink(','function dashAim(')+';afkThink',s)
+  inArena:()=>true,introHold:()=>false,clampX:x=>x,clampY:y=>y,
+  fxK:()=>1,powerHit:(_,e,power,time)=>dealt.push({e,power,time})})
+ s.sound.zap=()=>sounds.push('zap')
+ s.sound.holyBlast=()=>sounds.push('blast')
+ s.sound.roll=()=>sounds.push('roll')
+ p.face=0
+ const {think,launch,move,wrap}=vm.runInNewContext(piece('const ROLL =','const sound =')+
+  piece('const centerOf =','\n')+'\n'+piece('function dashRoute(','function drawDashGhosts(')+
+  piece('function roll(now','function updateRollButton(')+piece('function afkThink(','function dashAim(')+
+  piece('const nearCopy =','\n')+'\n'+piece('function wrapWorld(','function hordeNoise(')+
+  ';({think:afkThink,launch:roll,move:dashSteer,wrap:wrapWorld})',s)
  const bot={nextAt:Infinity}
  function slash(at,evade){
   announce('slash',at)
   const now=at-100
   s.clock=()=>now
   think(now,bot,{roll:evade?1:0,ultLateMs:Infinity})
+  move(p,now)
   step(now)
+  move(p,at)
   step(at)
-  assert.equal(p.x,1.1-p.size/2)
  }
- return {...f,slash}
+ return {...f,slash,launch,move,think,wrap,dealt,sounds}
 }
 
-test('VER DUELO puede esquivar dos tajos sin moverse si el salto ya recargó en cada uno',()=>{
- const {p,hits,slash}=slashBot()
+for(const manual of [false,true])test((manual?'JUGAR':'VER')+' DUELO recibe ambos tajos sin rayo, explosión ni recarga si el salto está bloqueado',()=>{
+ const {p,s,hits,slash,launch,step,announce,state,sounds,dealt}=dashDuel()
+ const x=p.x,y=p.y
+ s.Terrain.canStand=()=>false
+ p.nextRollAt=7200
  for(const t of [9800,12900]){
-  slash(t,true)
-  assert.equal(p.shieldUntil,t-100+400)
-  assert.equal(p.dash.speed,0)
-  assert.equal(p.nextRollAt,t-100+2000)
-  assert.equal(p.hp,p.maxHp)
+  if(manual){announce('slash',t);launch(t-100);step(t)}
+  else slash(t,true)
+  assert.equal(p.x,x)
+  assert.equal(p.y,y)
+  assert.equal(p.shieldUntil,0)
+  assert.ok(!p.dash && !p.dashGuard && !state.dashes?.length)
+  assert.equal(p.nextRollAt,7200)
+  assert.equal(p.rollCd,undefined)
  }
- assert.equal(hits().length,0)
+ assert.deepEqual(sounds,[])
+ assert.deepEqual(dealt,[])
+ assert.deepEqual(Array.from(hits(),e=>e.damage),[10555,10555])
+ assert.equal(p.hp,p.maxHp-2*10555)
+ s.Terrain.canStand=()=>true
+ launch(12901)
+ assert.ok(p.dash)
+ assert.equal(p.nextRollAt,14901)
+})
+
+test('el bot elige un lateral libre y un tajo vencido no permite una reacción tardía',()=>{
+ const {s,p,slash,think,announce}=dashDuel()
+ const x=p.x,y=p.y
+ s.Terrain.canStand=(nx,ny)=>nx<=x+1e-9 && ny>=y
+ announce('slash',3600)
+ think(3601,{nextAt:Infinity},{roll:1,ultLateMs:Infinity})
+ assert.ok(!p.dash)
+ slash(4000,true)
+ assert.ok(p.dash && p.y>y)
+ assert.ok(Math.abs(p.x-x)<1e-10)
+ assert.equal(p.dashGuard.start,3900)
+ assert.equal(p.nextRollAt,5900)
 })
 
 test('VER DUELO recibe ambos tajos en el mismo lugar si no usa el salto',()=>{
- const {p,hits,slash}=slashBot()
+ const {p,hits,slash}=dashDuel()
  for(const t of [9800,12900])slash(t,false)
  assert.deepEqual(Array.from(hits(),e=>e.damage),[10555,10555])
  assert.equal(p.hp,p.maxHp-2*10555)
 })
 
-test('la inmunidad del salto protege hasta 399 ms y termina a los 400 ms',()=>{
- for(const dt of [399,400]){
-  const {announce,step,hits,slash}=slashBot()
-  slash(4000,true)
-  announce('slash',3900+dt)
-  step(3900+dt)
-  assert.equal(hits().length,dt===399?0:1)
+for(const steps of [1,19,38])test('rayo de '+steps+' pasos, protección solo en tránsito y tajo en el instante de llegada',()=>{
+ const len=steps/100, start=3100, end=start+340*(len/.38)
+ const {s,p,titan,launch,move,step,announce,hits,sounds,state,dealt}=dashDuel(.1-len)
+ const x=p.x
+ s.Terrain.canStand=nx=>nx<=x+len+1e-8
+ titan.shieldUntil=0
+ launch(start)
+ assert.equal(p.dash.until,end)
+ assert.equal(p.shieldUntil,0)
+ assert.equal(p.nextRollAt,start+2000)
+ assert.equal(s.Combat.canBeHit(p,start-.001),true)
+ assert.equal(s.Combat.canBeHit(p,start),false)
+ assert.equal(s.Combat.canBeHit(p,(start+end)/2),false)
+ move(p,start)
+ assert.equal(dealt.length,0)
+ move(p,end-.001)
+ assert.ok(p.dash && p.x<x+len)
+ announce('slash',end-.001)
+ step(end-.001)
+ assert.equal(hits().length,0)
+ assert.ok(titan.evadeUntil>end)
+ move(p,end)
+ assert.equal(p.dash,null)
+ assert.equal(state.dashes[0].live,false)
+ assert.ok(Math.abs(p.x-x-len)<1e-9)
+ assert.equal(s.Combat.canBeHit(p,end-.001),false)
+ assert.equal(s.Combat.canBeHit(p,end),true)
+ assert.equal(s.Combat.canBeHit(p,end+.001),true)
+ announce('slash',end)
+ step(end)
+ assert.equal(hits()[0].damage,10555)
+ assert.deepEqual(sounds,['zap','blast'])
+ assert.equal(dealt.filter(e=>e.power===1).length,1)
+ assert.equal(move(p,end+60),false)
+ assert.equal(p.nextRollAt,start+2000)
+})
+
+for(const hz of [30,60,120,144])test('el salto llega al mismo lugar y daña una vez por tramo y una al caer a '+hz+' Hz',()=>{
+ const {p,state,launch,move,s,dealt,sounds}=dashDuel()
+ const x=p.x
+ const foe={x:x+.32,y:p.y,size:p.size}
+ state.enemies=[foe]
+ launch(2000)
+ for(let i=0;i*1000/hz<340;i++){
+  const at=2000+i*1000/hz
+  move(p,at)
+  assert.equal(s.Combat.canBeHit(p,at),false)
+  const before=p.x
+  move(p,at) // reloj de combate detenido
+  assert.equal(p.x,before)
  }
+ const landing=2000+Math.ceil(.34*hz)*1000/hz
+ move(p,landing)
+ assert.ok(Math.abs(p.x-x-.38)<1e-10)
+ assert.equal(s.Combat.canBeHit(p,landing),true)
+ assert.equal(p.dash,null)
+ assert.deepEqual(dealt.map(e=>e.power),[2.4,1])
+ assert.deepEqual(sounds,['zap','blast'])
+})
+
+test('muro sobrevenido corta el rayo y un escudo independiente mantiene su propia duración',()=>{
+ for(const shield of [0,4000]){
+  const {s,p,launch,move}=dashDuel()
+  p.shieldUntil=shield
+  launch(3100)
+  move(p,3170)
+  const x=p.x
+  s.Terrain.canStand=()=>false
+  move(p,3200)
+  assert.equal(p.x,x)
+  assert.equal(p.dash,null)
+  assert.ok(!s.Combat.dashProtected(p,3200))
+  assert.equal(s.Combat.canBeHit(p,3200),shield===0)
+  assert.equal(s.Combat.canBeHit(p,4000),true)
+  assert.equal(p.shieldUntil,shield)
+ }
+})
+
+test('al cruzar el borde del mapa el rayo no barre a un enemigo lejano',()=>{
+ for(const [axis,angle] of [['x',0],['y',Math.PI/2]]){
+  const {p,state,launch,move,wrap,s,dealt}=dashDuel()
+  Object.assign(s.Terrain,{wraps:()=>true,width:()=>3,height:()=>3})
+  p[axis]=2.84
+  p.face=angle
+  state.loot=[]
+  state.enemies=[{x:p.x,y:p.y,size:p.size,[axis]:1.42}]
+  launch(2100)
+  for(const dt of [100,200,300,400]){move(p,2100+dt);wrap()}
+  assert.ok(Math.abs(p[axis]-.22)<1e-9)
+  assert.equal(dealt.length,0)
+ }
+})
+
+test('la rodada sin pantalón de rayo y su recarga quedan intactas',()=>{
+ const {s,p,launch,sounds}=dashDuel()
+ s.hasFx=()=>false
+ launch(3300)
+ assert.ok(!p.dashGuard)
+ assert.equal(p.rollUntil,3700)
+ assert.equal(p.nextRollAt,5300)
+ assert.equal(s.Combat.canBeHit(p,3699),false)
+ assert.equal(s.Combat.canBeHit(p,3700),true)
+ assert.deepEqual(sounds,['roll'])
+})
+
+test('una mordida fresca puede hacer daño al aterrizar, aunque otra haya fallado durante el rayo',()=>{
+ const {state,s,p,launch,move,piece}=dashDuel()
+ s.bodyContact=()=>true
+ s.demoPressure=()=>0
+ s.DEMO.hurt.bite=.1
+ s.DEMO.pressure={bite:1}
+ s.FOE.tickMs=500
+ const bite=vm.runInNewContext(piece('function contactRules(','function demoBotCfg(')+';contactRules',s)
+ state.waves=true
+ launch(4000)
+ for(const t of [4339,4340]){
+  move(p,t)
+  state.enemies=[{x:p.x,y:p.y,size:p.size,foe:true,duelMinion:true}]
+  bite(t)
+  assert.equal(p.hp<p.maxHp,t===4340)
+ }
+})
+
+test('el cono toma la sombra aunque el centro del sprite esté del otro lado del borde',()=>{
+ for(const [dy,inside] of [[-.101,true],[.092,false]]){
+  const {s,p,titan,announce,hits,step}=impactDuel(.036)
+  p.y+=dy
+  assert.equal(Math.abs(Math.atan2(dy,.036))<1.2,!inside)
+  assert.equal(s.Berserker.slashSector(titan,p,0).inside,inside)
+  announce('slash',7000)
+  step(7000)
+  assert.equal(hits().length,Number(inside))
+ }
+})
+
+test('tajo en los dos bordes, vértice, radio máximo y giro de ±π',()=>{
+ for(const angle of [0,1.5,Math.PI-.01,-Math.PI+.01]){
+  for(const [r,offset,inside] of [[0,0,true],[.225,0,true],[.22501,0,false],[.1,1.2,true],[.1,-1.2,true],[.1,1.20001,false],[.1,-1.20001,false]]){
+   const {p,titan,announce,hits,step}=impactDuel(0)
+   p.x=1+r*Math.cos(angle+offset)-p.size*.5
+   p.y=1+r*Math.sin(angle+offset)-p.size*.95
+   announce('slash',4100)
+   titan.attack.angle=angle
+   step(4100)
+   assert.equal(hits().length,Number(inside))
+  }
+ }
+})
+
+test('aviso y marcador del cono comparten centro, rumbo, pies y radio con el golpe cuando el titán se mueve',()=>{
+ const {p,titan,step,hits,s,piece}=impactDuel(.1)
+ titan.nextAttackAt=3500
+ titan.nextWaveAt=Infinity
+ step(3500)
+ const a=titan.attack
+ assert.equal(a.kind,'slash')
+ assert.ok(Math.abs(a.angle-Math.atan2(.45*p.size,.1))<1e-9)
+ const arcs=[],ellipses=[]
+ s.ctx={save(){},restore(){},moveTo(){},beginPath(){},closePath(){},fill(){},stroke(){},
+  arc(...args){arcs.push(args)},ellipse(...args){ellipses.push(args)}}
+ const draw=vm.runInNewContext('({'+piece('drawTelegraph(view, cx, feet) {','\n}')+'}).drawTelegraph',s)
+ for(const [world,camX,camY] of [[190,0,0],[800,425,580],[1120,760,790]]){
+  titan.x+=.001
+  const v={world,camX,camY,time:a.at-1}
+  arcs.length=0
+  draw.call(titan,v,0,0)
+  s.Berserker.indicator(v)
+  assert.deepEqual(arcs[0].slice(0,2),[(titan.x+titan.size/2)*world-camX,world-camY])
+  assert.ok(Math.abs(arcs[0][2]-.225*world)<1e-8)
+  assert.deepEqual(arcs[0].slice(3),[a.angle-1.2,a.angle+1.2])
+  assert.deepEqual(arcs.at(-1).slice(0,2),[(p.x+p.size/2)*world-camX,(p.y+.95*p.size)*world-camY])
+  assert.deepEqual(ellipses.at(-1).slice(0,2),arcs.at(-1).slice(0,2))
+ }
+ step(a.at)
+ assert.equal(hits().length,1)
 })
 
 test('la onda cubre el centro al nacer incluso si el primer cuadro tarda 300 ms',()=>{
@@ -987,13 +1188,13 @@ test('un pozo a los pies del Berserker no anula un Tajo válido en las fases II 
 })
 
 test('¡ESQUIVA! confirma el Tajo evitado y espera al fin de los ataques prolongados',()=>{
- const f=slashBot()
+ const f=dashDuel(-.02)
  f.slash(4000,true)
  assert.ok(f.titan.evadeUntil>4000)
  for (const until of [4010,4400]){
   const {p,titan,step,announce,hits}=impactDuel(.04)
   p.nextRollAt=6000
-  p.shieldUntil=until
+  p.dashGuard={start:3900,until}
   announce('wave',4000)
   step(4000)
   assert.ok(!titan.evadeUntil)
@@ -1182,4 +1383,41 @@ test('sin bajas quedan refuerzos para cada acento de tres vueltas consecutivas',
   assert.ok(mobs().filter(e=>e.duelWave===i+1).length>=4)
   assert.equal(w.cleared,0)
  }
+})
+
+test('onda que atraviesa todo el ancho en un cuadro lento respeta el momento del cruce al aterrizar',()=>{
+ // A 0,21 de distancia, la onda de 900 ms cruza a los 450 ms.
+ for(const dt of [-1,0,1]){
+  const {p,titan,step,hits,launch,move,s}=dashDuel(.21-.38)
+  launch(4110+dt)
+  move(p,4500)
+  assert.ok(!p.dash)
+  assert.ok(s.Combat.canBeHit(p,4500))
+  // El registro de la onda comienza fuera de su banda y termina al otro lado.
+  titan.wave={x:1,y:1,at:4000,elapsed:100,distance:.21,hit:false}
+  step(4800)
+  assert.equal(hits().length,dt>0?0:1)
+ }
+})
+
+test('proyectiles comunes y perforantes pueden herir en destino y no durante la transición',()=>{
+ for(const pierce of [false,true]){
+  const {p,s,launch,move}=dashDuel()
+  launch(3000)
+  for(const t of [3339,3340]){
+   move(p,t)
+   const bullet={owner:'enemy',x:p.x+.025,y:p.y+.025,vx:0,vy:0,element:'FIRE',level:1,traveled:0,pierce}
+   const ret=s.Combat.step([bullet],[p],0,t,3,3)
+   assert.equal(ret.hits.length,t===3340?1:0)
+  }
+ }
+})
+
+test('al terminar el aviso del tajo no reaparece una esquiva de la onda anterior',()=>{
+ const {titan,announce,step,hits}=impactDuel(.3)
+ titan.evadeUntil=4593
+ announce('slash',4500)
+ step(4500)
+ assert.equal(hits().length,0)
+ assert.ok(!titan.evadeUntil)
 })

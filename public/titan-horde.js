@@ -80,7 +80,7 @@ const ARENA_FOE = { power: 2 } // solo para el cartel del cambio de arena (las a
 const BONUS_PCT = Math.round((ARENA_FOE.power - 1) * 100)
 // Versión del juego que se ve en el menú y, muy tenue, en la partida. Sube el número de después del punto con cada
 // PR que se publica (PR 17 = 0.17, PR 18 = 0.18…).
-const GAME_VERSION = '0.40.5'
+const GAME_VERSION = '0.40.6'
 // Se conserva la configuración de horda de la versión pública.
 const hordeC = false
 
@@ -253,7 +253,7 @@ const ROLL = { ms: 400, cooldownMs: [10000, 4000], speed: SPEED * 2.6 }
 // salto de rayo: recorre dist en travelMs (se ve el viaje, no es instantáneo) y lastima a las ratas por las que pasa
 // Andres (v0.25): más largo (0,26 → 0,38 del mapa) y que deje más rastro de electricidad: la estela dura más (fxMs) y
 // en el camino quedan arcos chicos y chispas que siguen chisporroteando un rato (trailMs).
-const DASH = { dist: 0.38, travelMs: 340, width: 0.045, power: 2.4, fxMs: 900, trailMs: 1600, shieldMs: 400, ghostEveryMs: 24, stepLen: 0.01,
+const DASH = { dist: 0.38, travelMs: 340, width: 0.045, power: 2.4, fxMs: 900, trailMs: 1600, ghostEveryMs: 24, stepLen: 0.01,
     // Andres (v0.25): una explosión divina al llegar, grande. Pega el 40% del rayo a lo que está en el círculo (el mismo que se ve).
     blastR: 0.14, blastPower: 1, blastMs: 1100 }
 const hasDash = (p) => hasFx(p, 'pants') // pantalón en el 5; la explosión crece hasta el 10 (fxK)
@@ -2082,49 +2082,66 @@ function bladeRules(p, now) {
     }
 }
 
-/** Salto de rayo: teletransporte hacia angle (frena antes de lo que no se pisa) que lastima a las ratas del camino. */
-function lightningDash(p, angle, now) {
-    const steps = Math.ceil(DASH.dist / DASH.stepLen) // pasos cortos: no salta por encima de un arbusto o un pozo angosto
-    const ux = Math.cos(angle)
-    const uy = Math.sin(angle)
-    const x0 = p.x
-    const y0 = p.y
-    let x1 = x0
-    let y1 = y0
+// Se valida la línea recta antes de gastar la habilidad. Nunca proyectar la
+// diagonal sobre un borde del mapa: la dirección prometida debe ser la real.
+function dashRoute(p, angle) {
+    const ux = Math.cos(angle), uy = Math.sin(angle)
+    const steps = Math.ceil(DASH.dist / DASH.stepLen)
+    let len = 0
     for (let i = 1; i <= steps; i++) {
         const d = (DASH.dist * i) / steps
-        const nx = clampX(x0 + ux * d, p.size)
-        const ny = clampY(y0 + uy * d, p.size)
-        if (!Terrain.canStand(nx, ny, p.size)) break
-        x1 = nx
-        y1 = ny
+        const x = p.x + ux * d, y = p.y + uy * d
+        if (clampX(x, p.size) !== x || clampY(y, p.size) !== y || !Terrain.canStand(x, y, p.size)) break
+        len = d
     }
-    const len = Math.hypot(x1 - x0, y1 - y0)
-    const a = { x: x0 + p.size / 2, y: y0 + p.size / 2 }
-    // la estela crece detrás del caballero mientras viaja (ver dashStep) y se apaga cuando llega
+    return {ux, uy, len}
+}
+
+function lightningDash(p, angle, now) {
+    const {ux, uy, len} = dashRoute(p, angle)
+    if (!len) return false
+    const a = centerOf(p)
     const fx = { x0: a.x, y0: a.y, x1: a.x, y1: a.y, at: now, live: true, seed: Math.random() * 1000, ghosts: [] }
-    p.dash = { ux, uy, speed: len / (DASH.travelMs / 1000), until: now + DASH.travelMs, hit: new Set(), fx, ghostAt: 0 }
+    const speed = DASH.dist * 1000 / DASH.travelMs
+    const until = now + DASH.travelMs * (len / DASH.dist)
+    p.dash = {ux, uy, len, speed, until, traveled: 0, hit: new Set(), fx, ghostAt: 0}
+    p.dashGuard = {start: now, until}
     p.face = angle
-    p.shieldUntil = Math.max(p.shieldUntil || 0, now + DASH.shieldMs)
     state.dashes ??= []
     state.dashes.push(fx)
     state.shakeAt = now
     sound?.zap?.()
+    return true
 }
 
-/** Mientras dura el salto de rayo: el caballero sale disparado en línea recta (no lo controlás). */
+// El salto consume el cuadro de llegada. Resuelve el último tramo, quita la
+// protección y detona antes de los ataques. El reloj de juego se pausa con el menú.
 function dashSteer(p, now) {
     const d = p.dash
     if (!d) return false
-    if (now >= d.until || p.dead) {
-        d.fx.live = false
-        d.fx.at = now // la estela empieza a apagarse al llegar
-        p.dash = null
-        if (!p.dead) dashBlast(p, d, now)
-        return false
-    }
+    const x0 = p.x, y0 = p.y
     p.vx = d.ux * d.speed
     p.vy = d.uy * d.speed
+    const target = now >= d.until ? d.len : Math.min(d.len, (now - d.fx.at) * d.speed / 1000)
+    // wrapWorld mueve toda la estela a la copia más cercana, incluido su origen.
+    while (!p.dead && d.traveled < target) {
+        const next = Math.min(target, d.traveled + DASH.stepLen)
+        const x = d.fx.x0 - p.size / 2 + d.ux * next
+        const y = d.fx.y0 - p.size / 2 + d.uy * next
+        if (!Terrain.canStand(x, y, p.size)) break
+        p.x = x
+        p.y = y
+        d.traveled = next
+    }
+    if (p.x !== x0 || p.y !== y0) dashStep(p, now, x0, y0)
+    if (p.dead || d.traveled < target || d.traveled >= d.len) {
+        p.dashGuard.until = Math.min(now, d.until)
+        d.fx.live = false
+        d.fx.at = now
+        p.dash = null
+        p.vx = p.vy = 0
+        if (!p.dead && d.traveled > 0) dashBlast(p, d, now)
+    }
     return true
 }
 
@@ -2153,7 +2170,8 @@ function dashStep(p, now, x0, y0) {
     if (!d) return
     const a = { x: x0 + p.size / 2, y: y0 + p.size / 2 }
     const b = centerOf(p)
-    const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2 || 1e-9
+    const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2
+    if (!len2) return
     for (const e of [...state.enemies]) {
         if (e.dead || d.hit.has(e) || !Combat.canBeHit(e, now)) continue
         const c = centerOf(e)
@@ -4016,15 +4034,31 @@ function afkThink(now, a = state.afk, cfg = afkCfg()) {
         const side=dy*Math.cos(hit.angle)-dx*Math.sin(hit.angle)<0 ? -1 : 1
         return hit.angle+side*Math.PI/2
     }
+    // Si el primer paso está bloqueado, intentar salir por un lateral
+    // disponible, usando exactamente el mismo salto y recarga que en manual.
+    function tryEvade(angle) {
+        if (now < (p.nextRollAt || 0)) return
+        if (hasDash(p) && !dashRoute(p, angle).len) {
+            const options = [angle + Math.PI / 2, angle - Math.PI / 2, angle + Math.PI]
+            let best = 0
+            for (const other of options) {
+                const {len} = dashRoute(p, other)
+                if (len > best) { angle = other; best = len }
+                if (best === DASH.dist) break
+            }
+            if (!best) return
+        }
+        p.face = angle
+        roll(now)
+    }
     // El bot del duelo usa la misma esquiva que el jugador. Cruza el aro cuando se acerca
     // y sale de la trayectoria de la carga por un costado. Sigue sujeto al enfriamiento.
     if (state.berserker && boss) {
         const hit = boss.attack, ring = boss.wave
-        if (hit && hit.kind!=='wave' && hit.at-now<150 && now>=(p.nextRollAt||0) && !hit.afkSeen) {
+        if (hit && hit.kind!=='wave' && hit.at>now && hit.at-now<150 && now>=(p.nextRollAt||0) && !hit.afkSeen) {
             hit.afkSeen=true
             if(Math.random()<cfg.roll){
-                if(hit.kind==='charge') p.face=sideOfCharge(boss,hit)
-                roll()
+                tryEvade(hit.kind==='charge' ? sideOfCharge(boss,hit) : p.face ?? Math.PI/2)
             }
         }
         if (ring && !ring.hit && !ring.afkSeen && now-ring.at<BOSS.wave.growMs) {
@@ -4032,8 +4066,7 @@ function afkThink(now, a = state.afk, cfg = afkCfg()) {
             if (Math.hypot(ring.x-cx,ring.y-cy)-radius < .13) {
                 ring.afkSeen=true
                 if(Math.random()<cfg.roll){
-                    p.face=Math.atan2(ring.y-cy,ring.x-cx)
-                    roll()
+                    tryEvade(Math.atan2(ring.y-cy,ring.x-cx))
                 }
             }
         }
@@ -4076,9 +4109,9 @@ function afkThink(now, a = state.afk, cfg = afkCfg()) {
             else if (boss.attack?.kind==='slash' && (p.nextRollAt||0)>boss.attack.at) {
                 // Con la esquiva en recarga, rodear el cuerpo por el lateral
                 // más cercano. Mantener el rumbo una vez fuera del cono.
-                const delta=away-boss.attack.angle
-                const side=Math.sin(delta)<0 ? -1 : 1
-                go=d<.126 && Math.cos(delta)>Math.cos(BOSS.slash.arc/2)
+                const sector=Berserker.slashSector(boss,p,boss.attack.angle)
+                const side=Math.sin(sector.aim-sector.angle)<0 ? -1 : 1
+                go=sector.distance<.126 && sector.inside
                     ? boss.attack.angle+side*(Math.PI/2+.67) : away
             }
         }
@@ -4802,20 +4835,24 @@ class Boss extends Foe {
         if (a) {
             const k = clamp(1 - (a.at - now) / a.windMs, 0, 1)
             if (a.kind === 'slash') {
-                const r = (BOSS.slash.r * (this.reachK || 1) + (state.berserker ? state.player.size * .3 : 0)) * world
+                const sector = state.berserker && Berserker.slashSector(this, state.player, a.angle)
+                const sx = sector ? sector.x * world - view.camX : cx
+                const sy = sector ? sector.y * world - view.camY : ccy
+                const half = sector ? sector.half : BOSS.slash.arc / 2
+                const r = (sector ? sector.r : BOSS.slash.r * (this.reachK || 1)) * world
                 ctx.fillStyle = `rgba(230, 40, 40, ${0.12 + 0.25 * k})`
                 ctx.strokeStyle = `rgba(255, 80, 60, ${0.5 + 0.5 * k})`
                 ctx.lineWidth = Math.max(2, world * 0.003)
                 ctx.beginPath()
-                ctx.moveTo(cx, ccy)
-                ctx.arc(cx, ccy, r, a.angle - BOSS.slash.arc / 2, a.angle + BOSS.slash.arc / 2)
+                ctx.moveTo(sx, sy)
+                ctx.arc(sx, sy, r, a.angle - half, a.angle + half)
                 ctx.closePath()
                 ctx.fill()
                 ctx.stroke()
                 ctx.fillStyle = `rgba(255, 60, 40, ${0.35 * k})`
                 ctx.beginPath()
-                ctx.moveTo(cx, ccy)
-                ctx.arc(cx, ccy, r * k, a.angle - BOSS.slash.arc / 2, a.angle + BOSS.slash.arc / 2)
+                ctx.moveTo(sx, sy)
+                ctx.arc(sx, sy, r * k, a.angle - half, a.angle + half)
                 ctx.closePath()
                 ctx.fill()
             } else if (a.kind === 'charge') {
@@ -4883,7 +4920,7 @@ class Boss extends Foe {
 /** Golpe de un ataque del titán: saca una parte de tu vida máxima (la rodada lo esquiva). */
 function titanHit(b, p, frac, now, kind) {
     const duel = state.berserker
-    if (duel?.titan === b && !p.dead && now < p.shieldUntil && now < p.nextRollAt) {
+    if (duel?.titan === b && !p.dead && (Combat.dashProtected(p, now) || now < p.rollUntil)) {
         // Los ataques prolongados aún pueden alcanzar al héroe al expirar el salto.
         if (kind === 'wave' && b.wave) b.wave.blocked = true
         else if (kind === 'charge' && b.chargeOrigin) b.chargeOrigin.blocked = true
@@ -4980,9 +5017,13 @@ function titanRules(b, now) {
         b.attack = null
         if (a.kind === 'slash') {
             b.swingAt = now
+            // No volver a mostrar la esquiva de la onda anterior al quitar el aviso del tajo.
+            if (state.berserker) b.evadeUntil = 0
             sound?.titan?.('slash')
             const off = Math.abs(((toward - a.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI)
-            if (dist < BOSS.slash.r * rk + p.size * 0.3 && off < BOSS.slash.arc / 2) titanHit(b, p, BOSS.slash.hit, now, 'slash')
+            const inside = state.berserker ? Berserker.slashSector(b, p, a.angle).inside
+                : dist < BOSS.slash.r * rk + p.size * 0.3 && off < BOSS.slash.arc / 2
+            if (inside) titanHit(b, p, BOSS.slash.hit, now, 'slash')
         } else if (a.kind === 'charge') {
             if (state.berserker) b.chargeOrigin = {...from, length:a.length ?? Berserker.chargeLength(b), progress:0, previous:0, last:now}
             b.lungeAngle = a.angle
@@ -5026,7 +5067,8 @@ function titanRules(b, now) {
     }
     const cfg = BOSS[kind]
     const windMs = state.berserker ? Math.max(430, cfg.windMs * Berserker.wind()) : cfg.windMs * (b.enraged ? 0.8 : 1)
-    b.attack = { kind, at: now + windMs, windMs, angle: toward }
+    const angle = state.berserker && kind === 'slash' ? Berserker.slashSector(b, p).angle : toward
+    b.attack = { kind, at: now + windMs, windMs, angle }
     if (length) b.attack.length = length
     if (state.berserker) Berserker.attack(kind, now, windMs)
     b.busyUntil = now + windMs
@@ -7205,13 +7247,12 @@ function castUltimate(c, now) {
 
 /** Tecla Shift o botón 🌀: rodada hacia donde mirás, inmune al daño mientras dura. En la demo automática
  *  rueda solo, y también si tocás 🌀, igual que ⚡ tira la ultimate (Andres: que esté el botón). */
-function roll() {
+function roll(now = clock()) {
     const p = state.player
     if (!p || p.dead || !inArena() || state.choice || state.options || introHold()) return
-    const now = clock()
     if (now < (p.nextRollAt || 0) || hexed(p, 'WATER', now)) return // congelado: no rueda
     if (hasDash(p)) {
-        lightningDash(p, p.face ?? Math.PI / 2, now)
+        if (!lightningDash(p, p.face ?? Math.PI / 2, now)) return
         p.rollCd = Math.round(rollCooldown(p.level) * (1 - gearBonus(p, 'pants')))
         p.nextRollAt = now + p.rollCd
         return
@@ -7404,13 +7445,12 @@ function gameStep(ts) {
             p.vy = Math.sin(p.rollAngle) * ROLL.speed
         }
     }
-    dashSteer(p, now) // salto de rayo en curso: manda él
+    if (p.dead && p.dash) dashSteer(p, now)
     if (!p.dead) {
         const x0 = p.x
         const y0 = p.y
-        p.move(dt)
+        if (!dashSteer(p, now)) p.move(dt)
         recordWingWake(p, now, x0, y0)
-        dashStep(p, now, x0, y0)
         // pasos: uno cada STEP_MS mientras camina (no rodando)
         const walking = (p.vx || p.vy) && Math.hypot(p.x - x0, p.y - y0) > 0 && now >= (p.rollUntil || 0)
         if (walking && now >= (p.stepAt || 0)) {
@@ -11279,6 +11319,20 @@ const Berserker = (() => {
         {at:.66,pace:.57,wind:.87,speed:1.38,get title(){return duelText('II · Furia', 'II · Fury', 'II · Fúria', 'II · Fureur', 'II · 怒り')}},
         {at:.33,pace:.31,wind:.71,speed:1.75,title:'III · Berserker'}
     ]
+    // Punto visible en el centro de la sombra del Paladín, debajo de las alas.
+    // El rumbo queda fijado al avisar. El vértice sigue al Titán.
+    function slashSector(t, p, lockedAngle) {
+        const x = t.x + t.size / 2, y = t.y + t.size / 2
+        const px = p.x + p.size / 2, py = p.y + p.size * .95
+        const dx = px - x, dy = py - y
+        const r = BOSS.slash.r * (t.reachK || 1) + p.size * .3
+        const half = BOSS.slash.arc / 2
+        const aim = Math.atan2(dy, dx)
+        const angle = lockedAngle ?? aim
+        const distance = Math.hypot(dx, dy)
+        const inside = distance <= r + 1e-9 && dx * Math.cos(angle) + dy * Math.sin(angle) >= distance * Math.cos(half) - 1e-9
+        return {x, y, px, py, r, half, angle, aim, distance, inside}
+    }
     // Usar los mismos pies que Terrain.slide. El cuerpo y la corona dejan
     // ver al Paladín al pasar por detrás. Los avisos se dibujan aparte.
     function titanOpacity(t,p) {
@@ -11872,8 +11926,23 @@ const Berserker = (() => {
     function indicator(view){
         const b=state.berserker,p=state.player, t=b.titan
         if(b.ending||!p||p.dead)return
-        const x=(p.x+p.size/2)*view.world-view.camX,y=(p.y+p.size/2)*view.world-view.camY
-        ctx.save();ctx.strokeStyle='rgba(255,219,131,.82)';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y,Math.max(10,p.size*view.world*.57),Math.max(5,p.size*view.world*.27),0,0,Math.PI*2);ctx.stroke()
+        const cone=t.attack?.kind==='slash' ? slashSector(t,p,t.attack.angle) : null
+        const x=(p.x+p.size/2)*view.world-view.camX,y=(cone ? cone.py : p.y+p.size/2)*view.world-view.camY
+        ctx.save()
+        const color=cone && Combat.dashProtected(p,view.time) ? '#7df6ff' : cone?.inside ? '#ff5748' : '#ffdb83'
+        ctx.strokeStyle=color
+        ctx.lineWidth=1.5
+        ctx.beginPath()
+        ctx.ellipse(x,y,Math.max(10,p.size*view.world*.57),Math.max(5,p.size*view.world*.27),0,0,Math.PI*2)
+        ctx.stroke()
+        if(cone){
+            ctx.fillStyle=color
+            ctx.strokeStyle='#210f20'
+            ctx.beginPath()
+            ctx.arc(x,y,clamp(p.size*view.world*.095,2.5,4),0,Math.PI*2)
+            ctx.fill()
+            ctx.stroke()
+        }
         const bx=(t.x+t.size/2)*view.world-view.camX,by=(t.y+t.size/2)*view.world-view.camY
         const w=dom.canvas.width,h=dom.canvas.height
         if(bx<10||bx>w-10||by<10||by>h-10){const ax=clamp(bx,16,w-16),ay=clamp(by,48,h-20);ctx.translate(ax,ay);ctx.rotate(Math.atan2(by-ay,bx-ax));ctx.fillStyle='#ff6155';ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(-7,-6);ctx.lineTo(-7,6);ctx.closePath();ctx.fill()}
@@ -11944,7 +12013,7 @@ const Berserker = (() => {
         // Ocultar configuración ajena al duelo. El motor y recursos son los de Titan Horde.
         document.body.classList.add('berserker-site')
     }
-    return {start,step,finish,anchor,heroHud,indicator,drawWaveEdges,attack,pattern,slidePastTitan,titanOpacity,recoil,moveRecoil,
+    return {start,step,finish,anchor,heroHud,indicator,slashSector,drawWaveEdges,attack,pattern,slidePastTitan,titanOpacity,recoil,moveRecoil,
         chargeReach,chargeLength,chargeHalfWidth,planCharge,moveCharge,inLane,waveHalfWidth,waveEdge,waveStep,
         compact,frame,metrics,setup,pace:()=>phaseSettings().pace,wind:()=>phaseSettings().wind,summary}
 })()

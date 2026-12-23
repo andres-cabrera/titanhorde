@@ -23,7 +23,7 @@
             controls: 'Controles del duelo', drag: 'Arrastrá', space: 'Espacio',
             dodgeButton: 'Botón de esquiva', skillButton: 'Botón de habilidad de clase',
             move: 'Movete. La espada ataca sola.',
-            dodge: 'Esquivá y atravesá al Titán con el salto de rayo. Recarga de 2 s.',
+            dodge: 'Atravesá al Titán con el rayo. Al aterrizar volvés a recibir daño. Recarga de 2 s.',
             skill: 'Liberá una ráfaga de luz. Tu clon pelea 4,5 s y se sacrifica en una explosión que daña al titán si está cerca.',
         },
         en: {
@@ -37,7 +37,7 @@
             controls: 'Duel controls', drag: 'Drag', space: 'Space',
             dodgeButton: 'Dodge button', skillButton: 'Class skill button',
             move: 'Move. Your sword attacks automatically.',
-            dodge: 'Dodge through the Titan with a lightning dash. Cooldown is 2 s.',
+            dodge: 'Dash through the Titan. Protection ends on landing. Cooldown is 2 s.',
             skill: 'Release a burst of light. Your clone fights for 4.5 s, then sacrifices itself in an explosion that damages the titan if it’s nearby.',
         },
         pt: {
@@ -51,7 +51,7 @@
             controls: 'Controles do duelo', drag: 'Arraste', space: 'Espaço',
             dodgeButton: 'Botão de esquiva', skillButton: 'Botão de habilidade de classe',
             move: 'Mova-se. A espada ataca sozinha.',
-            dodge: 'Atravesse o Titã com um salto relâmpago para esquivar. Recarga de 2 s.',
+            dodge: 'Atravesse o Titã com o salto relâmpago. A proteção acaba ao pousar. Recarga de 2 s.',
             skill: 'Libere uma rajada de luz. Seu clone luta por 4,5 s e se sacrifica em uma explosão que causa dano ao titã se ele estiver por perto.',
         },
         fr: {
@@ -65,7 +65,7 @@
             controls: 'Commandes du duel', drag: 'Glisse', space: 'Espace',
             dodgeButton: 'Bouton d’esquive', skillButton: 'Bouton de compétence de classe',
             move: 'Déplace-toi. Ton épée attaque toute seule.',
-            dodge: 'Esquive en traversant le titan avec un bond éclair. Recharge en 2 s.',
+            dodge: 'Traverse le titan avec un bond éclair. La protection cesse à l’atterrissage. Recharge en 2 s.',
             skill: 'Libère une rafale de lumière. Ton clone combat pendant 4,5 s puis se sacrifie dans une explosion qui blesse le titan s’il est à proximité.',
         },
         ja: {
@@ -79,7 +79,7 @@
             controls: '対戦の操作方法', drag: 'ドラッグ', space: 'スペース',
             dodgeButton: '回避ボタン', skillButton: 'クラススキルボタン',
             move: '移動する。剣は自動で攻撃する。',
-            dodge: '稲妻のように跳んでタイタンを通りぬける。再使用まで2秒。',
+            dodge: '稲妻のように跳んでタイタンを通りぬける。着地すると無敵が切れる。再使用まで2秒。',
             skill: '光を放つ。分身は4.5秒間戦った後に自爆し、近くにいるタイタンにダメージを与える。',
         },
     }

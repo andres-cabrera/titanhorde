@@ -642,8 +642,8 @@ test('sound: an original epic theme and effects made with Web Audio, starting on
   assert.match(CLIENT, /sound\?\.bite\?\.\(\)/, 'rats bite with a sound');
   // pantalón al máximo: la rodada pasa a ser un salto de rayo que lastima en el camino (también en la demo)
   assert.match(CLIENT, /const hasDash = \(p\) => hasFx\(p, 'pants'\)/, 'lightning dash from pants Lv 5 (FX_FROM)');
-  assert.match(CLIENT, /if \(hasDash\(p\)\) \{\s*lightningDash\(p,/, 'the roll becomes the dash');
-  assert.match(CLIENT, /if \(hasDash\(p\)\) \{\n\s*lightningDash\(p, p\.face/, 'the demo bot (Expert AFK AI) rolls, and dashes when maxed');
+  assert.match(CLIENT, /if \(hasDash\(p\)\) \{\s*if \(!lightningDash\(p,/, 'the roll becomes the dash');
+  assert.match(CLIENT, /if \(hasDash\(p\)\) \{\n\s*if \(!lightningDash\(p, p\.face/, 'the demo bot (Expert AFK AI) rolls, and dashes when maxed');
   assert.doesNotMatch(CLIENT, /rollBar\.hidden = Boolean\(state\.demo\)/, 'the roll bar shows in the demo too');
   assert.match(audio, /\bzap\(\) \{/, 'the dash has its own sound');
   // música y efectos por separado: dos niveladores en el menú y en las opciones de la partida (⚙️ o Esc)
@@ -759,7 +759,7 @@ test('the lightning dash is a visible trip, not a blink: the knight travels the 
   assert.match(CLIENT, /function drawDashResidue\(d, view, g\)/, 'lingering electric trail along the path');
   assert.match(CLIENT, /function dashSteer\(p, now\)/);
   assert.match(CLIENT, /function dashStep\(p, now, x0, y0\)/);
-  assert.match(CLIENT, /dashSteer\(p, now\)[^]*p\.move\(dt\)\s*recordWingWake\(p, now, x0, y0\)\s*dashStep\(p, now, x0, y0\)/, 'moves every frame and hits along the way');
+  assert.match(CLIENT, /if \(p\.x !== x0 \|\| p\.y !== y0\) dashStep\(p, now, x0, y0\)[^]*if \(!dashSteer\(p, now\)\) p\.move\(dt\)\s*recordWingWake\(p, now, x0, y0\)/, 'moves every frame and hits along the way');
   assert.match(CLIENT, /function drawDashGhosts/, 'afterimages along the path');
 });
 
@@ -977,7 +977,7 @@ test('a playable demo: the same demo as the automatic one, but you control the k
   assert.match(js, /const demo = berserker \|\| mode === 'demo' \|\| mode === 'demoplay'/, 'same setup as the demo');
   assert.match(js, /manual: mode === 'demoplay' \|\| mode === 'berserker'/);
   assert.match(js, /if \(state\.demo && !state\.demo\.manual && .*afkThink\(/, 'no autopilot when you play');
-  assert.match(js, /function roll\(\) \{[\s\S]{0,80}?if \(!p \|\| p\.dead/, 'you can roll / dash, also with 🌀 in the automatic demo');
+  assert.match(js, /function roll\(now = clock\(\)\) \{[\s\S]{0,80}?if \(!p \|\| p\.dead/, 'you can roll / dash, also with 🌀 in the automatic demo');
   I18n.set('en');
   assert.equal(I18n.t('mode.demoplay.name'), 'Playable demo');
   I18n.set('es');
@@ -1401,15 +1401,15 @@ test('cartel de entrada del mapa: Praderas, Mapa 1', () => {
   assert.match(CLIENT, /const t = performance\.now\(\) - it\.at/);
   assert.match(CLIENT, /if \(introHold\(\)\) return \/\/ durante el cartel del mapa/);
   assert.match(CLIENT, /state\.choice \|\| state\.options \|\| introHold\(\) \|\| !Combat\.canUltimate/);
-  assert.match(CLIENT, /state\.choice \|\| state\.options \|\| introHold\(\)\) return\n\s+const now = clock\(\)\n\s+if \(now < \(p\.nextRollAt/);
+  assert.match(CLIENT, /state\.choice \|\| state\.options \|\| introHold\(\)\) return\n\s+if \(now < \(p\.nextRollAt/);
   assert.match(CLIENT, /drawMapIntro\(\)/);
 });
 
-test('v0.40.5 se identifica en el inicio, el menú y los datos del mapa', () => {
+test('v0.40.6 se identifica en el inicio, el menú y los datos del mapa', () => {
   const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(CLIENT, /const GAME_VERSION = '0\.40\.5'/);
+  assert.match(CLIENT, /const GAME_VERSION = '0\.40\.6'/);
   assert.equal((HTML.match(/data-version/g) || []).length, 3, 'entry logo, menu and map');
-  assert.match(HTML, /<\/span><span class="game-version game-version--boot" data-version>v0\.40\.5 alpha<\/span><\/div>/, 'v0.29 (Andres): the entry screen logo shows the version too');
+  assert.match(HTML, /<\/span><span class="game-version game-version--boot" data-version>v0\.40\.6 alpha<\/span><\/div>/, 'v0.29 (Andres): the entry screen logo shows the version too');
 });
 
 test('inventario: master level desbloquea armaduras, espadas, escudos y las Wings of Paladin, con bonos chicos y tope', () => {
@@ -2215,7 +2215,7 @@ test('rodada: la Demo la usa seguido desde el arranque y el salto de rayo termin
   // explosión al llegar: pega la mitad que el rayo, alrededor del caballero
   assert.match(js, /blastR: 0\.14, blastPower: 1, blastMs: 1100/);
   assert.match(js, /boots: \{[^\n]*per: 0\.125,/, 'boots +12.5% per level, +125% at Lv 10 (v0.31)');
-  assert.match(js, /if \(!p\.dead\) dashBlast\(p, d, now\)/);
+  assert.match(js, /if \(!p\.dead && d\.traveled > 0\) dashBlast\(p, d, now\)/);
   assert.match(js, /powerHit\(p, e, DASH\.blastPower \* k, now\)/);
   assert.match(js, /if \(d\.blastAt\) drawDashBlast\(d, view, x1, y1\)/);
   assert.match(audio, /holyBlast\(\) \{/);
@@ -2440,7 +2440,7 @@ test('v0.28: la pantalla de entrada espera el botón "Conectar al servidor" ante
   assert.match(js, /if \(window\.TitanBoot\) window\.TitanBoot\.start\(init\)\nelse init\(\)\n$/, 'el juego arranca recién al conectar');
   assert.match(audio, /if \(root\.TitanBoot && !root\.TitanBoot\.connected\) return/, 'el sonido espera al botón');
   assert.match(css, /\.boot-screen\.is-waiting \.boot-bar/, 'antes del botón no se ve la barra');
-  assert.match(js, /const GAME_VERSION = '0\.40\.5'/);
+  assert.match(js, /const GAME_VERSION = '0\.40\.6'/);
 });
 
 test('v0.28: volver al menú principal va directo al lobby, sin el botón de conectar', () => {
@@ -2664,7 +2664,7 @@ test('v0.32 (Andres, Google Play): Press Start 2P servida desde el sitio y sin c
 
 test('v0.33 (Andres, celular): ritmo parejo, calidad por escalones y menos trabajo por cuadro', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
-  assert.match(js, /const GAME_VERSION = '0\.40\.5'/);
+  assert.match(js, /const GAME_VERSION = '0\.40\.6'/);
   assert.match(js, /const QUALITY = \{ sampleMs: 700, minFrames: 8, slowMs: 19\.5, verySlowK: 1\.8, strikes: 2,\s+capStrikes: 3, capThresholdMs: 32\.5, capMs: 1000 \/ 60, lowCapMs: 1000 \/ 30, slackMs: 3,\s+goodK: 1\.08, goodMs: 8000, probeMs: 8000, trialMs: 4000, maxWaitMs: 60000, graceMs: 2500 \}/);
   // la calidad también vuelve a subir (con espera que se duplica si la prueba falla) y no mide el arranque de la partida
   assert.match(js, /if \(level > floor && good >= wait\[level\]\) up\(now\)/);

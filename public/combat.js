@@ -196,7 +196,9 @@
         c.hp = Math.min(c.maxHp, c.hp + c.maxHp * REGEN_PER_SECOND * dt)
     }
 
-    const canBeHit = (c, now) => !c.dead && now >= (c.shieldUntil || 0)
+    // El cruce de una onda puede resolverse después de aterrizar, con su hora de impacto.
+    const dashProtected = (c, now) => !!c.dashGuard && now >= c.dashGuard.start && now < c.dashGuard.until
+    const canBeHit = (c, now) => !c.dead && now >= (c.shieldUntil || 0) && !dashProtected(c, now)
 
     /**
      * Avanza las bolas dt segundos. Vuelan sobre la lava y se apagan al salir del mapa
@@ -298,6 +300,7 @@
         ultimate,
         canUltimate,
         canBeHit,
+        dashProtected,
         cpuWantsUltimate,
         hits,
         step,
