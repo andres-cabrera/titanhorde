@@ -1,0 +1,307 @@
+/* BOSSFIGHT. Los cambios de disposición quedan dentro del lobby. */
+body.lobby-bossfight :is(.rank-card, .tc-pill, [data-nick-edit], [data-wipe-open], [data-creature-style]),
+body.lobby-bossfight #select-mode :is(.class-switch, .xmas-banner, .mode-buy, [data-mode="demoplay"]),
+body.lobby-bossfight #select-mode .menu-settings > .howto:not(.options-howto, .credits),
+body.lobby-bossfight:not(.duel-open) #select-mode .bers-config,
+body.lobby-bossfight.duel-open #select-mode > :is(.modes, .menu-settings, .lobby-master, #lobby-bossfight) {
+    display: none !important;
+}
+
+body.lobby-bossfight:not(.duel-open) #select-mode {
+    --lobby-width: min(632px, 100%);
+    --tile-gap: clamp(6px, 1.3vw, 12px);
+    gap: clamp(8px, 1.85dvh, 20px);
+    padding: 4px;
+    overflow-y: auto;
+    touch-action: pan-y;
+}
+body.lobby-bossfight:not(.duel-open) #select-mode > .modes,
+body.lobby-bossfight:not(.duel-open) #select-mode > .menu-settings {
+    display: grid !important;
+    width: var(--lobby-width);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--tile-gap);
+}
+body.lobby-bossfight #select-mode > #title-mode {
+    flex: none;
+    margin: 0 auto;
+}
+body.lobby-bossfight:not(.duel-open) #select-mode > #title-mode { display: block; }
+.lobby-bossfight #title-mode .logo-art { width: min(79vw, 54dvh, 480px); }
+.lobby-bossfight #title-mode .game-version--logo {
+    font: 600 11px/1.1 var(--font-sub);
+    letter-spacing: .085em;
+    margin: 3px auto 0;
+    transform: none;
+    background: #100b17b8;
+    color: #e8cda4;
+    border: 0;
+    padding: 3px 9px;
+}
+.lobby-bossfight.duel-open #title-mode .logo-art { width: min(76vw, 39dvh, 400px); }
+.lobby-master {
+    flex: none;
+    width: min(260px, 100%);
+    margin: -5px auto 0;
+}
+body.lobby-bossfight #select-mode #hero-knight {
+    display: block !important;
+    position: static;
+    transform: none;
+    margin: 0 auto;
+    width: 100%;
+    height: 40px;
+    min-height: 0;
+    max-height: none;
+    pointer-events: none;
+}
+.lobby-mastery {
+    position: relative;
+    height: 18px;
+    width: 92%;
+    margin: 0 auto;
+    overflow: hidden;
+    background: #110b19;
+    outline: 2px solid #130b1b;
+    border: 1px solid #ba8746;
+    box-shadow: 0 3px 6px #080311ac;
+}
+#lobby-master-xp {
+    display: block;
+    appearance: none;
+    height: 100%;
+    width: 100%;
+    border: 2px solid #120e18;
+    background: #2a1b39;
+    --fill: linear-gradient(#ffd46b, #ce7a2a 48%, #9e461b 52%, #be6820);
+}
+#lobby-master-xp::-webkit-progress-bar { background: #2a1b39; }
+#lobby-master-xp::-webkit-progress-value { background: var(--fill); }
+#lobby-master-xp::-moz-progress-bar { background: var(--fill); }
+#lobby-master-value {
+    position: absolute;
+    inset: 0;
+    text-align: center;
+    font: 700 12px/16px system-ui, sans-serif;
+    color: #fff4df;
+    text-shadow: 1px 1px #100719, -1px 1px #100719, 1px -1px #100719, -1px -1px #100719;
+    font-variant-numeric: tabular-nums;
+}
+
+/* El primer cuadro del titán mira al jugador. Conservamos la escala entera del atlas. */
+#lobby-bossfight {
+    display: grid;
+    grid-template-columns: 26% 1fr 12%;
+    align-items: center;
+    justify-items: center;
+    flex: none;
+    position: relative;
+    isolation: isolate;
+    width: var(--lobby-width);
+    height: clamp(96px, 16dvh, 146px);
+    padding: 0;
+    overflow: hidden;
+    color: #ffe593;
+    border-image-width: 17px;
+    filter: drop-shadow(0 4px 0 #120a19) drop-shadow(0 0 12px #df4d223b);
+}
+#lobby-bossfight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(ellipse 28% 100% at 13% 80%, #ffaf47, #d940249a 56%, transparent 100%),
+                linear-gradient(0deg, #3507178a 0%, transparent 90%);
+}
+#lobby-bossfight:hover, #lobby-bossfight:focus-visible {
+    filter: drop-shadow(0 4px 0 #120a19) drop-shadow(0 0 13px #ff562a80) brightness(1.12);
+}
+.lobby-titan {
+    position: absolute;
+    top: -9%;
+    left: 13%;
+    transform: translateX(-50%);
+    height: 160%;
+    max-height: 43vw;
+    aspect-ratio: 1;
+    background: url('./assets/foes/eclipse-bridge-titan.png?v=1') 0 0 / 1600% 2000% no-repeat;
+    image-rendering: pixelated;
+    pointer-events: none;
+    mask-image: linear-gradient(black 52%, transparent 69%);
+}
+.lobby-title {
+    grid-column: 2;
+    position: relative;
+    font: 700 clamp(22px, 6.1vw, 40px)/1.15 var(--font-title);
+    letter-spacing: .035em;
+}
+.lobby-title > span {
+    display: flex;
+    align-items: center;
+    gap: .8em;
+    margin-top: .45em;
+    color: #fff0d2;
+    font: 700 .42em/1.3 var(--font-sub);
+    letter-spacing: .24em;
+    text-shadow: 1px 2px #300914;
+}
+.lobby-title > span::before, .lobby-title > span::after {
+    content: "";
+    flex: 1;
+    height: 2px;
+    background: #dfa157;
+    box-shadow: 0 1px #4d170b;
+}
+#lobby-bossfight svg { width: clamp(12px, 3.5vw, 21px); filter: drop-shadow(2px 3px #42141b); }
+
+.lobby-bossfight #select-mode .modes .mode-card:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    align-items: center;
+    padding: clamp(5px, 1.1dvh, 12px) 3px;
+    gap: 5px;
+    min-height: 0 !important;
+    border-width: 11px;
+    border-image-width: 21px;
+    border-image-outset: 0;
+    cursor: help;
+    filter: saturate(.6);
+    transform: none;
+}
+.lobby-bossfight #select-mode .modes .mode-card:hover { filter: saturate(.75) brightness(1.12); }
+.lobby-bossfight #select-mode .mode-icon { font-size: clamp(22px, 4dvh, 32px); }
+.lobby-bossfight #select-mode .mode-name { font-size: clamp(13px, 2.4vw, 16px); }
+.lobby-bossfight #select-mode .mode-desc {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 1;
+    font: 500 13px/1.25 var(--font-sub);
+    color: #d2c4bb;
+}
+.lobby-bossfight #select-mode .mode-desc img { width: 16px; height: 16px; }
+body.lobby-bossfight:not(.duel-open) #select-mode > .menu-settings {
+    grid-template-areas: "knight bestiary wiki" "options credits lang";
+    row-gap: 6px;
+}
+.lobby-bossfight #select-mode .menu-settings > .inv-cta { animation: none; }
+.lobby-bossfight #select-mode .menu-settings > .inv-cta::after { display: none; }
+.lobby-bossfight #select-mode .menu-settings :is(.knight-switch, .howto > summary, .lang-toggle) {
+    min-width: 0;
+    min-height: 44px !important;
+    padding: 2px 3px;
+    gap: 6px;
+    font: 700 clamp(12px, 2.4vw, 14px)/1.25 var(--font-sub);
+    text-transform: none;
+    letter-spacing: .02em;
+}
+.lobby-bossfight #select-mode .menu-settings :is(.btn-ico, .lang-globe) { font-size: 18px; }
+.lobby-bossfight #select-mode .menu-settings .lang-list { right: 0; left: auto; transform: none; }
+#lobby-back {
+    margin: 12px auto 0;
+    font: 700 13px/1.2 var(--font-sub);
+    text-transform: none;
+    letter-spacing: .04em;
+}
+#maintenance-modal {
+    width: min(400px, 91vw);
+    padding: 20px;
+    text-align: center;
+    margin: auto;
+    border: 14px solid transparent;
+    border-image: url('./assets/ui/marco-9slice.png?v=1800001600') 61 / 28px repeat;
+    background: linear-gradient(#302135, #160e21);
+    color: #fae9cd;
+    box-shadow: 0 12px 52px #07040de0;
+    font: 16px/1.45 var(--font-sub);
+}
+#maintenance-modal::backdrop { background: #050211ba; }
+#maintenance-modal > img { width: 40px; height: 40px; image-rendering: pixelated; }
+#maintenance-title { color: var(--th-gold-title); font: 700 21px/1.35 var(--font-title); margin: 5px 0; }
+#maintenance-message { margin: 12px 0 20px; }
+#maintenance-close { padding: 4px 20px; }
+.lobby-bossfight :is(#select-mode, #maintenance-modal) :focus-visible {
+    outline: 2px solid #ffe49d;
+    outline-offset: 2px;
+}
+
+/* En vertical angosto, tres filas dejan leer los nombres y los candados. */
+@media (max-width: 560px), (max-height: 520px) and (min-width: 630px) {
+    body.lobby-bossfight:not(.duel-open) #select-mode > .modes {
+        grid-template-columns: 1fr;
+        grid-auto-flow: row;
+        gap: 5px;
+    }
+    .lobby-bossfight #select-mode .modes .mode-card:not([hidden]) {
+        display: grid;
+        grid-template-columns: 46px 1fr;
+        grid-template-areas: "icon name" "icon desc";
+        gap: 2px 8px;
+        text-align: left;
+        padding: 3px 8px;
+        border-width: 9px;
+        border-image-width: 18px;
+    }
+    .lobby-bossfight #select-mode .mode-icon { grid-area: icon; font-size: 25px; }
+    .lobby-bossfight #select-mode .mode-name { grid-area: name; font-size: 14px; }
+    .lobby-bossfight #select-mode .mode-desc { grid-area: desc; font-size: 12px; }
+    body.lobby-bossfight:not(.duel-open) #select-mode > .menu-settings {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas: "knight bestiary" "wiki options" "credits lang";
+        gap: 4px 6px;
+    }
+    #lobby-bossfight { height: clamp(92px, 13dvh, 112px); border-image-width: 14px; }
+    .lobby-title { font-size: clamp(18px, 5.55vw, 31px); }
+    .lobby-title > span { font-size: clamp(10px, 2.7vw, 13px); }
+    .lobby-bossfight #title-mode .logo-art { width: min(76vw, 42dvh); }
+}
+@media (max-height: 520px) and (min-width: 630px) {
+    body.lobby-bossfight:not(.duel-open) #select-mode.is-active {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas: "logo modes" "master modes" "boss settings";
+        align-content: safe center;
+        align-items: center;
+        justify-items: center;
+        gap: 6px 14px;
+    }
+    .lobby-bossfight #title-mode { grid-area: logo; }
+    .lobby-bossfight #title-mode .logo-art { width: min(38vw, 59dvh); }
+    .lobby-master { grid-area: master; }
+    #lobby-bossfight { grid-area: boss; }
+    .lobby-title { font-size: min(2.75vw, 27px); }
+    .lobby-bossfight #select-mode .modes { grid-area: modes; }
+    .lobby-bossfight #select-mode .modes .mode-card:not([hidden]) { padding-block: 0; border-width: 7px; }
+    .lobby-bossfight #select-mode .menu-settings { grid-area: settings; }
+    .lobby-bossfight #select-mode .menu-settings :is(.knight-switch, .howto > summary, .lang-toggle) {
+        min-height: 38px !important;
+        border-width: 9px;
+        border-image-width: 9px;
+        font-size: 12px;
+        padding-inline: 0;
+    }
+    #lobby-back { margin-top: 5px; padding-block: 0; }
+}
+
+/* Dejar la primera tarjeta libre y conservar los botones dentro de la pantalla horizontal. */
+@media (max-height: 520px) and (min-width: 630px) {
+    body.lobby-bossfight:not(.in-game):not(.duel-open) #sound-button {
+        inset: 5px auto auto max(5px, env(safe-area-inset-left));
+        width: 42px;
+        height: 42px;
+        font-size: 20px;
+    }
+}
+@media (max-height: 520px) and (min-width: 550px) {
+    .lobby-bossfight.duel-open #select-mode #title-mode { display: none; }
+    .lobby-bossfight.duel-open #select-mode .bers-config { padding-block: 9px; margin-block: 0; }
+    .lobby-bossfight .bers-actions { flex-direction: row; gap: 8px; margin: 6px auto 3px; }
+    .lobby-bossfight .bers-actions .bers-play { min-width: 0; flex: 1; }
+    .lobby-bossfight .bers-actions .bers-watch { padding-inline: 6px; font-size: 14px; }
+    .lobby-bossfight .bers-config .bers-controls { padding-block: 4px; }
+    .lobby-bossfight #lobby-back { margin-top: 4px; padding-block: 0; }
+}
+
+.lobby-bossfight .bers-config h2 { text-transform: uppercase; }

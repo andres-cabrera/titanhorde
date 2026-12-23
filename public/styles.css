@@ -4453,3 +4453,232 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 .demo-styles button[aria-pressed="true"] .mode-name {
     background: linear-gradient(#853933, #451d27);
 }
+
+/* BOSSFIGHT · Duelo */
+.berserker-site #select-mode .modes,.berserker-site #select-mode .xmas-banner,.berserker-site #select-mode .class-switch,.berserker-site #select-mode #hero-knight,.berserker-site #select-mode .menu-settings,.berserker-site #demo-change-style,.berserker-site [data-nick-edit] {display:none!important}
+.berserker-site .bers-config {
+    flex: 0 0 auto;
+    width: min(540px, 100%);
+    margin: 8px auto;
+    padding: clamp(18px, 3vh, 28px) clamp(14px, 4vw, 32px) 18px;
+    text-align: center;
+    color: #f6e6ca;
+    border-radius: 6px;
+    background: linear-gradient(#311d26ed, #120d19f7 82%);
+    border: 1px solid #b57e4c;
+    box-shadow: 0 10px 44px #070207bb, inset 0 0 0 3px #160c12, inset 0 0 0 4px #845137;
+}
+.bers-config h2 {
+    font: 700 clamp(18px, 5.2vw, 27px)/1.3 var(--font-title);
+    letter-spacing: .05em;
+    color: #f8c57c;
+    text-shadow: 0 2px 0 var(--th-title-shade);
+    margin: 0;
+}
+.bers-config p { margin: 6px 0 0; color: #e6d2bd; font: clamp(14px, 3.6vw, 16px)/1.4 system-ui, sans-serif; }
+.bers-config strong { color: #ff9478; white-space: nowrap; }
+.bers-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    margin: clamp(17px, 3vh, 26px) auto 12px;
+}
+.bers-actions .btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    font-family: var(--font-title);
+    line-height: 1.15;
+    white-space: nowrap;
+    touch-action: manipulation;
+}
+.bers-actions .bers-play {
+    width: min(100%, 408px);
+    min-height: clamp(68px, 9vh, 86px);
+    padding: 6px;
+    gap: clamp(9px, 2.6vw, 16px);
+    letter-spacing: .055em;
+    font-size: clamp(18px, 5.55vw, 29px);
+    color: #ffe09a;
+    box-shadow: 0 5px 14px #08010785;
+}
+.bers-play .pix-icon { width: clamp(26px, 7.6vw, 38px); height: auto; image-rendering: pixelated; }
+.bers-actions .bers-watch {
+    min-height: 44px;
+    padding: 6px 16px;
+    gap: 9px;
+    letter-spacing: .08em;
+    font-size: 15px;
+    color: #e3c6a2;
+    background: none;
+    border: none;
+    box-shadow: none;
+}
+.bers-watch svg { color: var(--th-gold-old); }
+.bers-watch:hover, .bers-watch:focus-visible { color: #fff1cb; }
+.bers-actions button:focus-visible { outline: 2px solid #ffe5a5; outline-offset: 3px; }
+.bers-config .bers-controls {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 9px clamp(9px, 2.8vw, 16px);
+    border-top: 1px solid #95624666;
+    margin: 0;
+    padding: 15px 0;
+    text-align: left;
+    color: var(--th-ivory);
+    font: clamp(14px, 3.5vw, 15px)/1.4 system-ui, sans-serif;
+}
+.bers-controls dt { justify-self: center; color: #ffda9b; font-weight: bold; }
+.bers-controls dd { margin: 0; padding-top: 1px; }
+.bers-controls .bers-keys { display: flex; gap: 3px; }
+.bers-controls kbd {
+    justify-content: center;
+    display: inline-flex;
+    min-width: 22px;
+    padding: 3px 6px;
+    font: 700 13px/16px ui-monospace, monospace;
+    background: linear-gradient(#402632, #261724);
+    border: 1px solid #986948;
+    border-bottom-width: 2px;
+    border-radius: 4px;
+}
+.bers-controls .bers-touch { display: none; }
+@media (pointer: coarse) {
+    .bers-controls .bers-keys { display: none; }
+    .bers-controls .bers-touch { display: block; }
+}
+@media (max-width: 420px) {
+    .bers-controls kbd { min-width: 17px; padding-inline: 3px; }
+}
+@media (max-height: 760px) {
+    .berserker-site .bers-config { padding-block: 14px; margin-block: 4px; }
+    .bers-config .bers-controls { padding-block: 10px; row-gap: 6px; }
+    .bers-actions { margin: 12px auto 4px; gap: 4px; }
+}
+.bers-config .bers-credit {
+    border-top: 1px solid #95624666;
+    padding-top: 12px;
+    margin: 0;
+    color: #c7aca2;
+    font-size: 13px;
+}
+.bers-credit a { color: #f8c57c; white-space: nowrap; }
+#bers-hud{position:absolute;left:6px;bottom:8px;padding:4px 7px;background:#08080bcc;color:#f9cc8b;z-index:8;font:11px monospace;pointer-events:none;border-radius:3px}#bers-results{font:13px monospace;color:#f9cc8b;text-align:center;padding:8px}body.berserker-site.is-demo-play .demo-badge-title{font-size:12px}body.berserker-site .demo-badge-sub{display:none}.berserker-site #select-mode{overflow:auto}.berserker-site #select-mode .game-logo{max-height:none;margin-bottom:16px}
+.berserker-site #select-mode [aria-label*='ranking'], .berserker-site #select-mode [class*='rank-card'], .berserker-site #select-mode .rank-card{display:none!important}
+
+.berserker-site .fps-switch,.berserker-site #fps-meter,.berserker-site #run-stats .hud-cell:last-child {display:none!important}
+.berserker-site #options .gear-pick-box,.berserker-site #match-end .gear-pick-box {max-height:96%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.berserker-site #bers-end-details {font:14px/1.45 system-ui,sans-serif;color:#eacda2;margin:.35rem auto .75rem}
+.berserker-site #bers-hud {font-size:12px}
+body.berserker-site aside.rank-card { display: none !important; }
+@media(max-height: 490px) {
+    .berserker-site #select-mode .game-logo { display: none; }
+    .berserker-site .bers-config { margin: 4px auto; padding: 12px 16px; }
+    .bers-config h2 { font-size: 20px; }
+    .bers-config p { margin-top: 3px; }
+    .bers-actions { margin: 10px auto 2px; gap: 2px; }
+    .bers-actions .bers-play { min-height: 56px; font-size: 21px; padding-block: 0; }
+    .bers-play .pix-icon { width: 28px; }
+    .bers-config .bers-controls { padding-block: 5px; row-gap: 3px; font-size: 14px; }
+    .bers-config .bers-credit { padding-top: 6px; }
+}
+@media (max-height: 370px) and (orientation: landscape) {
+    .berserker-site #select-mode .bers-config { margin-block: 0; padding-block: 9px; }
+}
+body.berserker-site #select-mode { overflow-x: hidden; scrollbar-width: none; }
+body.berserker-site #select-mode::-webkit-scrollbar { display: none; }
+body.berserker-site #afk-badge,body.berserker-site .game-version--map{display:none!important}
+body.berserker-site #match-end .match-end-text {font:16px/1.4 system-ui,sans-serif}
+body.berserker-site #match-end .gear-pick-box {padding:18px 12px}
+@media(max-width:960px),(max-height:560px) {
+ body.berserker-site #match-hud,body.berserker-site #gear-bar {display:none!important}
+ body.berserker-site #bers-hud{font:12px/1.4 monospace;left:4px;bottom:4px;padding:3px 5px}
+ body.berserker-site #options .gear-pick-box{max-width:96%;padding:10px 8px}
+}
+@media(max-height:490px) {
+ body.berserker-site #match-end .gear-pick-box {padding:6px 12px 8px}
+ body.berserker-site #match-end .gear-pick-title{margin:2px 0 6px;font-size:14px}
+ body.berserker-site #match-end .match-end-text {font-size:14px}
+ body.berserker-site #match-end #bers-end-details {margin:3px 0 8px;font-size:13px}
+ body.berserker-site #match-end .match-end-actions {margin-top:5px}
+ body.berserker-site #match-end .btn{padding-block:6px;min-height:36px}
+ body.berserker-site #options .lang-switch,body.berserker-site #options .screen-extras,
+ body.berserker-site #options .gear-pick-legend{display:none!important}
+}
+
+/* El nombre, la vida y las recargas del Paladín mantienen su tamaño durante el alejamiento.
+   Medidas en píxeles CSS coordinadas con Berserker.heroHud. */
+.map-tag.bers-hero {
+    width: 156px;
+    gap: 0;
+    font-size: 14px;
+    text-align: center;
+}
+.bers-hero .tag-label {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 33px;
+    justify-content: center;
+    gap: 1px;
+    background: linear-gradient(90deg, transparent, #0d0618b0 20%, #0d0618b0 80%, transparent);
+}
+.bers-hero .tag-label span {
+    text-shadow: -1px -1px #080510, 1px -1px #080510, -1px 1px #080510, 1px 1px #080510, 0 2px 2px #090409;
+}
+.bers-hero .tag-name {
+    max-width: 100%;
+    line-height: 18px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.bers-hero .tag-sub {
+    color: #ffedcf;
+    opacity: 1;
+    font: 700 13px/14px system-ui, sans-serif;
+}
+.bers-hero .hp-bar {
+    width: 100%;
+    height: 26px;
+    border-color: #ffce80;
+    box-shadow: 0 1px 3px 1px #090410b0;
+}
+.map-tag.bers-hero .hp-bar .hp-text {
+    color: #fffef3;
+    font-size: 15px;
+    text-shadow: -1px -1px #090410, 1px -1px #090410, -1px 1px #090410, 1px 1px #090410, 0 2px #090410;
+}
+.bers-hero .skill-bars {
+    gap: 8px;
+    width: 100%;
+    height: 22px;
+    padding: 2px 5px;
+    background: #100a18de;
+    border: 1px solid #9a7560;
+    box-shadow: 0 1px 2px 1px #0803118a;
+    border-top: 0;
+    border-radius: 0 0 4px 4px;
+}
+.bers-hero .skill-bar { gap: 4px; }
+.bers-hero .skill-icon { font-size: 15px; }
+.bers-hero .skill-track { height: 12px; border-color: #b09b88; }
+.bers-hero .roll-bar.is-ready .skill-track { border-color: #ffdc88; }
+.bers-hero .ult-bar.is-ready .skill-track { border-color: #b5f7ff; }
+.bers-hero:is([data-size="small"],[data-size="short"]) { width: 128px; font-size: 12px; }
+.bers-hero:not([data-size="normal"]) .tag-label { height: 30px; }
+.bers-hero:not([data-size="normal"]) .tag-name { line-height: 16px; }
+.bers-hero:not([data-size="normal"]) .tag-sub { font-size: 12px; line-height: 13px; }
+.bers-hero:not([data-size="normal"]) .hp-bar { height: 22px; }
+.bers-hero:not([data-size="normal"]) .hp-bar .hp-text { font-size: 13px; }
+.bers-hero:not([data-size="normal"]) .skill-bars { height: 20px; gap: 6px; padding: 2px 4px; }
+.bers-hero:not([data-size="normal"]) .skill-icon { font-size: 13px; }
+.bers-hero:not([data-size="normal"]) .skill-track { height: 10px; }
+.map-tag.bers-hero[data-size="short"] { width: 120px; }
+.bers-hero[data-size="short"] .tag-label { height: 27px; gap: 0; }
+.bers-hero[data-size="short"] .tag-name { line-height: 15px; }
+.bers-hero[data-size="short"] .tag-sub { font-size: 11px; line-height: 12px; }
+.bers-hero[data-size="short"] .hp-bar { height: 21px; }
+.bers-hero[data-size="short"] .skill-bars { height: 18px; padding-block: 1px; }
+.bers-hero .tag-name.long-name { font-family: var(--font-sub); font-weight: 700; font-size: 16px; }
+.bers-hero:not([data-size="normal"]) .tag-name.long-name { font-size: 14px; }

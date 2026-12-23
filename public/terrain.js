@@ -341,17 +341,20 @@
     /** ¿La arena da la vuelta por los bordes? */
     const wraps = (mapId = active) => Boolean(MAPS[mapId].wrap)
 
+    // Mismo orden de operaciones en todos los puntos, incluso al cruzar un borde de la grilla.
+    function cellIndex(v, span, count, wrap, lo, hi) {
+        if (wrap) v = ((v % span) + span) % span
+        if (!(v >= 0 && v < span) || (lo !== undefined && !(v >= lo && v < hi))) return -1
+        return Math.floor((v / span) * count)
+    }
+
     /** ¿Se puede pisar el punto (x, y)? */
     function isWalkable(x, y, mapId = active) {
         const m = MAPS[mapId]
-        if (m.wrap) { // da la vuelta: cualquier punto cae dentro del mapa
-            x = ((x % m.w) + m.w) % m.w
-            y = ((y % m.h) + m.h) % m.h
-        }
-        if (!(x >= 0 && x < m.w && y >= 0 && y < m.h)) return false
         const b = m.bounds
-        if (b && !(x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1)) return false
-        return m.grid[Math.floor((y / m.h) * m.grid.length)][Math.floor((x / m.w) * m.grid[0].length)] !== '.'
+        const col = cellIndex(x, m.w, m.grid[0].length, m.wrap, b?.x0, b?.x1)
+        const row = cellIndex(y, m.h, m.grid.length, m.wrap, b?.y0, b?.y1)
+        return col >= 0 && row >= 0 && m.grid[row][col] !== '.'
     }
 
     /** ¿Un campeón de tamaño size puede pararse con su esquina en (x, y)? Se miran los pies. En los mapas con arbustos
@@ -363,10 +366,22 @@
         const fy = y + size * 0.92
         const cx = x + size / 2
         const half = size * BODY.half
-        const lines = MAPS[mapId].tall && size <= BODY.maxSize ? BODY.rows : 1
+        const m = MAPS[mapId]
+        const b = m.bounds
+        const lines = m.tall && size <= BODY.maxSize ? BODY.rows : 1
+        // Las tres columnas son iguales desde los pies hasta los hombros. En Praderas,
+        // cada paso normaliza seis coordenadas en lugar de dieciocho.
+        const cols = m.grid[0].length
+        const center = cellIndex(cx, m.w, cols, m.wrap, b?.x0, b?.x1)
+        const left = cellIndex(cx - half, m.w, cols, m.wrap, b?.x0, b?.x1)
+        const right = cellIndex(cx + half, m.w, cols, m.wrap, b?.x0, b?.x1)
+        if (center < 0 || left < 0 || right < 0) return false
         for (let i = 0; i < lines; i++) {
             const ly = fy - (size * BODY.up * i) / (BODY.rows - 1)
-            if (!isWalkable(cx, ly, mapId) || !isWalkable(cx - half, ly, mapId) || !isWalkable(cx + half, ly, mapId)) return false
+            const row = cellIndex(ly, m.h, m.grid.length, m.wrap, b?.y0, b?.y1)
+            if (row < 0) return false
+            const cells = m.grid[row]
+            if (cells[center] === '.' || cells[left] === '.' || cells[right] === '.') return false
         }
         return true
     }

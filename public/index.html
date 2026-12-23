@@ -3,9 +3,9 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Titan Horde: juego de combate en tiempo real contra la horda" data-i18n-content="meta.description" />
+    <meta name="description" content="Titan Horde · BOSSFIGHT. Un Paladín contra el coloso del Abismo." />
     <meta name="theme-color" content="#14060a" />
-    
+
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/app-192.png?v=391" />
     <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon.png?v=391" />
@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Titan Horde" />
     <title>TITAN HORDE</title>
-    
+
     <script>
         (function () {
             var app = false
@@ -28,41 +28,43 @@
             if (app) document.documentElement.classList.add('android-app')
         })()
     </script>
-    
+
     <link rel="preload" href="./assets/fonts/press-start-2p-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./assets/ui/divine.jpg" as="image">
-    <link rel="stylesheet" href="./styles.css?v=1800003991" />
-    <script src="./i18n-ja.js?v=1800003991" defer></script>
-    <script src="./i18n-pt.js?v=1800003991" defer></script>
-    <script src="./i18n-fr.js?v=1800003991" defer></script>
-    <script src="./i18n.js?v=1800003991" defer></script>
-    <script src="./terrain.js?v=1800003991" defer></script>
-    <script src="./arena-art.js?v=1800003991" defer></script>
-    <script src="./village-art.js?v=1800003991" defer></script>
-    <script src="./audio.js?v=1800003991" defer></script>
-    <script src="./combat.js?v=1800003991" defer></script>
-    <script src="./bridge-body.js?v=1800003991" defer></script>
-    <script src="./bridge-titan.js?v=1800003991" defer></script>
-    <script src="./ascension.js?v=1800003991" defer></script>
-    <script src="./mastery.js?v=1800003991" defer></script>
-    <script src="./logo-light.js?v=1800003991" defer></script>
-    <script src="./creature-art.js?v=1800003991" defer></script>
-    <script src="./titan-horde.js?v=1800003991" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=40003" />
+    <link rel="stylesheet" href="./lobby.css?v=40003" />
+    <script src="./i18n-ja.js?v=40003" defer></script>
+    <script src="./i18n-pt.js?v=40003" defer></script>
+    <script src="./i18n-fr.js?v=40003" defer></script>
+    <script src="./i18n.js?v=40003" defer></script>
+    <script src="./terrain.js?v=40003" defer></script>
+    <script src="./arena-art.js?v=40003" defer></script>
+    <script src="./village-art.js?v=40003" defer></script>
+    <script src="./audio.js?v=40003" defer></script>
+    <script src="./combat.js?v=40003" defer></script>
+    <script src="./bridge-body.js?v=40003" defer></script>
+    <script src="./bridge-titan.js?v=40003" defer></script>
+    <script src="./ascension.js?v=40003" defer></script>
+    <script src="./mastery.js?v=40003" defer></script>
+    <script src="./logo-light.js?v=40003" defer></script>
+    <script src="./creature-art.js?v=40003" defer></script>
+    <script src="./titan-horde.js?v=40003" defer></script>
+    <script src="./lobby.js?v=40003" defer></script>
 </head>
-<body>
-    
+<body class="lobby-bossfight">
+
     <div id="boot-screen" class="boot-screen is-waiting" role="status" aria-live="polite">
         <div class="boot-box">
-            <div class="game-title game-logo boot-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--boot" data-version>v0.39.10 alpha</span></div>
+            <div class="game-title game-logo boot-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--boot" data-version>v0.40.0 alpha</span></div>
             <button class="boot-connect" type="button" data-boot-connect>CONNECT TO SERVER</button>
             <p class="boot-hint" data-boot-hint>Click or press Enter</p>
             <p class="boot-title"><span data-boot-title>CONNECTING TO SERVER</span><span class="boot-dots" aria-hidden="true"></span></p>
             <div class="boot-bar" aria-hidden="true"><div class="boot-fill" data-boot-fill></div></div>
             <p class="boot-info"><span data-boot-step></span><span data-boot-pct>0%</span></p>
         </div>
-        
+
         <p class="boot-footer">© 2026 Andresoft Games</p>
-        <span class="boot-version" aria-hidden="true">v0.39.10 alpha</span>
+        <span class="boot-version" aria-hidden="true">v0.40.0 alpha</span>
     </div>
     <script>
     (function () {
@@ -185,16 +187,13 @@
     })()
     </script>
 
-    
     <canvas id="bg-arena" class="bg-arena" aria-hidden="true"></canvas>
     <div class="bg-overlay" aria-hidden="true"></div>
-    
+
     <div class="xmas-snow" data-xmas aria-hidden="true" hidden></div>
 
-    
     <button id="sound-button" class="sound-button" type="button" aria-label="Sonido sí o no (M)" data-i18n-aria="sound.aria" aria-pressed="true">🔊</button>
 
-    
     <button class="tc-pill" type="button" data-tc-open="topup" aria-label="Titan Coins: tenés 0 TC. Tocá para recargar" data-i18n-aria="tc.pill.aria">
         <span class="tc-coin" aria-hidden="true"></span><span class="tc-amount" data-tc-balance>0</span><span class="tc-unit">TC</span><span class="tc-plus" aria-hidden="true">+</span>
     </button>
@@ -230,7 +229,6 @@
         <button type="button" class="btn btn-sm btn-ghost" data-demo-cancel data-i18n="nick.cancel">Cancelar</button>
     </dialog>
 
-    
     <div id="skills-dialog" class="nick-dialog skills-dialog" role="dialog" aria-modal="true" aria-labelledby="skills-title" hidden>
         <div class="nick-box skills-box">
         <p id="skills-title" class="nick-title" data-i18n="skills.title">🌳 Árbol de habilidades</p>
@@ -241,7 +239,6 @@
         </div>
     </div>
 
-    
     <div id="wiki-dialog" class="nick-dialog wiki-dialog" role="dialog" aria-modal="true" aria-labelledby="wiki-title" hidden>
         <div class="nick-box wiki-box">
         <p id="wiki-title" class="nick-title" data-i18n="class.details">📜 Ficha de clase</p>
@@ -251,7 +248,6 @@
         </div>
     </div>
 
-    
     <div id="inv-dialog" class="nick-dialog inv-dialog" role="dialog" aria-modal="true" aria-labelledby="inv-title" hidden>
         <div class="nick-box inv-box">
         <p id="inv-title" class="nick-title" data-i18n="inv.title">🎒 Inventario</p>
@@ -263,8 +259,6 @@
         </div>
     </div>
 
-    
-    
     <div id="wipe-dialog" class="nick-dialog wipe-dialog" role="dialog" aria-modal="true" aria-labelledby="wipe-title" hidden>
         <div class="nick-box wipe-box">
         <p id="wipe-title" class="nick-title" data-i18n="wipe.title">🗑️ Borrar progreso</p>
@@ -280,7 +274,7 @@
         <div class="nick-box">
         <p id="nick-title" class="nick-title" data-i18n="nick.title">¿Cómo te llamás?</p>
         <div class="nick-options">
-        
+
         <form id="nick-form" class="nick-card" novalidate>
             <p class="nick-card-title" data-i18n="nick.local">💾 Jugar local</p>
             <p class="nick-hint" data-i18n="nick.hint">Elegí tu nickname: de 3 a 16 letras o números (también espacio, _, - y punto).</p>
@@ -292,7 +286,7 @@
             </div>
             <p class="nick-note" data-i18n="nick.note">Se guarda solo en este navegador.</p>
         </form>
-        
+
         <div class="nick-card is-soon" aria-disabled="true">
             <p class="nick-card-title" data-i18n="nick.online">☁️ Jugar online</p>
             <p class="nick-hint" data-i18n="nick.online.desc">Tu progreso guardado en la nube, con acceso a pueblos donde podés comunicarte con personas reales e intercambiar objetos. Proyecto pensado a futuro.</p>
@@ -303,57 +297,103 @@
     </div>
 
     <main class="app">
-        
+
         <section id="select-mode" class="screen is-active menu-screen" aria-labelledby="title-mode">
-            
-            
-            <h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--logo" data-version>v0.39.10 alpha</span></h1>
-            
+
+            <h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--logo" data-version>v0.40.0 alpha</span></h1>
+
             <p class="xmas-banner" data-xmas hidden><img class="pix-icon xmas-tree" alt="" src="./assets/ui/icono-arbol.png?v=1800003419" width="24" height="24" draggable="false"><span><small data-xmas-sub>Prueba especial por fiestas</small><strong data-xmas-title>¡Feliz Navidad!</strong></span><img class="pix-icon xmas-tree" alt="" src="./assets/ui/icono-arbol.png?v=1800003419" width="24" height="24" draggable="false"></p>
-            
-            <canvas id="hero-knight" class="hero-knight" aria-label="Tu paladín con el equipo que tenés puesto" data-i18n-aria="hero.aria"></canvas>
-            
+            <div class="lobby-master">
+                <canvas id="hero-knight" class="hero-knight" aria-label="Master Lv."></canvas>
+                <div class="lobby-mastery">
+                    <progress id="lobby-master-xp" max="1" value="0" aria-label="Experiencia de Master"></progress>
+                    <span id="lobby-master-value"></span>
+                </div>
+            </div>
+            <button id="lobby-bossfight" class="btn btn-primary" type="button">
+                <span class="lobby-titan" aria-hidden="true"></span>
+                <span class="lobby-title">BOSSFIGHT <span>Berserker</span></span>
+                <svg aria-hidden="true" viewBox="0 0 13 20" width="20" height="30" fill="currentColor">
+                    <path d="M0 0h5v2h2v2h2v2h2v2h2v4h-2v2H9v2H7v2H5v2H0v-3h2v-2h2v-2h2v-2h2V9H6V7H4V5H2V3H0Z"/>
+                </svg>
+            </button>
+
             <button class="btn btn-ghost btn-sm class-switch" type="button" data-class-change aria-label="Cambiar clase: Paladín">🛡️ Paladín 🔄</button>
+            <div class="bers-config">
+                <h2>Berserker · Oleadas</h2>
+                <p>Paladín Full Build · Tres fases · <strong>Muy difícil</strong></p>
+                <div class="bers-actions">
+                    <button class="btn btn-primary bers-play" data-mode="berserker" type="button" title="Control manual">
+                        <img class="pix-icon" src="./assets/ui/icono-espadas.png?v=1800003419" alt="" width="32" height="32" draggable="false">
+                        Jugar duelo
+                    </button>
+                    <button class="btn bers-watch" data-mode="berserker-auto" type="button" title="Demo automática">
+                        <svg aria-hidden="true" viewBox="0 0 24 16" width="21" height="14" fill="none" stroke="currentColor" stroke-width="1.7">
+                            <path d="M1 8Q12 -5 23 8Q12 21 1 8Z"/><circle cx="12" cy="8" r="3"/>
+                        </svg>
+                        Ver duelo
+                    </button>
+                </div>
+                <dl class="bers-controls" aria-label="Controles del duelo">
+                    <dt>
+                        <span class="bers-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
+                        <span class="bers-touch">Arrastrá</span>
+                    </dt>
+                    <dd>Movete. La espada ataca sola.</dd>
+                    <dt>
+                        <kbd class="bers-keys">Shift</kbd>
+                        <svg class="bers-touch" role="img" aria-label="Botón de esquiva" viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M26 11A12 12 0 1 0 27 21 M26 11L25 4M26 11L19 10 M23 17A7 7 0 1 1 14 10 M12 17L16 13L20 17L16 21Z"/></svg>
+                    </dt>
+                    <dd>Esquivá con un salto de rayo. Se recarga en 2&nbsp;s.</dd>
+                    <dt>
+                        <kbd class="bers-keys">Espacio</kbd>
+                        <svg class="bers-touch" role="img" aria-label="Botón de habilidad de clase" viewBox="0 0 32 32" width="24" height="24" fill="currentColor"><path d="M19 2L6 18H14L12 30L26 12H18Z"/></svg>
+                    </dt>
+                    <dd>Liberá una ráfaga de luz. Tu clon pelea 4,5&nbsp;s y se sacrifica en una explosión que daña al titán si está cerca.</dd>
+                </dl>
+                <p class="bers-credit">Just a Little Longer… · Raid3 · PeriTune (Sei Mutsuki) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
+                <button id="lobby-back" class="btn btn-sm btn-ghost" type="button">Volver al lobby</button>
+            </div>
             <div class="modes">
-                <button class="mode-card" data-mode="single" type="button">
+                <button class="mode-card" data-mode="single" type="button" aria-disabled="true" aria-haspopup="dialog" aria-controls="maintenance-modal">
                     <span class="mode-icon" aria-hidden="true"><img class="pix-icon mode-art" alt="" src="./assets/ui/icono-espadas.png?v=1800003419" width="32" height="32" draggable="false"></span>
                     <span class="mode-name" data-i18n="mode.single.name">Nueva partida</span>
-                    <span class="mode-desc" data-i18n="mode.single.desc">Sobreviví 15 minutos a la horda y vencé al jefe</span>
+                    <span class="mode-desc"><img class="pix-icon" src="./assets/ui/icono-candado.png?v=1800003419" width="16" height="16" alt="" draggable="false">En mantenimiento</span>
                 </button>
-                <button class="mode-card" data-mode="demo" type="button">
+                <button class="mode-card" data-mode="demo" type="button" aria-disabled="true" aria-haspopup="dialog" aria-controls="maintenance-modal">
                     <span class="mode-icon" aria-hidden="true"><img class="pix-icon mode-art" alt="" src="./assets/ui/icono-yelmo.png?v=1800003902" width="32" height="32" draggable="false"></span>
                     <span class="mode-name" data-i18n="mode.demo.name">Demo</span>
-                    <span class="mode-desc" data-i18n="mode.demo.desc">Mirá al Paladín luchar al nivel máximo</span>
+                    <span class="mode-desc"><img class="pix-icon" src="./assets/ui/icono-candado.png?v=1800003419" width="16" height="16" alt="" draggable="false">En mantenimiento</span>
                 </button>
-                
-                <button class="mode-card" data-mode="afk" type="button">
+
+                <button class="mode-card" data-mode="afk" type="button" aria-disabled="true" aria-haspopup="dialog" aria-controls="maintenance-modal">
                     <span class="mode-icon" aria-hidden="true"><img class="pix-icon mode-art" alt="" src="./assets/ui/icono-afk.png?v=1800003419" width="32" height="32" draggable="false"></span>
                     <span class="mode-name" data-i18n="mode.afk.name">Modo AFK</span>
-                    <span class="mode-desc" data-i18n="mode.afk.desc">Tu personaje juega por vos · gana el 33% de la XP de Master Lv.</span>
+                    <span class="mode-desc"><img class="pix-icon" src="./assets/ui/icono-candado.png?v=1800003419" width="16" height="16" alt="" draggable="false">En mantenimiento</span>
                 </button>
-                
+
                 <button class="mode-card is-locked" data-mode="demoplay" type="button" aria-disabled="true" hidden>
                     <span class="mode-icon" aria-hidden="true"><img class="pix-icon mode-art" alt="" src="./assets/ui/icono-candado.png?v=1800003419" width="32" height="32" draggable="false"></span>
                     <span class="mode-name" data-i18n="mode.demoplay.name">Demo jugable</span>
                     <span class="mode-desc" data-i18n="mode.demoplay.desc">Bloqueada</span>
                 </button>
-                
+
                 <button class="mode-card mode-buy" data-mode="buy" type="button" hidden>
                     <span class="mode-icon" aria-hidden="true"><img class="pix-icon mode-art" alt="" src="./assets/ui/icono-carrito.png?v=1800003419" width="32" height="32" draggable="false"></span>
                     <span class="mode-name" data-i18n="mode.buy.name">Comprar juego</span>
                     <span class="mode-desc"><span data-i18n="mode.buy.desc">El juego completo</span><span class="mode-price"><span class="tc-coin" aria-hidden="true"></span>1000 TC</span></span>
                 </button>
             </div>
-            
+
             <div class="menu-settings">
-            
+
             <button class="btn btn-ghost btn-sm nick-switch" type="button" data-nick-edit>👤 —</button>
-            
+
             <button id="inv-button" class="btn btn-ghost btn-sm knight-switch inv-cta" type="button" data-i18n="inv.button">🎒 Inventario</button>
-            
+
             <a id="bestiary-button" class="btn btn-ghost btn-sm knight-switch bestiary-btn" href="?bestiario=1&amp;lobby=1" data-i18n="wiki.bestiary">🐾 Bestiario</a>
             <a id="wiki-button" class="btn btn-ghost btn-sm knight-switch wiki-btn" href="./wiki/index.html" target="_blank" rel="noopener noreferrer" data-i18n="wiki.button" data-i18n-aria="wiki.aria">📖 Wiki</a>
-            
+
             <div class="lang-switch lang-drop menu-lang" data-lang-drop>
                 <button class="btn btn-ghost btn-sm lang-toggle" type="button" aria-haspopup="menu" aria-expanded="false" data-lang-toggle aria-label="Idioma" data-i18n-aria="lang.aria"><span class="lang-globe" aria-hidden="true">🌐</span><span data-lang-current>Español</span> <span class="lang-caret" aria-hidden="true"></span></button>
                 <div class="lang-list" role="menu" hidden data-lang-list>
@@ -364,7 +404,7 @@
                     <button class="btn btn-ghost btn-sm" type="button" role="menuitemradio" data-lang="ja" lang="ja" aria-checked="false">日本語</button>
                 </div>
             </div>
-            
+
             <details class="howto options-howto">
                 <summary data-i18n="options.button">⚙️ Opciones</summary>
                 <div class="howto-panel" role="dialog" aria-modal="true" aria-labelledby="menu-options-heading">
@@ -376,13 +416,13 @@
                 </div>
                 <button type="button" class="btn btn-sm btn-ghost" data-creature-style aria-haspopup="dialog" aria-controls="demo-picker"><span data-i18n="demo.changeStyle">Estilo de criaturas</span><strong data-current-style>Oficial</strong></button>
                 <div class="screen-extras"><button class="btn btn-ghost btn-sm" type="button" data-fullscreen hidden data-i18n="fullscreen.enter">⛶ Pantalla completa</button><label class="fps-switch"><input type="checkbox" data-fps-toggle /><span data-i18n="fps.label">📈 Mostrar FPS</span></label></div>
-                
+
                 <button class="btn btn-sm wipe-open" type="button" data-wipe-open data-i18n="wipe.button">🗑️ Borrar progreso</button>
                 <button class="btn btn-sm howto-close" type="button" data-i18n="howto.close">✕ Cerrar</button>
                 </div>
                 </div>
             </details>
-            
+
             <details class="howto">
                 <summary data-i18n="howto.title">📜 Cómo jugar</summary>
                 <div class="howto-panel" role="dialog" aria-modal="true" aria-labelledby="howto-heading">
@@ -393,12 +433,12 @@
                 </div>
                 </div>
             </details>
-            
+
             <details class="howto credits">
                 <summary data-i18n="credits.title">🎖️ Créditos</summary>
                 <div class="howto-panel" role="dialog" aria-modal="true" aria-labelledby="credits-heading">
                 <div class="howto-box credits-box">
-                
+
                 <div class="credits-roll">
                 <div class="credits-track">
                 <p id="credits-heading" class="howto-heading" data-i18n="credits.title">🎖️ Créditos</p>
@@ -412,7 +452,6 @@
             </div>
         </section>
 
-        
         <section id="select-run" class="screen menu-screen level-screen run-screen" aria-labelledby="title-run">
             <h2 id="title-run" class="game-title game-title--sm" data-i18n="run.title">Elegí la partida</h2>
             <div class="modes run-modes">
@@ -421,7 +460,7 @@
                     <span class="mode-name" data-i18n="mode.single.name">Nueva partida</span>
                     <span class="mode-desc" data-i18n="mode.single.desc">Sobreviví 15 minutos a la horda y vencé al jefe</span>
                 </button>
-                
+
                 <button class="mode-card is-locked" data-mode="ngplus" type="button" aria-disabled="true">
                     <span class="mode-icon" aria-hidden="true"><img class="pix-icon mode-art" alt="" src="./assets/ui/icono-candado.png?v=1800003419" width="32" height="32" draggable="false"></span>
                     <span class="mode-name">Nueva partida+</span>
@@ -431,10 +470,9 @@
             <button class="btn btn-ghost btn-sm level-back" type="button" data-run-back data-i18n="level.back">← Volver</button>
         </section>
 
-        
         <section id="select-class" class="screen menu-screen level-screen class-screen" aria-labelledby="title-class">
             <h2 id="title-class" class="game-title game-title--sm" data-i18n="class.title">Elegí tu clase</h2>
-            
+
             <div class="levels classes">
                 <canvas class="class-aura" data-class-aura aria-hidden="true"></canvas>
                 <button class="level-card class-card" type="button" data-class-start="knight" data-aura="light">
@@ -482,7 +520,7 @@
                     </symbol>
                 </defs>
             </svg>
-            
+
             <div class="levels maps">
                 <canvas class="map-aura" data-map-aura aria-hidden="true"></canvas>
                 <button class="level-card" type="button" data-level-start="1" data-aura="meadow">
@@ -506,7 +544,7 @@
                     <span class="level-num" data-i18n="level.4.num">Nivel 4</span>
                     <span class="level-soon" data-i18n="level.soon">🔒 Próximamente</span>
                 </button>
-                
+
                 <button class="level-card level-card--final is-locked" type="button" aria-disabled="true" data-level-locked data-aura="dark">
                     <canvas class="level-thumb" data-level-thumb="DARK" aria-hidden="true"></canvas>
                     <span class="level-num" data-i18n="level.final.num">Nivel final</span>
@@ -518,7 +556,6 @@
             <button class="btn btn-ghost btn-sm level-back" type="button" data-level-back data-i18n="level.back">← Volver</button>
         </section>
 
-        
         <section id="select-afk" class="screen menu-screen level-screen" aria-labelledby="title-afk">
             <h2 id="title-afk" class="game-title game-title--sm" data-i18n="afk.title">Pericia del caballero</h2>
             <p class="afk-sub" data-i18n="afk.sub">Qué tan bien juega solo. Con cualquiera gana el 33% de la XP de Master Lv.</p>
@@ -526,35 +563,33 @@
             <button class="btn btn-ghost btn-sm level-back" type="button" data-afk-back data-i18n="level.back">← Volver</button>
         </section>
 
-        
         <section id="see-map" class="screen" aria-labelledby="title-map">
-            
+
             <div class="map-bar">
                 <h2 id="title-map" class="game-title game-title--sm">Arena</h2>
                 <p id="map-status" class="muted" aria-live="polite"></p>
-                
-                
+
                 <button id="options-button" class="btn btn-ghost btn-sm" type="button" aria-label="Opciones (Esc)" data-i18n-aria="options.button.aria" data-i18n="options.button">⚙️ Opciones</button>
                 <button id="leave-button" class="btn btn-ghost btn-sm" type="button" data-i18n="menu.main">Menú principal</button>
             </div>
-            <div class="map-wrap">
+            <div class="map-wrap"><div id="bers-hud" hidden></div>
                 <canvas id="map" aria-label="Mapa del juego" data-i18n-aria="map.canvas.aria"></canvas>
                 <div id="map-sprites" class="map-sprites" aria-hidden="true"></div>
-                
+
                 <canvas id="map-intro" class="map-intro" aria-hidden="true"></canvas>
-                
+
                 <div id="fps-meter" class="fps-meter" aria-hidden="true" hidden></div>
-                
+
                 <div id="match-hud" class="match-hud" hidden>
                     <span id="match-timer" class="match-timer" aria-label="Tiempo de partida" data-i18n-aria="hud.time.aria"></span>
                     <div class="hud-row">
-                        <span id="kill-count" class="kill-count hud-cell" aria-label="Ratas eliminadas" data-i18n-aria="hud.kills.aria"></span>
+                        <span id="kill-count" class="kill-count hud-cell" aria-label="Titanes derrotados"></span>
                         <span id="run-stats" class="run-stats" aria-label="DPS, daño total y experiencia de la partida" data-i18n-aria="hud.run.aria"></span>
                     </div>
                 </div>
-                
+
                 <div id="gear-bar" class="gear-bar" hidden></div>
-                
+
                 <div id="gear-pick" class="gear-pick" role="dialog" aria-modal="true" aria-labelledby="gear-pick-title" hidden>
                     <div class="gear-pick-box">
                         <div class="ascend-crest">
@@ -566,7 +601,7 @@
                         <p class="gear-pick-legend" data-i18n="pick.legend">Cada pieza sube hasta Lv 10 · la espada pega sola</p>
                     </div>
                 </div>
-                
+
                 <div id="options" class="gear-pick options-menu" role="dialog" aria-modal="true" aria-labelledby="options-title" hidden>
                     <div class="gear-pick-box">
                         <p id="options-title" class="gear-pick-title" data-i18n="options.title">Opciones</p>
@@ -590,19 +625,19 @@
                             <label class="fps-switch"><input type="checkbox" data-fps-toggle /><span data-i18n="fps.label">📈 Mostrar FPS</span></label>
                         </div>
                         <button class="btn btn-ghost btn-sm nick-switch" type="button" data-nick-edit>👤 —</button>
-                        <div class="options-actions">
+                        <div id="bers-results" hidden></div><div class="options-actions">
                             <button id="options-resume" class="btn" type="button" data-i18n="options.resume">Seguir</button>
                             <button id="options-leave" class="btn btn-ghost" type="button" data-i18n="menu.main">Menú principal</button>
                         </div>
                         <p class="gear-pick-legend" data-i18n="options.legend">El juego está en pausa · Esc para seguir</p>
                     </div>
                 </div>
-                
+
                 <div id="match-end" class="gear-pick match-end" role="dialog" aria-modal="true" aria-labelledby="match-end-title" hidden>
                     <div class="gear-pick-box">
                         <p id="match-end-title" class="gear-pick-title">¡Victoria!</p>
-                        <div id="match-end-text" class="match-end-text"></div>
-                        
+                        <div id="match-end-text" class="match-end-text"></div><p id="bers-end-details"></p>
+
                         <div id="revive" class="revive" hidden>
                             <button id="revive-chest" class="revive-chest" type="button" aria-describedby="revive-hint">
                                 <svg class="chest-art" viewBox="0 0 16 13" shape-rendering="crispEdges" aria-hidden="true">
@@ -632,13 +667,12 @@
                         </div>
                     </div>
                 </div>
-                
-                
+
                 <div id="afk-badge" class="afk-badge" role="status" hidden>AFK</div>
-                
-                <span class="game-version game-version--map" data-version aria-hidden="true">v0.39.10 alpha</span>
+
+                <span class="game-version game-version--map" data-version aria-hidden="true">v0.40.0 alpha</span>
                 <div id="touch-stick" class="touch-stick" aria-hidden="true" hidden><div class="stick-knob"></div></div>
-                
+
                 <div class="dpad" aria-label="Controles de movimiento" data-i18n-aria="dpad.aria">
                     <button class="dpad-btn dpad-up" data-dir="up" type="button" aria-label="Arriba" data-i18n-aria="dpad.up"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 21L16 8L27 21L16 16Z"/></svg></button>
                     <button class="dpad-btn dpad-left" data-dir="left" type="button" aria-label="Izquierda" data-i18n-aria="dpad.left"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 21L16 8L27 21L16 16Z"/></svg></button>
@@ -648,17 +682,17 @@
                     <button id="roll-button" class="dpad-btn dpad-roll" type="button" aria-label="Rodada (Shift)" data-i18n-aria="dpad.roll"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M26 11A12 12 0 1 0 27 21 M26 11L25 4M26 11L19 10 M23 17A7 7 0 1 1 14 10 M12 17L16 13L20 17L16 21Z"/></svg></button>
                 </div>
             </div>
-            
+
             <div id="xp-bar" class="xp-bar" role="progressbar" aria-label="Experiencia" data-i18n-aria="xp.aria" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <div id="xp-fill" class="xp-fill"></div>
                 <span id="xp-text" class="xp-text"></span>
             </div>
-            
+
             <p id="tips" class="hint tips" aria-label="Consejos" data-i18n-aria="tips.aria"><span class="tips-icon" aria-hidden="true">💡</span><span class="tips-track"><span id="tips-text" class="tips-text"></span></span></p>
         </section>
 
     </main>
-    
+
     <aside class="rank-card" aria-label="Ranking de países por DPS" data-i18n-aria="rank.aria">
         <p class="rank-head"><span class="rank-title"><span class="rank-ico" aria-hidden="true">🏆</span><span data-i18n="rank.title">Ranking por país</span></span><span class="rank-col" data-i18n="rank.col">DPS</span></p>
         <ol class="rank-list" data-rank-list></ol>
@@ -666,5 +700,11 @@
     </aside>
 
     <footer class="footer" data-i18n="footer">© 2026 Andresoft Games</footer>
+    <dialog id="maintenance-modal" aria-labelledby="maintenance-title" aria-describedby="maintenance-message">
+        <img class="pix-icon" src="./assets/ui/icono-candado.png?v=1800003419" width="40" height="40" alt="" draggable="false">
+        <h2 id="maintenance-title">Modo en mantenimiento</h2>
+        <p id="maintenance-message">Este modo está en mantenimiento mientras probamos BOSSFIGHT. Podés desafiar al Berserker desde el lobby.</p>
+        <button class="btn btn-primary" id="maintenance-close" type="button" autofocus>Entendido</button>
+    </dialog>
 </body>
 </html>

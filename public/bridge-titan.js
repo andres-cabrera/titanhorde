@@ -1,8 +1,22 @@
 // Titanes del puente. Cinco vistas, las otras tres se reflejan en horizontal.
 const BridgeTitan = (() => {
-    const classic = typeof location !== 'undefined' && new URLSearchParams(location.search).get('titans') === 'classic'
-    const sheet = !classic && typeof Image !== 'undefined' ? new Image() : null
-    if (sheet) sheet.src = './assets/foes/bridge-titan.png?v=1800001900'
+    const query = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null
+    const classic = query?.get('titans') === 'classic'
+    // La partida solo necesita la hoja del Eclipse. El comparador puede
+    // alternar con la original y pide cada variante cuando se va a mostrar.
+    const invaders = []
+    function invaderSheet(eclipse) {
+        if (classic || typeof Image === 'undefined') return null
+        const key = eclipse ? 1 : 0
+        if (!invaders[key]) {
+            const img = new Image()
+            img.src = eclipse ? './assets/foes/eclipse-bridge-titan.png?v=1' : './assets/foes/bridge-titan.png?v=1800001900'
+            invaders[key] = img
+        }
+        return invaders[key]
+    }
+    const bestiary = query?.has('bestiario')
+    const sheet = invaderSheet(!(bestiary && query.get('titan') === 'actual'))
     // Los tres guerreros usan la misma disposición de celdas. En partida cada
     // hoja se pide con el aviso de su encuentro, nunca en la pantalla de inicio.
     const guards = []
@@ -62,34 +76,6 @@ const BridgeTitan = (() => {
         const frame = pose(b, now, b.bodyMoving)
         const x = 56 + (frame.flip ? -dx : dx) / unit
         return overlaps(BridgeBody, frame, x, 103 + (dy - size * 0.55) / unit, size * 0.29 / unit, size * 0.26 / unit)
-    }
-    // El Eclipse comparte el metal de las placas en el Bestiario y la invasión.
-    let forged
-    function eclipseArmor() {
-        if (forged) return forged
-        const layer=document.createElement('canvas')
-        layer.width=sheet.naturalWidth
-        layer.height=sheet.naturalHeight
-        const g=layer.getContext('2d')
-        g.drawImage(sheet,0,0)
-        const pixels=g.getImageData(0,0,layer.width,layer.height)
-        const a=pixels.data
-        for(let i=0;i<a.length;i+=4){
-            if(!a[i+3])continue
-            const r=a[i],green=a[i+1],blue=a[i+2]
-            if(r>green*1.22 && r>30){
-                a[i]=1.35*r+17
-                a[i+1]=green*1.08
-                a[i+2]=blue*.78
-            }else{
-                a[i]=Math.max(6,r*1.58-6)
-                a[i+1]=Math.max(5,green*1.44-4)
-                a[i+2]=Math.max(12,blue*1.57-4)
-            }
-        }
-        g.putImageData(pixels,0,0)
-        forged=layer
-        return layer
     }
     function eclipse(g,now){
         const t=now/1000
@@ -213,10 +199,16 @@ const BridgeTitan = (() => {
         g.restore()
     }
     function draw(ctx, b, now, cx, feet, h, fade, moving) {
-        const art = b.copy ? guardSheet(b.rank) : sheet
+        const art = b.copy ? guardSheet(b.rank) : invaderSheet(b.eclipse)
         if (!art || !art.complete || !art.naturalWidth) return false
         const {cell, flip} = pose(b, now, b.bodyMoving ?? moving)
         const scale = pixelSize(h,b)
+        // El aviso de ataque se dibujó antes del cuerpo. El recorte incluye
+        // toda la corona, el halo, la sombra y la sacudida. El Bestiario
+        // dibuja con su propia transformación y no usa este descarte.
+        if (!bestiary && b.eclipse && !b.copy && ctx.canvas &&
+            (cx + 74*scale < 0 || cx - 74*scale > ctx.canvas.width ||
+             feet + 10*scale < 0 || feet - 142*scale > ctx.canvas.height)) return true
         const shake = now - b.hitAt < 140 ? (Math.floor(now / 40) % 2 ? 2 : -2) : 0
         ctx.save()
         ctx.globalAlpha = fade
@@ -235,10 +227,10 @@ const BridgeTitan = (() => {
         ctx.fillStyle = halo
         ctx.fillRect(-62, -119, 124, 124)
         ctx.imageSmoothingEnabled = false
-        ctx.drawImage(!b.copy && b.eclipse ? eclipseArmor() : art, cell % 16 * 112, Math.floor(cell / 16) * 112, 112, 112, -56 + shake, -103, 112, 112)
+        ctx.drawImage(art, cell % 16 * 112, Math.floor(cell / 16) * 112, 112, 112, -56 + shake, -103, 112, 112)
         ctx.restore()
         return true
     }
-    return {pose, draw, overlaps, contact, guardSheet, sheet}
+    return {pose, draw, overlaps, contact, guardSheet, invaderSheet, sheet, pixelSize}
 })()
 if (typeof module !== 'undefined') module.exports = BridgeTitan

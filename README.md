@@ -1,10 +1,14 @@
 # Titan Horde
 
-**v0.39.10 Alpha** · [Jugar en titanhorde.com](https://titanhorde.com/) · [Ver la demo](https://titanhorde.com/?demo=cover)
+**v0.40.0 Alpha · [Jugar BOSSFIGHT en titanhorde.com](https://titanhorde.com/)**
 
-Esta versión renueva The Abyss, el Paladín, los enemigos y el minimapa. El ascenso incorpora ilustraciones de las habilidades y el efecto Catacomb con voces de Andrés Cabrera. El progreso se guarda en el navegador y por dominio.
+Elegí BOSSFIGHT y luego Jugar duelo o Ver duelo. El Paladín de nivel 60 enfrenta al Berserker en tres fases. Usá WASD para moverte, Shift para esquivar y Espacio para invocar a tu clon. Salí de las zonas rojas antes del impacto. El titán se enfurece al 66 % y al 33 % de vida.
 
-Juego retro en el navegador, en camino a un roguelite estilo survivor: un solo caballero en la arena, con la cámara siempre centrada en él. Su armadura mejora de aspecto a medida que sube de nivel y en las etapas altas le salen alas. Los rivales de la CPU y el multijugador se quitaron; los enemigos, los mapas por elemento como progreso y las mejoras vienen en próximos cambios.
+El duelo empieza con los dos combatientes a vida completa. Al cambiar la música, los destellos violetas anuncian a los murciélagos que llegan por los flancos. Las oleadas se detienen al terminar el combate.
+
+Nueva partida, Demo y Modo AFK están en mantenimiento. El duelo usa equipo y nivel temporales. Conserva tu progreso local y no otorga XP de Master. El nivel de la corona corresponde al perfil del navegador.
+
+El tema del duelo es «Just a Little Longer…» ([Raid3](https://peritune.com/blog/2016/09/16/raid3/)) de PeriTune (Sei Mutsuki), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se extrajo el audio del video de Titan Horde sin recodificarlo y se ajustó el volumen durante el juego.
 
 ## Requisitos
 
@@ -19,7 +23,7 @@ npm run dev      # recarga automática con nodemon
 npm test         # tests
 ```
 
-## Cómo jugar
+## Modos clásicos en mantenimiento
 
 **Controles:** flechas / WASD en la PC; en el celular, un joystick que aparece donde apoyás el dedo. Espacio o ⚡ lanza el ultimate (un giro con la espada) cuando se llena su barrita.
 **Arenas (8: una neutra, una por elemento, la pradera del nivel 1 y la oscuridad grande de la demo):** la neutra es un coliseo de arena con pozos, donde arranca toda partida (por ahora es la única que se juega; las otras vuelven como progreso). Las otras cinco: fuego (lava y puentes), agua (lago, río con puentes y estanques), naturaleza (pasto con matorrales de espinas), rayo (placas de metal con grietas electrificadas) y sombra (piedra violeta con pozos de vacío). Lo que no se pisa en cada una (lava, agua, espinas, grietas, vacío) bloquea igual que la lava; todo lo pisable está conectado. Están dibujadas con código, en pixel art (`public/arena-art.js`), a partir de la misma grilla de `public/terrain.js` que decide dónde se puede pisar; no usan imágenes de terceros y se animan. La arena es más grande que la pantalla y la cámara funciona al estilo survivor: tu campeón queda siempre en el centro y el mundo se mueve alrededor, también cerca de los bordes, donde se ve el vacío de afuera con una línea del color del elemento que marca el límite. El mapa llena toda la pantalla libre, en vertical (celular) o en horizontal (compu), sin franjas.

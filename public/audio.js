@@ -527,7 +527,7 @@
         },
     }
 
-    const TRACKS = { menu: MENU_TRACK, level1: LEVEL1_TRACK, dark: LEVEL1_TRACK, boss: BOSS_TRACK, epic: MATCH_TRACK }
+    const TRACKS = { menu: MENU_TRACK, level1: LEVEL1_TRACK, dark: LEVEL1_TRACK, boss: BOSS_TRACK, berserker: BOSS_TRACK, epic: MATCH_TRACK }
 
     // Secuenciador: arma las notas un poquito antes de que suenen (cada 100 ms, 0,4 s hacia adelante).
     // Arranca con el tema del menú; la partida pasa al del nivel ('level1') y, cuando llega el jefe, al del jefe.
@@ -549,6 +549,7 @@
         // Andres: "BattleField4" en lugar de Crisis en el mapa de la oscuridad. Viene ~2,7 dB más fuerte que Prairie3.
         dark: { src: './assets/music/battlefield4.mp3', vol: 0.32 },
         // Andres: Crisis cuando al caballero le queda poca vida (ver music.crisis). Viene ~1 dB más baja que Prairie3.
+        berserker: { src: './assets/music/just-a-little-longer.mp3', vol: 0.34 },
         crisis: { src: './assets/music/crisis.mp3', vol: 0.34 },
     }
     const SONG_FADE_S = 1.2
@@ -772,6 +773,14 @@
             crisis: setCrisis,
             get inCrisis() { return crisisOn },
             get crisisTime() { return crisisOn ? (songOf('crisis')?.el?.currentTime || 0) : 0 },
+            restartDuel() {
+                if (name !== 'berserker') return
+                const el = songOf(name)?.el
+                if (!el) return
+                // currentTime establece también la posición inicial antes de cargar los metadatos.
+                try { el.currentTime = 0 } catch (_) { /* el reloj de juego cubre la ausencia de audio */ }
+            },
+            get position() { return songOf(name)?.el?.currentTime || 0 },
             get track() { return name },
             get playing() { return Boolean(timer) },
         }

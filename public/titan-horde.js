@@ -80,7 +80,10 @@ const ARENA_FOE = { power: 2 } // solo para el cartel del cambio de arena (las a
 const BONUS_PCT = Math.round((ARENA_FOE.power - 1) * 100)
 // Versión del juego que se ve en el menú y, muy tenue, en la partida. Sube el número de después del punto con cada
 // PR que se publica (PR 17 = 0.17, PR 18 = 0.18…).
-const GAME_VERSION = '0.39.10'
+const GAME_VERSION = '0.40.0'
+// Se conserva la configuración de horda de la versión pública.
+const hordeC = false
+
 // Navidad (Andres): cartel "¡Feliz Navidad!" bajo el título del menú y nieve suave detrás. Sale solo del 1 de
 // diciembre al 6 de enero (Reyes); para apagarlo antes, enabled: false.
 // lights: luces de colores en los arbustos de Praderas, solo en esas fechas (Andres: más adelante las va a querer sacar;
@@ -263,8 +266,8 @@ const sound = typeof Sound !== 'undefined' ? Sound : null
 const STEP_MS = 300 // un paso cada 0,3 s mientras camina (dos por vuelta de la animación de correr)
 // Praderas termina al derrotar al tercer reflejo. Las pausas no avanzan el reloj.
 const MATCH = { bossAt: MATCH_MIN * 60 * 1000, warnMs: 5000, skipTo: 5000, winHoldMs: 2500 }
-// Demo 2 usa Nueva Partida en AFK con un perfil temporal, desde cero.
-const meadowPreview = typeof location !== 'undefined' && new URLSearchParams(location.search).get('demo') === '2'
+// Una URL anterior nunca habilita los modos en mantenimiento.
+const meadowPreview = false
 const NG_KEY = 'titanhorde.ngplus' // vuelta más alta desbloqueada (0: ninguna)
 /** New Game+ (vuelta n): ratas con más vida, más daño, más rápidos y más seguidos; el jefe, más vida. */
 const ngMods = (n) => ({ hp: 1 + 0.6 * n, dmg: 1 + 0.3 * n, speed: 1 + 0.1 * n, rate: 1 + 0.25 * n })
@@ -778,7 +781,9 @@ function warmUp() {
         imgs.push(img)
         warmUp.keep.push(img) // que el navegador no la suelte
     }
-    const art = Promise.all([arenaPrep('MEADOW'), arenaPrep('DARK')])
+    // Si el navegador no admite workers, generamos el piso antes de empezar a medir.
+    const art = arenaPrep('DARK').then(()=>getArenaFrames('DARK'))
+    if (typeof BridgeTitan !== 'undefined' && BridgeTitan.sheet) imgs.push(BridgeTitan.sheet)
     const creatures = CreatureArt.fromURL(location.search) === 'cover' ? CreatureArt.prepare().catch(() => {}) : null
     const pics = Promise.all(imgs.map(wait)).then(() => {
         // La armadura clásica sin alas queda como respaldo si falta una hoja.
@@ -802,6 +807,7 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).get(
 // volver al menú principal: sin el ?demo=1, si no la Demo arrancaba de nuevo (v0.31: también desde Opciones)
 function goToMenu() {
     markToLobby()
+
     if (demoLink()) location.search = ''
     else location.reload()
 }
@@ -1460,6 +1466,7 @@ class Champion {
         }
 
         // caballero animado (hoja de sprites) y nombre, en el DOM encima del canvas
+        const duelHero = state.berserker && this === state.player
         if (!this.el) {
             this.el = document.createElement('div')
             this.el.className = 'map-sprite'
@@ -1467,7 +1474,7 @@ class Champion {
             img.className = 'map-knight'
             img.style.backgroundImage = `url(${this.sheet})`
             const tag = document.createElement('div')
-            tag.className = 'map-tag'
+            tag.className = duelHero ? 'map-tag bers-hero' : 'map-tag'
             const label = document.createElement('span')
             label.className = 'tag-label'
             // Andres: que se distingan las tres barras y que la vida se lea en números.
@@ -1538,12 +1545,12 @@ class Champion {
         if (label.dataset.text !== `${name}|${sub}`) {
             label.dataset.text = `${name}|${sub}`
             label.replaceChildren(
-                Object.assign(document.createElement('span'), { className: 'tag-name', textContent: name }),
+                Object.assign(document.createElement('span'), { className: duelHero && name.length>10 ? 'tag-name long-name' : 'tag-name', textContent: name }),
                 Object.assign(document.createElement('span'), { className: 'tag-sub', textContent: sub }),
             )
         }
         setCss(label, 'color', color)
-        setCss(tag, 'fontSize', `${Math.max(8, s * SPRITE_ZOOM * 0.11) * k}px`)
+        if (!duelHero) setCss(tag, 'fontSize', `${Math.max(8, s * SPRITE_ZOOM * 0.11) * k}px`)
         // barra de vida debajo del nombre: verde, amarilla bajo la mitad, roja bajo un cuarto
         const ratio = clamp(this.hp / this.maxHp, 0, 1)
         setFill(bar.firstChild, ratio)
@@ -1562,7 +1569,16 @@ class Champion {
         const rollCharge = clamp(1 - ((this.nextRollAt || 0) - view.time) / rollCd, 0, 1)
         setFill(rollBar.lastChild.firstChild, rollCharge)
         setClass(rollBar, 'is-ready', rollCharge >= 1)
-        setCss(tag, 'transform', `translate(calc(${cx * k}px - 50%), calc(${(py + s - lift - s * SPRITE_ZOOM * Math.min(this.scale, 1.2) * TAG_RISE - 4) * k}px - 100%))`)
+        if (duelHero) {
+            // Las dos filas de recursos se mueven juntas bajo el anillo. El rótulo conserva su tipografía.
+            const hud=Berserker.heroHud(cx*k,(feet-lift)*k,d*k,dom.canvas.width*k,dom.canvas.height*k)
+            setData(tag,'size',hud.size)
+            setCss(tag,'transform',`translate(${hud.x}px, ${hud.lifeY}px)`)
+            setCss(label,'transform',`translateY(${hud.nameY-hud.lifeY}px)`)
+        } else {
+            const headY = (py + s - lift - s * SPRITE_ZOOM * Math.min(this.scale, 1.2) * TAG_RISE - 4) * k
+            setCss(tag, 'transform', `translate(calc(${cx * k}px - 50%), calc(${headY}px - 100%))`)
+        }
     }
 
     overlaps(other) {
@@ -1619,15 +1635,17 @@ function footShadow(s) {
 // ================= 2. PARTIDA =================
 // Por ahora tu caballero está solo en la arena: el juego va a pasar a estilo roguelite (enemigos, mapas y mejoras)
 function startGame(mode = 'single', ng = null, demoArt = CreatureArt.preferred) {
-    // Demo jugable: la misma demo (nivel 60, todo al máximo, alas, la oscuridad y su horda), pero la manejás vos
-    const demo = mode === 'demo' || mode === 'demoplay'
+    // Mantenimiento temporal. Ninguna otra ruta puede iniciar una sesión de juego.
+    const berserker = mode === 'berserker' || mode === 'berserker-auto'
+    if (!berserker) return
+    const demo = berserker || mode === 'demo' || mode === 'demoplay'
     const afk = mode === 'afk' // una Nueva partida normal que juega tu caballero solo (ver AFK)
     // New Game+: la vuelta que diga el botón; desde el menú, la más alta desbloqueada (bloqueada: no arranca)
     if (mode === 'ngplus' && (!ngUnlocked() || !ENABLE_FULL_MODE) && !ng) return
     if ((mode === 'full' && !ENABLE_FULL_MODE) || (mode === 'demoplay' && !ENABLE_DEMO_PLAY)) return // apagados por ahora
     sound?.music?.crisis?.(false)
     // música: el tema del mapa (pradera: Prairie3; oscuridad, o sea la demo: Crisis), en la demo a toda intensidad
-    sound?.music?.play?.(themeOf(demo ? DEMO.map : LEVEL_1.map) === 'SHADOW' ? 'dark' : 'level1')
+    if (!berserker) sound?.music?.play?.(themeOf(demo ? DEMO.map : LEVEL_1.map) === 'SHADOW' ? 'dark' : 'level1')
     sound?.music?.intensity?.(demo ? 1 : 0)
     quality.grace() // v0.33: los primeros segundos de la partida no cuentan para la calidad
     sound?.unsheath?.() // arranca la partida: desenvainás la espada
@@ -1635,11 +1653,12 @@ function startGame(mode = 'single', ng = null, demoArt = CreatureArt.preferred) 
     setArena(demo ? DEMO.map : LEVEL_1.map)
     state.ng = demo ? 0 : Math.max(0, ng ?? (mode === 'ngplus' ? ngUnlocked() : 0))
     // Demo: el caballero al máximo contra una horda enorme (ver DEMO). Play: hordas de ratas en la pradera.
+    state.berserker = null
     state.practice = {}
     state.player = new Champion(KNIGHT.name, { id: 'you', label: demo ? L('Paladin', 'Paladín') : NICK || L('You', 'Vos'), level: demo ? DEMO.maxLevel : 1 })
     Object.assign(state.player, Terrain.nearestSpot(Terrain.width() / 2 - SIZE / 2, Terrain.height() / 2 - SIZE / 2, SIZE)) // en el medio del mapa
     state.enemies = []
-    state.demo = demo ? { art: demoArt, manual: mode === 'demoplay', startAt: clock(), bot: { nextAt: 0, pickAt: 0, ultAt: 0, clumsyAt: clock() + DEMO.bot.clumsyAt[0] + Math.random() * (DEMO.bot.clumsyAt[1] - DEMO.bot.clumsyAt[0]), clumsy: 0 }, god: { lv: 0, nextAt: 0, at: -Infinity } } : null
+    state.demo = demo ? { art: demoArt, manual: mode === 'demoplay' || mode === 'berserker', startAt: clock(), bot: { nextAt: 0, pickAt: 0, ultAt: 0, clumsyAt: clock() + DEMO.bot.clumsyAt[0] + Math.random() * (DEMO.bot.clumsyAt[1] - DEMO.bot.clumsyAt[0]), clumsy: 0 }, god: { lv: 0, nextAt: 0, at: -Infinity } } : null
     state.player.team = 'hero'
     state.afk = afk ? { nextAt: 0, pickAt: 0, ultAt: 0, rank: afkRankOf(afkRankChoice).id } : null
     clearInput()
@@ -1668,7 +1687,9 @@ function startGame(mode = 'single', ng = null, demoArt = CreatureArt.preferred) 
     state.hurtFlashAt = null
     state.bossIntroAt = null
     state.bossIntro = null // nombre y título de la entrada en grande (si no, los del Titán del mapa 1)
-    state.invasion = demo && mode !== 'demoplay' ? { nextAt: clock() + DEMO.invasion.firstMs, warnAt: null, active: false, spawned: 0, titans: [], n: 0 } : null
+    state.invasion = demo && !berserker && mode !== 'demoplay' ? { nextAt: clock() + DEMO.invasion.firstMs, warnAt: null, active: false, spawned: 0, titans: [], n: 0 } : null
+
+
     state.loot = []
     state.excAt = 0 // cuándo cayó la última pieza Excellent
     state.player.exc = {}
@@ -1684,7 +1705,7 @@ function startGame(mode = 'single', ng = null, demoArt = CreatureArt.preferred) 
     }
     state.waves = { n: 0, spawned: 0, nextAt: now + (demo ? 300 : 800), foodAt: demo ? Infinity : now + FOOD.firstMs }
     const previewRank = demo ? Number(new URLSearchParams(location.search).get('shadow')) : 0
-    state.shadowPreview = [1,2,3].includes(previewRank) ? { rank: previewRank-1, at: now } : null
+    state.shadowPreview = !berserker && [1,2,3].includes(previewRank) ? { rank: previewRank-1, at: now } : null
     state.match = demo ? null : { at: now, boss: false, rank: 0 }
     fitGearHp(state.player) // vida con la escala de poder de su nivel
     state.player.hp = state.player.maxHp
@@ -1701,13 +1722,14 @@ function startGame(mode = 'single', ng = null, demoArt = CreatureArt.preferred) 
         c.nextShotAt = now + Math.random() * Combat.SHOT_EVERY_MS // no disparan todos a la vez
         c.nextUltimateAt = now + Combat.ULTIMATE_COOLDOWN_MS // la barrita arranca en cero
     }
-    dom.mapTitle.textContent = demo ? 'Demo' : 'Arena'
+    dom.mapTitle.textContent = berserker ? 'BERSERKER' : demo ? 'Demo' : 'Arena'
     document.body.classList.toggle('is-demo', demo)
-    document.body.classList.toggle('is-demo-play', mode === 'demoplay')
+    document.body.classList.toggle('is-demo-play', mode === 'demoplay' || mode === 'berserker')
     updateMapStatus()
     enterMap()
     updateAfkBadge()
     state.mapIntro = { at: performance.now() + MAP_INTRO.delayMs, map: state.mapId } // reloj real (ver introHold)
+    if (berserker) { Berserker.start(now, mode); return }
     if (demo) showMapMessage(L('Demo: max level knight vs. the whole horde', 'Demo: el caballero al máximo contra toda la horda'), 3500)
     else if (afk) showMapMessage(L('AFK mode: your knight plays alone the whole match (33% of Master Lv. XP). Esc for the menu', 'Modo AFK: tu caballero juega solo toda la partida (33% de la XP de Master Lv.). Esc para el menú'), 5000)
     else {
@@ -1734,7 +1756,7 @@ function updateCombat(now, dt) {
     for (const c of all) {
         if (c.dead) {
             if (c.foe) continue // los enemigos no reaparecen
-            if (c === state.player && state.match) continue // en Play, si te matan termina la partida
+            if (c === state.player && (state.match || state.berserker)) continue // en Play, si te matan termina la partida
             if (now >= c.respawnAt) {
                 Object.assign(c, respawnSpot(c))
                 c.dead = false
@@ -1793,7 +1815,8 @@ const deathSound = (e) => (e.boss ? ['boss'] : e.kind && e.kind !== 'rat' ? [e.k
 /** Un golpe (bola, espada o contacto) que ya descontó vida: número, sonido y, si mató, experiencia y reaparición. */
 function landHit(target, damage, killed, ownerId, mult, now, excellent = false) {
     const all = [state.player, ...state.enemies]
-    addDamageNumber(target, damage, mult, excellent)
+    if (!target.duelMinion) addDamageNumber(target, damage, mult, excellent)
+    else target.hitAt = now
     // contador de DPS: todo el daño del caballero (bolas, espada, poderes, explosión del rodar y guardián divino)
     if (state.run && target !== state.player && ownerId === state.player?.id && damage > 0) state.run.dmg += damage
     if (target === state.player) sound?.hurt()
@@ -1804,6 +1827,19 @@ function landHit(target, damage, killed, ownerId, mult, now, excellent = false) 
     {
         const victim = target
         const killer = all.find((c) => c.id === ownerId)
+        if (state.berserker && victim.duelMinion) {
+            victim.diedAt=now
+            victim.respawnAt=Infinity
+            state.berserker.waves.cleared++
+            return
+        }
+        if (state.berserker && (victim.boss || victim === state.player)) {
+            victim.diedAt = now
+            victim.respawnAt = Infinity
+            if (victim.boss) state.kills = 1
+            Berserker.finish(now, Boolean(victim.boss))
+            return
+        }
         victim.respawnAt = now + Combat.RESPAWN_MS
         victim.diedAt = now
         state.projectiles = state.projectiles.filter((pr) => pr.owner !== victim.id)
@@ -1834,12 +1870,16 @@ function landHit(target, damage, killed, ownerId, mult, now, excellent = false) 
 function swordRules(p, now) {
     if (p.dead || now < (p.nextSwingAt || 0) || hexed(p, 'WATER', now)) return // congelado: no ataca
     const pc = { x: p.x + p.size / 2, y: p.y + p.size / 2 }
-    const reach = (e) => MELEE.reach * slashK(p) * SLASH.reachK + e.size * 0.35
+    const baseReach = MELEE.reach * slashK(p) * SLASH.reachK
+    const reach = (e) => baseReach + e.size * 0.35
     let best = null
     let bestD = Infinity
     for (const e of state.enemies) {
         if (e.dead || !Combat.canBeHit(e, now)) continue
-        const d = Math.hypot(e.x + e.size / 2 - pc.x, e.y + e.size / 2 - pc.y)
+        const dx = e.x + e.size / 2 - pc.x
+        const dy = e.y + e.size / 2 - pc.y
+        if (Math.abs(dx) > reach(e) || Math.abs(dy) > reach(e)) continue
+        const d = Math.hypot(dx, dy)
         if (d <= reach(e) && d < bestD) {
             best = e
             bestD = d
@@ -1859,6 +1899,7 @@ function swordRules(p, now) {
         if (e.dead || !Combat.canBeHit(e, now)) continue
         const dx = e.x + e.size / 2 - pc.x
         const dy = e.y + e.size / 2 - pc.y
+        if (Math.abs(dx) > reach(e) || Math.abs(dy) > reach(e)) continue
         const d = Math.hypot(dx, dy)
         let da = Math.abs(Math.atan2(dy, dx) - angle)
         if (da > Math.PI) da = Math.PI * 2 - da
@@ -1974,19 +2015,29 @@ function skyRules(p, now) {
     if (!p.skyAt || p.skyAt > now + SKY.everyMs(1)) p.skyAt = now + 1500 // al conseguirlo, el primero cae enseguida
     if (now < p.skyAt) return
     const pc = centerOf(p)
-    const foes = state.enemies.filter((e) => !e.dead && Combat.canBeHit(e, now)).map((e) => ({ e, c: centerOf(e) }))
+    const foes = state.enemies.filter((e) => !e.dead && Combat.canBeHit(e, now)).map((e) => ({ c: centerOf(e), score: e.boss ? 9 : 1 }))
         .filter((f) => Math.hypot(f.c.x - pc.x, f.c.y - pc.y) < SKY.range)
     if (!foes.length) { p.skyAt = now + 400; return }
     p.skyAt = now + SKY.everyMs(lv)
+    // Cada objetivo se cuenta a sí mismo (+8 si es jefe). La distancia entre dos
+    // objetivos es simétrica y no cambia al elegir los siguientes rayos de la tanda.
+    for (let i = 0; i < foes.length; i++) {
+        const a = foes[i]
+        for (let j = i + 1; j < foes.length; j++) {
+            const b = foes[j]
+            const dx = b.c.x - a.c.x
+            const dy = b.c.y - a.c.y
+            if (Math.abs(dx) > SKY.radius || Math.abs(dy) > SKY.radius) continue
+            if (Math.hypot(dx, dy) < SKY.radius) { a.score++; b.score++ }
+        }
+    }
     const spots = []
     for (let i = 0; i < SKY.bolts(lv); i++) {
         let best = null
         let bestN = -1
         for (const f of foes) {
             if (spots.some((s) => Math.hypot(s.x - f.c.x, s.y - f.c.y) < SKY.radius * 1.3)) continue // no cae dos veces en el mismo lugar
-            let n = f.e.boss ? 8 : 0
-            for (const o of foes) if (Math.hypot(o.c.x - f.c.x, o.c.y - f.c.y) < SKY.radius) n++
-            if (n > bestN) { bestN = n; best = f.c }
+            if (f.score > bestN) { bestN = f.score; best = f.c }
         }
         if (!best) break
         spots.push(best)
@@ -2009,8 +2060,10 @@ function bladeRules(p, now) {
         const by = pc.y + Math.sin(a) * r
         for (const e of state.enemies) {
             if (e.dead || !Combat.canBeHit(e, now) || now - (e.bladeAt ?? -1e9) < BLADES.hitMs) continue
-            const c = centerOf(e)
-            if (Math.hypot(c.x - bx, c.y - by) > e.size * 0.5 + BLADES.touch) continue
+            const dx = e.x + e.size / 2 - bx
+            const dy = e.y + e.size / 2 - by
+            const reach = e.size * 0.5 + BLADES.touch
+            if (Math.abs(dx) > reach || Math.abs(dy) > reach || Math.hypot(dx, dy) > reach) continue
             e.bladeAt = now
             powerHit(p, e, BLADES.power(lv), now)
             sound?.blade?.()
@@ -2633,6 +2686,7 @@ function minimapBase(mapId) {
 
 function drawMinimap(view) {
     state.minimapBox = null
+    if (state.berserker && Berserker.compact()) return setMinimapVar(0)
     if (!Terrain.wraps() || (!state.match && !state.demo)) return setMinimapVar(0)
     const base = minimapBase(state.mapId)
     if (!base) return setMinimapVar(0)
@@ -2697,10 +2751,11 @@ function paintMinimap(view, base, x0, y0, mw, mh, k, dotK, alpha) {
         ctx.fillRect(x,y,vw,vh)
         ctx.strokeRect(x,y,vw,vh)
     }
-    const dot = (x, y, r, color) => { ctx.fillStyle = color; ctx.fillRect(Math.round(mx(x) - r), Math.round(my(y) - r), r * 2, r * 2) }
+    const dot = (x, y, r, color) => { if (color) ctx.fillStyle = color; ctx.fillRect(Math.round(mx(x) - r), Math.round(my(y) - r), r * 2, r * 2) }
     const r1 = Math.max(1, Math.round(k * dotK))
     if (alpha < 0.85) ctx.globalAlpha = 0.9 // agrandado: los puntos un poco transparentes también
-    for (const e of state.enemies) if (e.foe && !e.dead && !e.boss) dot(e.x + e.size / 2, e.y + e.size / 2, r1, 'rgba(255, 80, 70, 0.9)')
+    ctx.fillStyle = 'rgba(255, 80, 70, 0.9)'
+    for (const e of state.enemies) if (e.foe && !e.dead && !e.boss) dot(e.x + e.size / 2, e.y + e.size / 2, r1)
     for (const f of state.food) dot(f.x, f.y, r1 + 1, '#ffd34d')
     for (const l of state.loot) dot(l.x, l.y, r1 + 1, '#46e0e6')
     for (const m of state.magnets || []) dot(m.x, m.y, r1 + 1, '#ffffff') // imán: blanco, distinto de gemas y ratas
@@ -3101,6 +3156,10 @@ function gemRules(now, dt) {
     for (const g of state.gems) {
         const dx = cx - g.x
         const dy = cy - g.y
+        if (!g.fly && (Math.abs(dx) > GEM.magnet || Math.abs(dy) > GEM.magnet)) {
+            keep.push(g)
+            continue
+        }
         const d = Math.hypot(dx, dy) || 1e-6
         if (!g.fly && d < GEM.magnet && now - g.at >= GEM.restMs) { g.fly = true; g.speed = -GEM.hop } // saltito hacia atrás y sale volando
         if (g.fly) {
@@ -3210,10 +3269,10 @@ const MAGNET_COLORS = {
 /** Enemigos pegados a vos: te sacan vida cada FOE.tickMs mientras te tocan (el doble los del elemento del escenario). */
 function contactRules(now) {
     const p = state.player
-    if (!state.waves || !p || p.dead) return
+    if (state.berserker?.ending || !state.waves || !p || p.dead) return
     const pc = { x: p.x + p.size / 2, y: p.y + p.size / 2 }
     for (const e of state.enemies) {
-        if (!e.foe || e.dead) continue
+        if (!e.foe || e.dead || (state.berserker && !e.duelMinion)) continue
         const d = Math.hypot(e.x + e.size / 2 - pc.x, e.y + e.size / 2 - pc.y)
         if (now < (e.biteAt || 0) || (e.invader && now < e.lungeUntil)) continue
         if (!bodyContact(e, p, now, d, 1.15)) continue
@@ -3232,6 +3291,10 @@ function contactRules(now) {
         p.lastHitAt = now
         const killed = p.hp === 0
         if (killed) p.dead = true
+        if (state.berserker && e.duelMinion) {
+            const duel=state.berserker
+            duel.events.push({type:'bite',time:now-duel.at,number:e.duelWave,damage:dmg,killed})
+        }
         if (!e.boss) sound?.bite?.() // crujido de dientes
         landHit(p, dmg, killed, e.id, e.elite ? Combat.ADVANTAGE : 1, now) // la mordida de una élite se marca como golpe fuerte
         if (p.dead) return
@@ -3274,7 +3337,7 @@ const godGlow = () => (state.demo?.god ? DEMO.god.glow * Math.min(state.demo.god
 function demoGodRules(now) {
     const g = state.demo?.god
     const p = state.player
-    if (!g || !p || p.dead || state.over) return
+    if (state.berserker || !g || !p || p.dead || state.over) return
     const gap = () => DEMO.god.everyMs[0] + Math.random() * (DEMO.god.everyMs[1] - DEMO.god.everyMs[0])
     if (!g.nextAt) {
         g.nextAt = now + gap()
@@ -3640,7 +3703,7 @@ function drawShadowKnight(view) {
 function demoDeathRules(now) {
     const d = state.demo
     const p = state.player
-    if (!d || state.over) return
+    if (state.berserker || !d || state.over) return
     if (!d.manual && !p?.dead && now - d.startAt >= DEMO.matchMs) return demoDefeat(true) // llegó vivo a 15:00
     if (!p?.dead) return
     if (!d.lostAt) { d.lostAt = now + DEMO.death.showAfterMs; d.diedAt = now; return }
@@ -3841,11 +3904,11 @@ const DEMO = {
     armor: [1, 3, 5, 8], // nivel en que empieza cada armadura: original, acero, blanca y oro, dorada
     wingsFrom: 5, // las alas salen chicas en el 5 y llegan a su tamaño máximo en el 10
     // la horda de la demo: muchas ratas a la vez, que caen de uno o dos golpes, para que sea un espectáculo
-    horde: 110, // ratas vivas a la vez como mucho
+    horde: hordeC ? 85 : 110, // límite de criaturas vivas
     packEveryMs: 350, // una manada cada 0,35 s
-    pack: 9, // de 9 ratas
+    pack: hordeC ? 7 : 9,
     ringEveryMs: 9000, // cada 9 s, un anillo entero alrededor del caballero
-    ring: 28,
+    ring: hordeC ? 22 : 28,
     foeLevel: 20, // nivel de las ratas: caen en pocos golpes, pero aguantan lo justo para que algunas lleguen a morder
     foeMinute: 8, // corren como en el minuto 8 de una partida
     // Andres: que también le cuesten los bichos comunes. Con la vida de antes caían antes de llegar a morderlo y la
@@ -3912,21 +3975,52 @@ function afkThink(now, a = state.afk, cfg = afkCfg()) {
     if (state.choice) return
     const cx = p.x + p.size / 2
     const cy = p.y + p.size / 2
-    const foes = state.enemies.filter((e) => !e.dead)
-    const near = foes.filter((e) => Math.hypot(e.x + e.size / 2 - cx, e.y + e.size / 2 - cy) < 0.18).length
-    // el jefe más cercano (con varios titanes, va por el que tiene más a mano)
-    const boss = foes.filter((e) => e.boss).reduce((a, e) => (!a || Math.hypot(e.x - p.x, e.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? e : a), null)
+    // La alerta y el jefe se comprueban en cada paso. Solo se arma la lista
+    // para evaluar rutas en los pasos en los que el bot decide adónde ir.
+    let near = 0, boss = null, bossDistance = Infinity
+    const foes = now < a.nextAt ? null : []
+    for (const e of state.enemies) {
+        if (e.dead) continue
+        if (foes) foes.push(e)
+        const dx = e.x + e.size / 2 - cx
+        const dy = e.y + e.size / 2 - cy
+        if (Math.abs(dx) < 0.18 && Math.abs(dy) < 0.18 && Math.hypot(dx, dy) < 0.18) near++
+        if (e.boss) {
+            const dist = Math.hypot(e.x - p.x, e.y - p.y)
+            if (dist < bossDistance) { boss = e; bossDistance = dist }
+        }
+    }
     // el ultimate: se da cuenta tarde de que lo rodean
     if (near >= cfg.ultNear || (boss && near >= 1)) {
         if (!a.ultAt) a.ultAt = now + cfg.ultLateMs
         else if (now >= a.ultAt) { useUltimate(); a.ultAt = 0 }
     } else a.ultAt = 0
-    // a veces esquiva el ataque avisado del jefe (si justo estaba mirando)
-    if (boss?.attack && boss.attack.at - now < 300 && !boss.attack.afkSeen) {
+    // El bot del duelo usa la misma esquiva que el jugador. Cruza el aro cuando se acerca
+    // y sale de la trayectoria de la carga por un costado. Sigue sujeto al enfriamiento.
+    if (state.berserker && boss) {
+        const hit = boss.attack, ring = boss.wave
+        if (hit && hit.kind!=='wave' && hit.at-now<150 && !hit.afkSeen) {
+            hit.afkSeen=true
+            if(Math.random()<cfg.roll){
+                if(hit.kind==='charge') p.face=hit.angle+Math.PI/2
+                roll()
+            }
+        }
+        if (ring && !ring.hit && !ring.afkSeen && now-ring.at<BOSS.wave.growMs) {
+            const radius=BOSS.wave.r*(now-ring.at)/BOSS.wave.growMs
+            if (Math.hypot(ring.x-cx,ring.y-cy)-radius < .13) {
+                ring.afkSeen=true
+                if(Math.random()<cfg.roll){
+                    p.face=Math.atan2(ring.y-cy,ring.x-cx)
+                    roll()
+                }
+            }
+        }
+    } else if (boss?.attack && boss.attack.at-now<300 && !boss.attack.afkSeen) {
         boss.attack.afkSeen = true
-        if (Math.random() < cfg.roll) roll()
+        if (Math.random()<cfg.roll) roll()
     }
-    if (now < a.nextAt) return
+    if (!foes) return
     a.nextAt = now + cfg.thinkMs[0] + Math.random() * (cfg.thinkMs[1] - cfg.thinkMs[0])
     // Demo automática torpe: a veces se queda quieto un rato, como un bot que se tildó
     if (cfg.idle && Math.random() < cfg.idle) {
@@ -3941,15 +4035,26 @@ function afkThink(now, a = state.afk, cfg = afkCfg()) {
         const by = boss.y + boss.size / 2
         const away = Math.atan2(cy - by, cx - bx)
         const d = Math.hypot(bx - cx, by - cy)
-        go = p.hp < p.maxHp * 0.25 ? away : d > 0.12 ? away + Math.PI : away + Math.PI / 2
+        // En BERSERKER no hay curación. El bot no puede huir indefinidamente buscando comida.
+        const retreat = !state.berserker && p.hp < p.maxHp * 0.25
+        go = retreat ? away : d > 0.12 ? away + Math.PI : away + Math.PI / 2
         // si un pozo o un arbusto lo tapa, lo va a buscar rodeándolo (Andres: el titán quedaba trabado y el caballero no iba)
-        if (p.hp >= p.maxHp * 0.25 && d > 0.12) {
+        if (!retreat && d > 0.12) {
             const nav = navSteer(a, 'bot', p.size, cx, p.y + p.size * 0.92, bx, boss.y + boss.size * 0.92, now)
             if (nav !== null) go = nav
         }
         // Demo automática: con poca vida, aunque estén los titanes, va a buscar la comida que apareció cerca
         const meal = cfg.bossFood && p.hp < p.maxHp * cfg.bossFood ? (state.food || []).find((o) => Math.hypot(o.x - cx, o.y - cy) < 0.4) : null
         if (meal) go = Math.atan2(meal.y - cy, meal.x - cx)
+        if (state.berserker) {
+            // Ganar espacio antes de atravesar la onda.
+            if (boss.attack?.kind==='wave') go=away
+            else if (boss.wave && now-boss.wave.at < BOSS.wave.growMs && !boss.wave.hit && !boss.wave.afkSeen)
+                go=Math.atan2(cy-boss.wave.y,cx-boss.wave.x)
+            else if (boss.attack?.kind==='charge') go=boss.attack.angle+Math.PI/2
+            else if (boss.attack?.kind==='slash' && (p.nextRollAt||0)>boss.attack.at)
+                go=boss.attack.angle+Math.PI // si el salto se recarga, pasar por detrás del tajo
+        }
     } else {
         const B = Terrain.bounds()
         const W = Math.min(0.28, (B.x1 - B.x0) * 0.3, (B.y1 - B.y0) * 0.3)
@@ -4068,14 +4173,14 @@ function updateAfkBadge() {
     if (demo) {
         const big = document.createElement('strong')
         big.className = 'demo-badge-title'
-        big.textContent = 'DEMO'
+        big.textContent = state.berserker ? 'BOSSFIGHT · BERSERKER' : 'DEMO'
         const small = document.createElement('span')
         small.className = 'demo-badge-sub'
         // Andres: que diga que es una prueba de personaje con todo al máximo; en una sola línea, también en el celular
         small.textContent = L('Full-build character test with maxed stats', 'Prueba de personaje con build completa y stats al máximo')
         small.style.setProperty('--chars', String(small.textContent.length))
         el.replaceChildren(big, small)
-    } else if (meadowPreview) el.textContent = L('DEMO 2 · Meadows · AFK · Not saved', 'DEMO 2 · Praderas · AFK · Sin guardado', 'デモ 2 · 草原 · AFK · 保存なし')
+    }
     else el.textContent = L(messageKey`AFK · ${afkRankOf(state.afk?.rank).name} · 33% Master Lv. XP · Esc for the menu`, `AFK · ${afkRankOf(state.afk?.rank).name} · 33% XP de Master Lv. · Esc para el menú`, `AFK · ${afkRankOf(state.afk?.rank).name} · Master Lv.経験値33% · Escでメニュー`)
 }
 
@@ -4144,7 +4249,9 @@ const FOE_KINDS = {
     mimic: { hp: 4, dmg: 2, size: 1.3, xp: 6, speed: 0.55, every: 47, from: 3, get label() { return L('Mimic', 'un mímico') } },
 }
 /** Qué sale en el lugar n de la horda al minuto m: 'elite', 'mimic', 'big', 'slime', 'bat' o null (rata normal). */
-const ratTier = (n, m = 10) => (n % HORDE.eliteEvery === 0 ? 'elite'
+// De 20 a 23 plazas de élite por cada 500, sin sincronizarse con los slimes de cada 11.
+const eliteSlot = (n) => hordeC ? (n * 23) % 500 < 23 : n % HORDE.eliteEvery === 0
+const ratTier = (n, m = 10) => (eliteSlot(n) ? 'elite'
     : n % FOE_KINDS.mimic.every === 0 && m >= FOE_KINDS.mimic.from ? 'mimic'
     : n % HORDE.bigEvery === 0 ? 'big'
     : n % FOE_KINDS.slime.every === 0 && m >= FOE_KINDS.slime.from ? 'slime'
@@ -4245,6 +4352,13 @@ class Foe {
         this.pw = powerScale(state.player?.level) // nace con la escala de tu nivel (vida y mordida)
         this.maxHp = Math.round(this.pw * Combat.maxHp(level) * (state.demo ? FOE.demoHpFactor : FOE.hpFactor) * (t ? t.hp : special ? SPECIAL.hp : 1) * ng.hp * (1 + TOUGH.hp * tough))
         if (state.demo) this.maxHp = Math.round(this.maxHp * DEMO.foeHp * (1 + (DEMO.pressure.hp - 1) * demoPressure(clock())))
+        // La primera rata de Praderas sigue cayendo en dos golpes del paladín.
+        if (state.waves && hordeC && new.target === Foe && !this.big && !this.elite && !special) {
+            const intro = state.match && !state.ng && !state.demo && state.mapId === LEVEL_1.map
+            let ramp = intro ? clamp((clock() - state.match.at) / 60000, 0, 1) : 1
+            if (intro && state.player?.level === 1) ramp = Math.min(ramp, 0.5)
+            this.maxHp = Math.round(this.maxHp * (1 + 0.1 * ramp))
+        }
         this.hp = this.maxHp
         this.xp = t ? t.xp : special ? SPECIAL.xp : 1
         this.speed = SPEED * HORDE.speedK(state.match ? Math.min(10, curveMin(clock() - state.match.at)) : state.demo ? DEMO.foeMinute : 0) * ng.speed * (t ? t.speed : 1) * (0.92 + Math.random() * 0.16)
@@ -4299,10 +4413,10 @@ class Foe {
         }
         // separación: cada vecino muy pegado lo empuja un poco para afuera
         for (const o of crowdNear(crowd, cx, cy, this.size)) {
-            if (o === this || o.dead) continue
+            if (o === this || o.dead || (this.boss && o.duelMinion)) continue
             const ox = cx - (o.x + o.size / 2)
             const oy = cy - (o.y + o.size / 2)
-            const min = (this.size + o.size) / 2 * 0.8
+            const min = (this.size + o.size) / 2 * (hordeC && !this.boss && !o.boss ? 0.96 : 0.8)
             if (Math.abs(ox) > min || Math.abs(oy) > min) continue
             const d = Math.hypot(ox, oy)
             if (d >= min) continue
@@ -4313,7 +4427,7 @@ class Foe {
         }
         const len = Math.hypot(vx, vy)
         if (len < 0.05) return
-        const k = Math.min(1, len) // si solo lo empujan un poco, se mueve poco
+        const k = state.berserker && this.boss && now < (this.lungeUntil || 0) ? BOSS.lungeSpeedK : Math.min(1, len)
         // el slime avanza a saltos: rápido en el salto y casi quieto al caer
         const hop = this.hops ? Math.max(0.15, Math.sin(now / 170 + this.seed) * 1.6) : 1
         const speed = (this.speed || FOE.speed) * hop
@@ -4338,6 +4452,14 @@ class Foe {
     }
 
     draw(_color, view) {
+        // Las tres pasadas comparten cámara y posición. Si no hubo sombra este
+        // cuadro, el enemigo quedó fuera del margen de dibujo.
+        if (foePass === 'body' || foePass === 'bar') {
+            const r = this.rd
+            if (!r || r.f !== view.frame || r.fade <= 0) return
+            if (foePass === 'bar') return this.drawRatBar(view, r.s, r.cx, r.feet, r.u, r.h, r.angry)
+            return this.drawRat(view, r.s, r.cx, r.feet, r.u, AURA_COLORS[this.element])
+        }
         const s = this.size * view.world
         const px = Math.round(this.x * view.world - view.camX)
         const py = Math.round(this.y * view.world - view.camY)
@@ -4346,11 +4468,11 @@ class Foe {
         const cx = px + Math.round(s / 2)
         const feet = py + Math.round(s * 0.95)
         const rgb = AURA_COLORS[this.element]
-        return this.drawRat(view, s, px, py, cx, feet, u, rgb) // el jefe tiene su propio dibujo (Boss.draw)
+        return this.drawRat(view, s, cx, feet, u, rgb) // el jefe tiene su propio dibujo (Boss.draw)
     }
 
     /** Rata: corre hacia vos, muerde cuando está pegada, se sacude al recibir un golpe y cae al morir. */
-    drawRat(view, s, px, py, cx, feet, u, rgb) {
+    drawRat(view, s, cx, feet, u, rgb) {
         const pass = foePass
         // v0.33: lo que se calcula de cada rata (cuadro de la animación, tamaño…) se hace una vez por cuadro, en la
         // pasada de las sombras, y las otras dos pasadas lo reusan
@@ -4384,6 +4506,10 @@ class Foe {
             r.fade = fade
             r.lift = lift
             this.rd = r
+            r.s = s
+            r.cx = cx
+            r.feet = feet
+            r.u = u
         }
         const { img, angry, row, frame, fade, w, h, fw, fh, dx, dy } = r
         if (fade <= 0) return
@@ -4405,7 +4531,7 @@ class Foe {
                 ctx.stroke()
             }
             const shade = footShadow(s) // v0.33: la sombra es una imagen guardada (antes, un óvalo nuevo por rata y cuadro)
-            ctx.globalAlpha = fade
+            if (fade !== 1) ctx.globalAlpha = fade
             if (shade) ctx.drawImage(shade, cx - shade.width / 2, feet - shade.height / 2)
             else {
                 ctx.fillStyle = 'rgba(0,0,0,.35)'
@@ -4413,20 +4539,22 @@ class Foe {
                 ctx.ellipse(cx, feet, s * 0.42, s * 0.09, 0, 0, Math.PI * 2)
                 ctx.fill()
             }
-            ctx.globalAlpha = 1
+            if (fade !== 1) ctx.globalAlpha = 1
             if (pass === 'shadow') return
         }
         if (pass === 'bar') return this.drawRatBar(view, s, cx, feet, u, h, angry)
         if (pass === 'body' && foeBase && img && img.complete && img.naturalWidth) {
-            // en la pasada de los cuerpos, sin guardar y restaurar el lienzo por cada rata (drawFoes lo hace una vez)
-            ctx.globalAlpha = fade
+            // Posición absoluta por cuerpo. Mantener dx/dy en el espacio del sprite
+            // evita cambiar el muestreo de píxeles en las hojas retro al escalar.
+            if (fade !== 1) ctx.globalAlpha = fade
             const b = foeBase, sx = this.faceLeft ? -1 : 1
             ctx.setTransform(b.a * sx, b.b * sx, b.c, b.d, b.a * cx + b.c * feet + b.e, b.b * cx + b.d * feet + b.f)
             ctx.drawImage(img, frame * fw, row * fh, fw, fh, dx, dy, w, h)
-            ctx.setTransform(b)
-            ctx.globalAlpha = 1
+            if (fade !== 1) ctx.globalAlpha = 1
             return
         }
+        // El marcador provisional usa coordenadas de pantalla.
+        if (pass === 'body' && foeBase) ctx.setTransform(foeBase)
         ctx.save()
         ctx.globalAlpha = fade
         if (img && img.complete && img.naturalWidth) {
@@ -4444,6 +4572,7 @@ class Foe {
     }
 
     drawRatBar(view, s, cx, feet, u, h, angry) {
+        if (this.duelMinion) return
         if (this.dead) return
         // vida arriba (con muchos en pantalla, solo los heridos, los grandes y los que pegan doble).
         // El elemento no lleva ícono: se nota en el color de la rata.
@@ -4574,7 +4703,7 @@ class Boss extends Foe {
         if (fade <= 0) return
         const rage = this.enraged ? 1 : 0
         const pulse = 0.5 + 0.5 * Math.sin(now / 220)
-        if (!this.dead) this.drawTelegraph(view, cx, feet)
+        if (!this.dead && !state.berserker) this.drawTelegraph(view, cx, feet)
         if ((this.invader || this.copy) && typeof BridgeTitan !== "undefined" && BridgeTitan.draw(ctx, this, now, cx, feet, h, fade, Math.floor(pose.row / 8) === SHEET.anims.run.row)) return
         ctx.save()
         ctx.globalAlpha = fade
@@ -4638,7 +4767,7 @@ class Boss extends Foe {
         if (a) {
             const k = clamp(1 - (a.at - now) / a.windMs, 0, 1)
             if (a.kind === 'slash') {
-                const r = BOSS.slash.r * (this.reachK || 1) * world
+                const r = (BOSS.slash.r * (this.reachK || 1) + (state.berserker ? state.player.size * .3 : 0)) * world
                 ctx.fillStyle = `rgba(230, 40, 40, ${0.12 + 0.25 * k})`
                 ctx.strokeStyle = `rgba(255, 80, 60, ${0.5 + 0.5 * k})`
                 ctx.lineWidth = Math.max(2, world * 0.003)
@@ -4655,8 +4784,8 @@ class Boss extends Foe {
                 ctx.closePath()
                 ctx.fill()
             } else if (a.kind === 'charge') {
-                const len = BOSS.lungeSpeedK * this.speed * (BOSS.lungeForMs / 1000) * world + this.size * world
-                const wd = this.size * world * 0.8
+                const len = (state.berserker ? Berserker.chargeLength(this) : BOSS.lungeSpeedK * this.speed * (BOSS.lungeForMs / 1000) + this.size) * world
+                const wd = (state.berserker ? 2 * Berserker.chargeHalfWidth(this) : this.size * .8) * world
                 ctx.translate(cx, ccy)
                 ctx.rotate(a.angle)
                 ctx.fillStyle = `rgba(230, 40, 40, ${0.12 + 0.25 * k})`
@@ -4667,10 +4796,12 @@ class Boss extends Foe {
                 ctx.lineWidth = Math.max(2, world * 0.003)
                 ctx.strokeRect(0, -wd / 2, len, wd)
             } else if (a.kind === 'wave') {
-                ctx.strokeStyle = `rgba(170, 90, 255, ${0.3 + 0.6 * k})`
+                ctx.strokeStyle = state.berserker ? `rgba(255, 60, 45, ${0.55 + 0.45 * k})` : `rgba(170, 90, 255, ${0.3 + 0.6 * k})`
                 ctx.lineWidth = Math.max(2, world * 0.004 * (1 + k))
                 ctx.beginPath()
-                ctx.ellipse(cx, ccy, this.size * world * (1.4 - 0.6 * k), this.size * world * (0.7 - 0.3 * k), 0, 0, Math.PI * 2)
+                if (state.berserker) {
+                    ctx.setLineDash([8,5]); ctx.arc(cx, ccy, ((BOSS.wave.r + BOSS.wave.band) * (this.reachK || 1) + state.player.size*.3) * world, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(cx, ccy, BOSS.wave.r * (this.reachK || 1) * world * k, 0, Math.PI * 2)
+                } else ctx.ellipse(cx, ccy, this.size * world * (1.4 - 0.6 * k), this.size * world * (0.7 - 0.3 * k), 0, 0, Math.PI * 2)
                 ctx.stroke()
             }
         }
@@ -4679,8 +4810,8 @@ class Boss extends Foe {
         if (wv && now - wv.at < BOSS.wave.growMs) {
             const t = (now - wv.at) / BOSS.wave.growMs
             const r = t * BOSS.wave.r * (this.reachK || 1) * world
-            ctx.strokeStyle = `rgba(150, 70, 255, ${0.85 * (1 - t * 0.6)})`
-            ctx.lineWidth = BOSS.wave.band * (this.reachK || 1) * world
+            ctx.strokeStyle = state.berserker ? `rgba(255, 70, 45, ${0.85 * (1 - t * 0.6)})` : `rgba(150, 70, 255, ${0.85 * (1 - t * 0.6)})`
+            ctx.lineWidth = (state.berserker ? 2 * (BOSS.wave.band * (this.reachK || 1) + state.player.size * .3) : BOSS.wave.band * (this.reachK || 1)) * world
             ctx.beginPath()
             ctx.arc(wv.x * world - view.camX, wv.y * world - view.camY, r, 0, Math.PI * 2)
             ctx.stroke()
@@ -4693,11 +4824,16 @@ class Boss extends Foe {
 }
 
 /** Golpe de un ataque del titán: saca una parte de tu vida máxima (la rodada lo esquiva). */
-function titanHit(b, p, frac, now) {
+function titanHit(b, p, frac, now, kind) {
     if (!Combat.canBeHit(p, now)) return false
     const k = (b.enraged ? BOSS.rage.hit : 1) * (b.dmg || 1) * (1 - gearBonus(p, 'shield')) * (1 - invRed(p)) * (state.demo ? (state.invasion?.active ? DEMO.hurt.tense.titan : DEMO.hurt.titan) : 1)
     const dmg = Math.max(1, Math.round(p.maxHp * frac * k))
-    // v0.29 (Andres: que la Demo sea justa): sin piso de vida, el golpe entra entero también en la Demo
+    // La armadura, el escudo y la inmunidad del salto siguen aplicándose.
+    const duel = state.berserker
+    if (duel && duel.titan === b) {
+        duel.events.push({type:'hit', kind, time:now-duel.at, phase:duel.phase,
+            damage:Math.min(p.hp,dmg), rawAfterArmor:dmg, heroHp:Math.max(0,p.hp-dmg), heroMax:p.maxHp})
+    }
     p.hp = Math.max(0, p.hp - dmg)
     p.lastHitAt = now
     p.mercyUntil = now + (state.demo ? FOE.demoMercyMs : FOE.mercyMs)
@@ -4738,7 +4874,7 @@ function titanRules(b, now) {
     }
     if (!b.attack && !(now < (b.lungeUntil || 0))) b.face = toward
     // con la mitad de la vida se enfurece
-    if (!b.enraged && b.hp <= b.maxHp * BOSS.rageAt) {
+    if (!state.berserker && !b.enraged && b.hp <= b.maxHp * BOSS.rageAt) {
         b.enraged = true
         b.speed = b.baseSpeed * BOSS.rage.speed
         state.quake = { at: now, ms: 900, px: b.invader || b.copy ? 5 : 8 }
@@ -4747,10 +4883,10 @@ function titanRules(b, now) {
         if (b.copy) showMapMessage(L(messageKey`🌑 ${b.label} is enraged!`, '🌑 ¡' + b.label + ' se enfurece!', '🌑 ' + b.label + 'が怒り狂った！'), 3000)
         else if (!b.invader) showMapMessage(L(messageKey`${BOSS.icon} The ${BOSS.name} is enraged!`, `${BOSS.icon} ¡El ${BOSS.name} se enfurece!`, `${BOSS.icon} ${BOSS.name}が怒り狂った！`), 3000)
     }
-    const pace = b.enraged ? BOSS.rage.pace : 1
+    const pace = state.berserker ? Berserker.pace() : b.enraged ? BOSS.rage.pace : 1
     // la embestida pega una vez si te alcanza
     if (now < (b.lungeUntil || 0)) {
-        if (!b.lungeHit && bodyContact(b, p, now, dist, 1.3) && titanHit(b, p, BOSS.charge.hit, now)) b.lungeHit = true
+        if (!b.lungeHit && (!state.berserker || Berserker.inLane(b,to)) && bodyContact(b, p, now, dist, 1.3) && titanHit(b, p, BOSS.charge.hit, now, 'charge')) b.lungeHit = true
         return
     }
     // la onda sigue creciendo: pega una vez cuando el aro te pasa por encima
@@ -4758,7 +4894,7 @@ function titanRules(b, now) {
     if (wv && !wv.hit && now - wv.at < BOSS.wave.growMs) {
         const r = ((now - wv.at) / BOSS.wave.growMs) * BOSS.wave.r * rk
         const d = Math.hypot(to.x - wv.x, to.y - wv.y)
-        if (Math.abs(d - r) < BOSS.wave.band * rk + p.size * 0.3 && titanHit(b, p, BOSS.wave.hit, now)) wv.hit = true
+        if (Math.abs(d - r) < BOSS.wave.band * rk + p.size * 0.3 && titanHit(b, p, BOSS.wave.hit, now, 'wave')) wv.hit = true
     }
     const a = b.attack
     if (a) {
@@ -4768,8 +4904,9 @@ function titanRules(b, now) {
             b.swingAt = now
             sound?.titan?.('slash')
             const off = Math.abs(((toward - a.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI)
-            if (dist < BOSS.slash.r * rk + p.size * 0.3 && off < BOSS.slash.arc / 2) titanHit(b, p, BOSS.slash.hit, now)
+            if (dist < BOSS.slash.r * rk + p.size * 0.3 && off < BOSS.slash.arc / 2) titanHit(b, p, BOSS.slash.hit, now, 'slash')
         } else if (a.kind === 'charge') {
+            if (state.berserker) b.chargeOrigin = from
             b.lungeAngle = a.angle
             b.face = a.angle
             b.lungeUntil = now + BOSS.lungeForMs
@@ -4786,12 +4923,14 @@ function titanRules(b, now) {
     if (now < b.nextAttackAt) return
     let kind = null
     if (dist < BOSS.slash.reach * rk) kind = 'slash'
-    if (now >= b.nextWaveAt && dist < BOSS.wave.reach * rk && (kind === null || Math.random() < 0.35)) kind = 'wave'
+    if (now >= b.nextWaveAt && dist < BOSS.wave.reach * rk && (kind === null || Math.random() < (state.berserker?.phase === 3 ? 0.7 : 0.35))) kind = 'wave'
     if (!kind && dist < BOSS.charge.reach * rk) kind = 'charge'
+    if (state.berserker) kind = Berserker.pattern(kind,dist/rk,now >= b.nextWaveAt)
     if (!kind) return
     const cfg = BOSS[kind]
-    const windMs = cfg.windMs * (b.enraged ? 0.8 : 1)
+    const windMs = state.berserker ? Math.max(430, cfg.windMs * Berserker.wind()) : cfg.windMs * (b.enraged ? 0.8 : 1)
     b.attack = { kind, at: now + windMs, windMs, angle: toward }
+    if (state.berserker) Berserker.attack(kind, now, windMs)
     b.busyUntil = now + windMs
     b.nextAttackAt = now + windMs + cfg.cdMs * pace
     if (kind === 'wave') b.nextWaveAt = now + BOSS.wave.cdMs * pace
@@ -5323,7 +5462,7 @@ function drawAlertBand(c, width, top, h, glow, px) {
     (Andres: el caballero, su nombre, su vida y los números de daño no lo tienen que tapar). */
 function drawBossIntro() {
     const now = clock()
-    const t = (now - (state.bossIntroAt ?? -1e9)) / BOSS.introMs
+    const t = (now - (state.bossIntroAt ?? -1e9)) / (state.berserker ? 2100 : BOSS.introMs)
     if (t < 0 || t >= 1) return
     const { width, height } = dom.canvas
     const c = topCtx()
@@ -5382,12 +5521,13 @@ function drawBossBar() {
         const fit = Math.round(2 * (mm.x - 10 * dpr) - width)
         if (fit >= Math.min(width * 0.45, 260 * dpr)) w = fit
     }
-    const h = Math.max(10, Math.round(Math.min(width * 0.018, 16 * dpr)))
+    const shortHud=state.berserker && height*(state.cssScale||1)<380
+    const h = Math.max(10, Math.round(Math.min(width * 0.018, (shortHud?11:16) * dpr)))
     const x = Math.round((width - w) / 2)
     // debajo del reloj de la partida y de todo lo fijo de arriba que le quede encima: cartel DEMO/AFK,
     // tira de equipo, minimapa (Andres: que no tape la vida de los titanes)
     const label = Math.max(12, Math.round(h * 1.25))
-    const y = Math.round(Math.max(84 * dpr, topClear(width, height, w / 2 + 3) + label + 10 * dpr))
+    const y = state.berserker && Berserker.compact() ? label+(shortHud?9:14) : Math.round(Math.max(84 * dpr, topClear(width, height, w / 2 + 3) + label + 10 * dpr))
     // en la invasión, una sola barra con la vida que les queda a todos los titanes juntos
     const inv = b.invader ? state.invasion : null
     const ratio = inv
@@ -5413,7 +5553,7 @@ function drawBossBar() {
     ctx.fillStyle = 'rgba(255,255,255,.18)'
     ctx.fillRect(x, y, Math.round(w * ratio), Math.max(2, Math.round(h * 0.3)))
     ctx.fillStyle = 'rgba(255,255,255,.7)'
-    if (!inv) ctx.fillRect(Math.round(x + w * BOSS.rageAt) - 1, y - 2, 2, h + 4) // la mitad: ahí se enfurece
+    if (state.berserker) { for (const mark of [.33,.66]) ctx.fillRect(Math.round(x+w*mark)-1,y-2,2,h+4) } else if (!inv) ctx.fillRect(Math.round(x + w * BOSS.rageAt) - 1, y - 2, 2, h + 4) // la mitad: ahí se enfurece
     ctx.font = PIXEL_FONT(Math.round(label * 0.78))
     ctx.textAlign = 'center'
     ctx.textBaseline = 'bottom'
@@ -5430,7 +5570,13 @@ function drawBossBar() {
         const who = b.label.toUpperCase()
         say(`🌑 ${who} · ${L('Lv.', 'Lv.')} ${b.level}${rage}`, width / 2, y - 5)
     } else {
-        say(`${BOSS.icon} ${BOSS.name.toUpperCase()}${rage}`, width / 2, y - 5)
+        if(state.berserker) {
+            const warning=b.attack && {slash:duelText('TAJO','SLASH','CORTE','TAILLE','斬撃'),charge:duelText('EMBESTIDA','CHARGE','INVESTIDA','CHARGE','突進'),wave:duelText('ONDA','WAVE','ONDA','ONDE','ウェーブ')}[b.attack.kind]
+            const phaseLabel=duelText('FASE ','PHASE ','FASE ','PHASE ','フェーズ ')
+            const phase=state.berserker.phase
+            if(warning) ctx.fillStyle='#ff7969'
+            say(warning ? '⚠ '+warning+' · '+phaseLabel+phase : 'BERSERKER · '+(phase ? phaseLabel+phase+' · '+Math.max(b.hp>0 ? 1 : 0,Math.ceil(ratio*100-1e-8))+' %' : duelText('PRESAGIO','OMEN','PRESSÁGIO','PRÉSAGE','開戦')),width/2,y-5)
+        } else say(`${BOSS.icon} ${BOSS.name.toUpperCase()}${rage}`,width/2,y-5)
     }
     ctx.restore()
 }
@@ -5473,14 +5619,14 @@ function updateMatchTimer(now) {
     if (Math.abs(now - (state.hudAt ?? -1e9)) < HUD_EVERY_MS) return
     state.hudAt = now
     // Andres v0.27: la Demo también muestra el reloj (15:00, ver DEMO.matchMs), las ratas y el DPS/XP
-    const d = !m && state.demo && !state.demo.manual ? state.demo : null
+    const d = !m && state.demo && (!state.demo.manual || state.berserker) ? state.demo : null
     if (dom.matchHud) dom.matchHud.hidden = !m && !state.demo
     const t = m ? Math.max(0, now - m.at) : d ? Math.max(0, now - d.startAt) : 0
     const ng = state.ng ? ` · NG+${state.ng > 1 ? state.ng : ''}` : ''
     // v0.34 (Andres: "modernizar el reloj y timer/kills/dps"): el tiempo grande y el total al lado más chico; abajo una
     // fila de casillas (valor y su nombre chiquito) para ratas, DPS, daño total y XP, separadas por filetes
-    const now0 = d ? fmtTime(Math.min(t, DEMO.matchMs)) : !m ? '' : m.boss || m.rank === 3 ? `${BOSS.icon} ${fmtTime(t)}` : fmtTime(Math.min(t, MATCH.bossAt))
-    const max0 = d ? `/ ${fmtTime(DEMO.matchMs)}` : !m || m.boss || m.rank === 3 ? '' : `/ ${fmtTime(MATCH.bossAt)}`
+    const now0 = state.berserker?.waves ? fmtTime(Math.floor(state.berserker.waves.time/1000)*1000) : d ? fmtTime(Math.min(t, DEMO.matchMs)) : !m ? '' : m.boss || m.rank === 3 ? `${BOSS.icon} ${fmtTime(t)}` : fmtTime(Math.min(t, MATCH.bossAt))
+    const max0 = state.berserker ? '' : d ? `/ ${fmtTime(DEMO.matchMs)}` : !m || m.boss || m.rank === 3 ? '' : `/ ${fmtTime(MATCH.bossAt)}`
     const text = `${now0}|${max0}${ng}`
     if (dom.matchTimer._t !== text) {
         dom.matchTimer._t = text
@@ -5495,7 +5641,8 @@ function updateMatchTimer(now) {
         dom.matchTimer._now.textContent = now0
         dom.matchTimer._max.textContent = `${max0}${ng}`
     }
-    if (dom.killCount) setHudCell(dom.killCount, m || state.demo ? fmtNum(state.kills) : '', L('Rats', 'Ratas', 'ネズミ'))
+    if (dom.killCount && state.berserker?.waves) setHudCell(dom.killCount, String(state.berserker.waves.number),duelText('OLEADA','WAVE','ONDA','VAGUE','ウェーブ'))
+    else if (dom.killCount) setHudCell(dom.killCount, m || state.demo ? fmtNum(state.kills) : '', L('Rats', 'Ratas', 'ネズミ'))
     // Andres v0.27: DPS promedio desde el principio de la partida (daño total / tiempo jugado, sin pausas), el daño total al lado y la experiencia ganada
     if (dom.runStats) {
         const r = state.run || { dmg: 0, xp: 0 }
@@ -5852,7 +5999,13 @@ function hideMatchEnd() {
     if (dom.matchEnd) dom.matchEnd.hidden = true
 }
 
-/** Lugar pisable a la distancia dada del caballero (range: [mín, máx]), lejos de los otros. */
+/** Desplazamiento individual en una manada. */
+function packSpot(at) {
+    const spread = hordeC ? 0.096 : 0.08
+    return { x: at.x + (Math.random() - 0.5) * spread, y: at.y + (Math.random() - 0.5) * spread }
+}
+
+/** Lugar pisable a la distancia dada del caballero, lejos de los otros. */
 function spotNear(range, others = []) {
     const p = state.player
     for (let i = 0; i < 80; i++) {
@@ -5871,7 +6024,8 @@ function spawnPack(now) {
     const m = curveMin(now - state.match.at)
     const realMin = (now - state.match.at) / 60000 // murciélagos, slimes y mímicos salen en minutos reales fijos (1, 2 y 3)
     const alive = state.enemies.filter((e) => e.foe && !e.dead).length
-    const room = Math.round(HORDE.maxAlive(m) * earlyK(now, EARLY.alive)) - alive
+    const limit = Math.round(HORDE.maxAlive(m) * earlyK(now, EARLY.alive))
+    const room = (hordeC ? Math.min(DEMO.horde, limit) : limit) - alive
     if (room <= 0) return
     // Las especiales se incorporan de a una. El resto de la manada sigue neutral.
     const affinity = specialAffinity(state.mapId)
@@ -5882,7 +6036,7 @@ function spawnPack(now) {
     const level = Math.min(Combat.MAX_LEVEL, HORDE.level(m))
     const at = spotNear(spawnRange(), [])
     for (let i = 0; i < n; i++) {
-        let spot = { x: at.x + (Math.random() - 0.5) * 0.08, y: at.y + (Math.random() - 0.5) * 0.08 }
+        let spot = packSpot(at)
         if (!Terrain.canStand(spot.x, spot.y, SIZE)) spot = at
         w.n++
         if (special && i === 0) {
@@ -5911,7 +6065,8 @@ function spawnRing(now) {
     const p = state.player
     const m = curveMin(now - state.match.at)
     const alive = state.enemies.filter((e) => e.foe && !e.dead).length
-    const n = Math.min(HORDE.ring(m), HORDE.maxAlive(m) + 15 - alive)
+    const limit = HORDE.maxAlive(m) + 15
+    const n = Math.min(HORDE.ring(m), (hordeC ? Math.min(DEMO.horde, limit) : limit) - alive)
     if (n <= 0 || !p) return
     const level = Math.min(Combat.MAX_LEVEL, HORDE.level(m))
     const r = 0.36 / CAMERA_ZOOM
@@ -6142,6 +6297,11 @@ function wrapWorld() {
     const fit = (o) => { o.x = nearCopy(o.x, p.x, W); o.y = nearCopy(o.y, p.y, H) }
     p.wake?.forEach(fit)
     state.enemies.forEach(fit)
+    if(state.berserker) {
+        const titan=state.berserker.titan
+        if(titan.wave) fit(titan.wave)
+        if(titan.chargeOrigin) fit(titan.chargeOrigin)
+    }
     state.projectiles.forEach(fit)
     state.food.forEach(fit)
     ;(state.gems || []).forEach(fit)
@@ -6227,6 +6387,7 @@ function waveRules(now, dt) {
         e.think(now, dt, crowd)
         if (e.invader) e.bodyMoving = Math.hypot(e.x - x, e.y - y) > 0.00005
     }
+    if (state.berserker) { Berserker.step(now, dt); return }
     hordeNoise(now, crowd)
     // comida: si no la juntás, desaparece; con la vida en rojo puede aparecer un pollo cerca (Play y Demo)
     state.food = state.food.filter((f) => now - f.at < FOOD.lifeMs)
@@ -6295,14 +6456,14 @@ function demoHorde(now, w, crowd) {
         const at = spotNear(spawnRange(), [])
         const element = kind()
         for (let i = 0; i < Math.min(room, DEMO.pack); i++) {
-            const spot = { x: at.x + (Math.random() - 0.5) * 0.08, y: at.y + (Math.random() - 0.5) * 0.08 }
+            const spot = packSpot(at)
             add(Terrain.canStand(spot.x, spot.y, SIZE) ? spot : at, element)
         }
         room -= DEMO.pack
     }
     if (now >= (w.ringAt ??= now + DEMO.ringEveryMs) && room > 0) {
         w.ringAt = now + DEMO.ringEveryMs
-        const n = Math.min(DEMO.ring, room + 10)
+        const n = Math.min(DEMO.ring, hordeC ? room : room + 10)
         const element = kind()
         for (let i = 0; i < n; i++) {
             const a = (i / n) * Math.PI * 2
@@ -6395,7 +6556,14 @@ function invaderDefeated(now) {
 /** Aviso de invasión: la pantalla late en rojo desde los bordes y un cartel titila arriba, cada vez más rápido. */
 /** Dónde termina (en píxeles del canvas del mapa) el cartel de arriba (DEMO o AFK); 0 si no se ve. */
 // Lo fijo de arriba del mapa (cartel DEMO/AFK, tira de equipo, minimapa), en px del canvas
+// En la invasión, evitar que cada lectura de la barra fuerce a recalcular la página.
+let topLayout = null
 function topBoxes(height, badge = true) {
+    const at = performance.now()
+    const m = state.minimapBox
+    if (badge && topLayout && at - topLayout.at < 180 && topLayout.h === height &&
+        topLayout.w === dom.canvas.width && topLayout.mapW === m?.w && topLayout.mapH === m?.h &&
+        topLayout.gearHidden === dom.gearBar?.hidden && topLayout.hudHidden === dom.matchHud?.hidden) return topLayout.out
     const cv = dom.canvas.getBoundingClientRect()
     if (!cv.height) return []
     const k = height / cv.height
@@ -6409,8 +6577,9 @@ function topBoxes(height, badge = true) {
     if (badge && !badgeEl?.classList.contains('is-bottom')) add(badgeEl) // abajo al centro (Demo) no estorba arriba
     add(dom.gearBar)
     add(dom.matchHud) // reloj, ratas y contador de DPS/XP (v0.27): el cartel AFK y los avisos del titán van debajo
-    const m = state.minimapBox
     if (m) out.push({ left: m.x, right: m.x + m.w, bottom: m.y + m.h })
+    if (badge) topLayout = { at, h: height, w: dom.canvas.width, mapW: m?.w, mapH: m?.h,
+        gearHidden: dom.gearBar?.hidden, hudHidden: dom.matchHud?.hidden, out }
     return out
 }
 
@@ -6429,6 +6598,7 @@ let badgeAt = 0
 function placeTopBadge(now) {
     if (now - badgeAt < 400) return // v0.33: mide la página (caro en el celular), con 2-3 veces por segundo alcanza
     badgeAt = now
+    topLayout = null
     // la tira de equipo (arriba a la izquierda) no se mete debajo del panel del reloj, que es más ancho con números grandes
     if (dom.matchHud && !dom.matchHud.hidden) {
         const half = `${Math.ceil(dom.matchHud.offsetWidth / 2) + 10}px`
@@ -6769,15 +6939,7 @@ function drawLoot(view) {
         glow.addColorStop(1, 'rgba(70, 224, 230, 0)')
         ctx.fillStyle = glow
         ctx.fillRect(x - u * 8, y - u * 8, u * 16, u * 16)
-        const rows = EXC_ART[l.piece]
-        for (let r = 0; r < rows.length; r++) {
-            for (let c = 0; c < rows[r].length; c++) {
-                const ch = rows[r][c]
-                if (ch === '.') continue
-                ctx.fillStyle = EXC_COLORS[ch]
-                ctx.fillRect(x + (c - 4) * u, y + (r - 4) * u, u, u)
-            }
-        }
+        ctx.drawImage(pixelSprite(EXC_ART[l.piece], EXC_COLORS, u, `loot:${l.piece}`), x - 4 * u, y - 4 * u)
         // nombre en el piso: cartel oscuro y letra celeste, arriba de la pieza
         const name = EXC_SET[l.piece]
         const fs = Math.max(11, Math.round(u * 4.2))
@@ -6827,14 +6989,7 @@ function drawFood(view) {
         ctx.fillRect(x - u * 7, y + bob - u * 7, u * 14, u * 14)
         ctx.fillStyle = 'rgba(0,0,0,.35)'
         ctx.fillRect(x - u * 3, y + u * 4, u * 6, u)
-        for (let r = 0; r < FOOD_ART.length; r++) {
-            for (let c = 0; c < FOOD_ART[r].length; c++) {
-                const ch = FOOD_ART[r][c]
-                if (ch === '.') continue
-                ctx.fillStyle = FOOD_COLORS[ch]
-                ctx.fillRect(x + (c - 6) * u, y + bob + (r - 6) * u, u, u)
-            }
-        }
+        ctx.drawImage(pixelSprite(FOOD_ART, FOOD_COLORS, u, 'food'), x - 6 * u, y + bob - 6 * u)
     }
 }
 
@@ -6984,6 +7139,8 @@ function useUltimate() {
 
 // ================= 3. MAPA =================
 function resizeCanvas() {
+    topLayout = null
+    badgeAt = -Infinity
     // el canvas llena todo el alto y ancho libres, sin franjas: debajo de la barra de arriba y encima de la ayuda
     const wrap = dom.canvas.parentElement
     let free = window.innerHeight * 0.74
@@ -7062,12 +7219,17 @@ function gameLoop(ts) {
         state.rafId = requestAnimationFrame(gameLoop)
         return
     }
-    if (BENCH.on) {
+    if (BENCH.on && !state.berserker) {
         const t0 = performance.now()
         try { gameStep(ts) } finally { BENCH.frame(ts, performance.now() - t0) }
         return
     }
+    const duelStart = state.berserker ? performance.now() : 0
+    const duelActive = state.berserker && !state.over && !state.options && !document.hidden && !introHold()
+    if (state.berserker && !duelActive) state.berserker.last=0
     gameStep(ts)
+    if (duelActive && !state.over) Berserker.frame(ts, performance.now() - duelStart)
+
 }
 function gameStep(ts) {
     // eligiendo una pieza: la partida queda quieta (el reloj del juego no avanza) y solo se redibuja
@@ -7093,7 +7255,7 @@ function gameStep(ts) {
         }
         state.pausedMs += ts - state.lastFrame
         state.lastFrame = ts
-        draw()
+        if (!state.berserker || (!state.options && !state.over)) draw()
         state.rafId = requestAnimationFrame(gameLoop)
         return
     }
@@ -7113,7 +7275,7 @@ function gameStep(ts) {
     }
     if (afkOn()) afkThink(now) // AFK: aprieta las teclas por vos (después todo sigue como una partida normal)
     // Demo automática (Andres): juega con la IA del AFK Experto, pero se va poniendo torpe y cae a los pocos minutos
-    if (state.demo && !state.demo.manual) afkThink(now, state.demo.bot, demoBotCfg(now))
+    if (state.demo && !state.demo.manual && (!state.berserker || (state.berserker.phase && !state.berserker.ending))) afkThink(now, state.demo.bot, state.berserker ? {...afkCfg('expert'), ultNear:1, ultLateMs:120, roll:.96} : demoBotCfg(now))
     {
         let dx = (state.pressed.has('right') ? 1 : 0) - (state.pressed.has('left') ? 1 : 0)
         let dy = (state.pressed.has('down') ? 1 : 0) - (state.pressed.has('up') ? 1 : 0)
@@ -7155,9 +7317,9 @@ function gameStep(ts) {
     wrapWorld()
     waveRules(now, dt)
     healTailRules(now, dt)
-    gemRules(now, dt)
+    if (!state.berserker) gemRules(now, dt)
     matchRules(now)
-    updateCombat(now, dt)
+    if (!state.berserker || (state.berserker.phase && !state.berserker.ending)) updateCombat(now, dt)
     lowHpRules(now, ts)
     angelRules(now)
     demoDeathRules(now)
@@ -7209,9 +7371,17 @@ function addDamageNumber(target, damage, mult, excellent = false) {
     if ('hitAt' in target) target.hitAt = clock() // se sacude al recibir el golpe
     if (target === state.player) return addHurtNumber(target, damage)
     const head = target.y + target.size - target.size * (target.scale || 1) * SPRITE_ZOOM * 0.9
+    const duel = state.berserker
+    let lane = null
+    if (duel && target === duel.titan) {
+        // Alternar los impactos sin mover los números que ya están en pantalla.
+        lane = [0, -1, 1][duel.nextLane || 0]
+        duel.nextLane = ((duel.nextLane || 0) + 1) % 3
+    }
     state.floaters.push({
         x: target.x + target.size / 2 + (Math.random() - 0.5) * 0.025, // un poco corrido para que no se encimen
         y: head,
+        lane,
         damage,
         mult,
         hurt: target === state.player, // al caballero: rojo; a los enemigos: amarillo anaranjado
@@ -7299,7 +7469,7 @@ function lowHpRules(now, pulseTime = now) {
     else if (lo.on && (hp > LOW_HP.leave || state.over) && (now - lo.since >= LOW_HP.minMs || hp > LOW_HP.jump || state.over)) lo.on = false
     const music = sound?.music
     if (!music?.crisis) return
-    const want = lo.on && music.track !== 'menu'
+    const want = !state.berserker && lo.on && music.track !== 'menu'
     if (want !== music.inCrisis) music.crisis(want)
     lo.pulseTime = pulseTime
     if (lo.on) heartCycle(lo, pulseTime, hp, music.crisisTime || 0)
@@ -7503,7 +7673,15 @@ function damageBitmap(f, style, size) {
     }
     return { cv, size, ax: x, ay: y }
 }
+// La cámara reduce el mundo al 60 %. Mantener los números del Berserker en píxeles de pantalla.
+// Calcular la fuente antes de generar la imagen para que los contornos queden nítidos.
+function titanDamageSize(world, zoom, cssScale, width, height) {
+    const compact = width < 540 || height < 380
+    const px = world / zoom * cssScale * 0.0166 * DAMAGE_K
+    return Math.min(compact ? 18 : 25, Math.max(compact ? 15 : 20, px)) / cssScale
+}
 function drawDamageNumbers({ world, camX, camY, time }) {
+    if (!state.floaters.length) return
     const keep = []
     for (const f of state.floaters) {
         if (time - f.at < FLOAT_MS) keep.push(f)
@@ -7514,16 +7692,29 @@ function drawDamageNumbers({ world, camX, camY, time }) {
     const base = Math.max(10, world * 0.0166 * DAMAGE_K) // Oswald es angosta y alta; un 17% más chicos que antes (Andres: "solo un poco"), el excelente sigue más grande
     ctx.save()
     ctx.imageSmoothingEnabled = true
+    const scale = state.cssScale || 1
+    const titanBase = state.berserker
+        ? titanDamageSize(world, state.berserker.zoom, scale, dom.canvas.width * scale, dom.canvas.height * scale)
+        : base
     for (const f of state.floaters) {
         if (f.hurt) continue // el daño recibido va aparte, chiquito y arriba del sprite (ver drawHurtNumbers)
         const t = (time - f.at) / FLOAT_MS
         const style = f.hurt ? DAMAGE_STYLE.hurt : f.excellent ? DAMAGE_STYLE.excellent : f.mult > 1 ? DAMAGE_STYLE.advantage : f.mult < 1 ? DAMAGE_STYLE.disadvantage : DAMAGE_STYLE.neutral
         const pop = t < 0.12 ? 1.25 - (t / 0.12) * 0.25 : 1 // aparece un poquito grande y se asienta
-        const size = Math.round(base * style.size)
+        const bossHit = f.lane != null
+        const size = Math.round((bossHit ? titanBase : base) * style.size)
         if (!f.bmp || f.bmp.size !== size) f.bmp = damageCached(f, style, size)
         const b = f.bmp
-        const x = Math.round(f.x * world - camX)
-        const y = Math.round((f.y - 0.07 * t) * world - camY) // sube derecho
+        const dx = bossHit ? f.lane * Math.min(dom.canvas.width * 0.25, titanBase * 3.85) : 0
+        const rise = bossHit ? Math.max(0.07 * world, titanBase * 4.4) : 0.07 * world
+        let x = Math.round(f.x * world - camX + dx)
+        const y = Math.round(f.y * world - camY - rise * t)
+        if (bossHit && x >= 0 && x <= dom.canvas.width) {
+            const margin = Math.ceil(b.ax * pop)
+            x = clamp(x, margin, dom.canvas.width - margin)
+        }
+        if (x + (b.cv.width - b.ax) * pop < 0 || x - b.ax * pop > dom.canvas.width ||
+            y + (b.cv.height - b.ay) * pop < 0 || y - b.ay * pop > dom.canvas.height) continue
         ctx.globalAlpha = t < 0.55 ? 1 : 1 - (t - 0.55) / 0.45
         if (pop === 1) ctx.drawImage(b.cv, x - b.ax, y - b.ay)
         else ctx.drawImage(b.cv, x - b.ax * pop, y - b.ay * pop, b.cv.width * pop, b.cv.height * pop) // crece desde la base del número
@@ -7533,11 +7724,11 @@ function drawDamageNumbers({ world, camX, camY, time }) {
 
 // Onda de energía que sale del campeón al tirar el ultimate
 function drawBursts({ world, camX, camY, time }) {
-    const all = [state.player, ...state.enemies]
+    if (!state.bursts.length) return
     state.bursts = state.bursts.filter((b) => time - b.at < 450)
     for (const b of state.bursts) {
         if (time < b.at) continue
-        const c = all.find((x) => x && x.id === b.id)
+        const c = state.player?.id === b.id ? state.player : state.enemies.find((x) => x && x.id === b.id)
         if (!c) continue
         const t = (time - b.at) / 450
         const x = (c.x + c.size / 2) * world - camX
@@ -7698,6 +7889,8 @@ function drawBridge(b, { world, camX, camY }) {
     const y = b.y * world - camY
     const w = b.w * world
     const h = b.h * world
+    // Incluye el trazo de las barandas y la sombra del puente.
+    if (x + w < -6 || y + h < -6 || x > dom.canvas.width + 6 || y > dom.canvas.height + 6) return
     ctx.fillStyle = 'rgba(0,0,0,.45)'
     ctx.fillRect(x + 3, y + 5, w, h)
     const planks = Math.max(4, Math.round(w / (h * 0.28)))
@@ -7723,13 +7916,27 @@ function drawArenaFrame(mapId, view) {
     // da la vuelta: el mapa se repite en todas direcciones
     const x0 = (((-view.camX) % W) + W) % W - W
     const y0 = (((-view.camY) % H) + H) % H - H
-    for (let y = y0; y < dom.canvas.height; y += H)
-        for (let x = x0; x < dom.canvas.width; x += W) ctx.drawImage(frame, Math.round(x), Math.round(y), Math.ceil(W), Math.ceil(H))
+    const fw = Math.ceil(W), fh = Math.ceil(H)
+    for (let y = y0; y < dom.canvas.height; y += H) for (let x = x0; x < dom.canvas.width; x += W) {
+        const tx=Math.round(x),ty=Math.round(y)
+        if(!state.berserker) { ctx.drawImage(frame,tx,ty,fw,fh); continue }
+        // El fondo se repite. En el alejamiento solo se rasteriza la porción visible de cada mosaico.
+        const left=Math.max(0,tx), top=Math.max(0,ty)
+        const w=Math.min(dom.canvas.width,tx+fw)-left,h=Math.min(dom.canvas.height,ty+fh)-top
+        if(w<=0||h<=0) continue
+        const kx=frame.width/fw,ky=frame.height/fh
+        ctx.drawImage(frame,(left-tx)*kx,(top-ty)*ky,w*kx,h*ky,left,top,w,h)
+    }
 }
 
 // Afuera de la arena: piso oscuro con un leve tinte del elemento, para que no queden franjas negras
 function drawOutside(view) {
     const { width, height } = dom.canvas
+    // ArenaArt es opaco. El mosaico de Praderas y Abismo siempre cubre la vista.
+    // En los mapas con borde dejamos un píxel de margen para el redondeo.
+    if (Terrain.wraps(state.mapId) || (view.camX >= 1 && view.camY >= 1 &&
+        view.camX + width <= Terrain.width(state.mapId) * view.world - 1 &&
+        view.camY + height <= Terrain.height(state.mapId) * view.world - 1)) return
     ctx.fillStyle = '#0d0a12'
     ctx.fillRect(0, 0, width, height)
     // v0.33: los puntitos del vacío salen de un mosaico guardado (un solo dibujo) y no de unos 1.200 cuadraditos por
@@ -7770,6 +7977,11 @@ function outsideDots(rgb, step) {
 function drawArenaEdge(view) {
     if (Terrain.wraps()) return // sin bordes
     const b = Terrain.bounds()
+    // Si la cámara queda adentro, ni el borde ni el halo de hasta 14 px son visibles.
+    const margin = 48
+    if (view.camX >= b.x0 * view.world + margin && view.camY >= b.y0 * view.world + margin &&
+        view.camX + dom.canvas.width <= b.x1 * view.world - margin &&
+        view.camY + dom.canvas.height <= b.y1 * view.world - margin) return
     const fullW = Terrain.width()
     const fullH = Terrain.height()
     if (b.x0 > 0 || b.y0 > 0 || b.x1 < fullW || b.y1 < fullH) {
@@ -7845,7 +8057,7 @@ function draw() {
     state.drawCount = (state.drawCount || 0) + 1 // el contador de FPS cuenta estos (ver fpsMeter)
     const { width, height } = dom.canvas
     const p = state.player
-    const world = state.world || worldScale(width, height, undefined, state.camK || 1, Boolean(state.camFree))
+    const world = (state.world || worldScale(width, height, undefined, state.camK || 1, Boolean(state.camFree))) * (state.berserker?.zoom || 1)
     // tu campeón queda siempre en el centro, también en los bordes: afuera de la arena se ve el vacío
     // temblor chiquito cuando cae un rayo del cielo
     const shook = clock() - (state.shakeAt ?? -1e9)
@@ -7853,8 +8065,9 @@ function draw() {
     const quaked = q ? clock() - q.at : 1e9
     const shake = shook >= 0 && shook < 140 ? Math.round(Math.sin(shook * 0.12) * 3)
         : q && quaked >= 0 && quaked < q.ms ? Math.round(Math.sin(quaked * 0.09) * q.px * (1 - quaked / q.ms)) : 0 // temblor fuerte del jefe
-    const camX = (p.x + p.size / 2) * world - width / 2
-    const camY = (p.y + p.size / 2) * world - height / 2
+    const anchor = state.berserker ? Berserker.anchor(p) : {x:p.x+p.size/2,y:p.y+p.size/2}
+    const camX = anchor.x * world - width / 2
+    const camY = anchor.y * world - height / 2
     const view = {
         world, camX: camX + shake, camY: camY - shake,
         time: clock(),
@@ -7868,7 +8081,13 @@ function draw() {
     drawFood(view)
     drawGems(view)
     drawLoot(view)
+    if (state.berserker) Berserker.drawWaveEdges(view)
     drawFoes(view)
+    // El cuerpo enorme del titán no puede ocultar el área de daño.
+    if (state.berserker && !state.berserker.ending) {
+        const t=state.berserker.titan
+        t.drawTelegraph(view,Math.round((t.x+t.size/2)*world-view.camX),Math.round((t.y+t.size*.95)*world-view.camY))
+    }
     drawBlades(view)
     p.draw('#ffd34d', view)
     drawProjectiles(view)
@@ -7881,6 +8100,8 @@ function draw() {
     drawWingFx(view)
     drawBlind(view)
     drawDamageNumbers(view)
+
+    if (state.berserker) Berserker.indicator(view)
     drawLowHp(view) // debajo del minimapa, los carteles y los textos de arriba
     drawMinimap(view)
     placeTopBadge(view.time)
@@ -7908,6 +8129,7 @@ function cssScaleNow(width, now) {
 let foeBase = null // v0.33: la posición del lienzo al empezar la pasada de los cuerpos
 let foePass = 'all'
 function drawFoes(view) {
+    if (!state.enemies.length) return
     // Se decide una vez por cuadro. El Bestiario dibuja sus dos versiones por separado.
     view.coverArt = CreatureArt.useOfficial(state.demo?.art)
     const plain = []
@@ -7919,10 +8141,20 @@ function drawFoes(view) {
         for (const e of plain) e.draw('#ff8a80', view)
         foePass = 'body'
         ctx.save()
-        ctx.imageSmoothingEnabled = view.coverArt
-        foeBase = ctx.getTransform()
-        for (const e of state.enemies) if (!e.invader) e.draw('#ff8a80', view)
-        ctx.restore()
+        try {
+            ctx.imageSmoothingEnabled = view.coverArt
+            foeBase = ctx.getTransform()
+            for (const e of state.enemies) {
+                if (e.invader) continue
+                // Las criaturas se colocan de forma absoluta. Los jefes y campeones
+                // intercalados necesitan la transformación inicial del lienzo.
+                if (e.draw !== Foe.prototype.draw) ctx.setTransform(foeBase)
+                e.draw('#ff8a80', view)
+            }
+        } finally {
+            ctx.restore()
+            foeBase = null
+        }
         foePass = 'bar'
         for (const e of plain) e.draw('#ff8a80', view)
         // Por encima de los cuerpos y las barras de la horda, debajo del jugador.
@@ -9139,82 +9371,32 @@ const classSelect = (() => {
 // clase guardada -> nombre de su tarjeta en la pantalla de clases (data-class-thumb / class.<x>.name)
 const CLASS_THUMB = { paladin: 'knight' }
 
-// ================= CABALLERO DEL MENÚ =================
-// En la pantalla de inicio (Andres v0.27): tu personaje con el set que tenés puesto en el Inventario y tu clase
-// guardada. Alas y vuelo solo si tenés puestas las Wings of Paladin. Sin aura: en la partida tampoco la tiene.
-const HERO_ARMOR = () => equippedArmor()
-// mismo corte que el CSS: desde ahí el paladín va a la izquierda con su nickname encima
-const WIDE_HERO = window.matchMedia?.('(min-width: 1600px) and (min-height: 600px)')
-
+// Mostrar el nivel y la experiencia locales sin dibujar al personaje en el lobby.
 const heroKnight = (() => {
     const canvas = dom.hero
     const c = canvas?.getContext('2d')
-    let img = new Image()
-    img.src = sheetOf(HERO_ARMOR().stage)
-    let raf = null
-    let still = false
-    const row = SHEET.anims.idle.row * 8 + 2 // quieto, mirando hacia abajo (S)
-    function paint(now) {
-        const W = canvas.clientWidth || 260
-        const H = canvas.clientHeight || 240
-        if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H }
-        c.clearRect(0, 0, W, H)
-        // con las alas completas el dibujo mide unos 2,2 d de ancho y 1,8 d de alto (de la punta del ala a los pies)
-        const d = Math.min(H * 0.46, W * 0.4) // un poco más chico: volando sube
-        const h = d * SHEET.hK // alto del cuadro del sprite
-        const cx = W / 2
-        // Andres: la corona con el master level va debajo de los pies, así que el caballero sube un poco para dejarle lugar
-        const showMl = H >= 90
-        const mlH = showMl ? mlBadgeSize(d).h : 0
-        const feet = showMl ? H - mlH - d * 0.07 - 6 : H * 0.96
-        // con las alas puestas vuela sobre su sombra; sin alas, parado en el piso con su sombra
-        const wings = wingsOn()
-        const lift = wings ? d * (FLIGHT.lift + FLIGHT.bob * Math.sin((now / 1000) * Math.PI * 2 * FLIGHT.hz)) : 0
-        if (!wings) {
-            c.fillStyle = 'rgba(0,0,0,.32)'
-            c.beginPath()
-            c.ellipse(cx, feet, d * 0.24, d * 0.06, 0, 0, Math.PI * 2)
-            c.fill()
-        }
-        if (wings) {
-            c.fillStyle = 'rgba(0,0,0,.28)'
-            c.beginPath()
-            c.ellipse(cx, feet, d * 0.3, d * 0.07, 0, 0, Math.PI * 2)
-            c.fill()
-            drawWings(c, cx, feet - lift - d * 1.35 * 0.43, d, lookWingsMax(), now / 1000)
-        }
-        if (img.complete && img.naturalWidth) {
-            const n = Math.floor(now / SHEET.anims.idle.ms) % SHEET.frames
-            const w = h * (SHEET.frameW / SHEET.frameH)
-            c.imageSmoothingEnabled = false
-            c.filter = knightGlow(HERO_ARMOR().stage) || 'none'
-            c.drawImage(img, n * SHEET.frameW, row * SHEET.frameH, SHEET.frameW, SHEET.frameH, cx - w / 2, feet - lift - h * SHEET.feet, w, h)
-            c.filter = 'none'
-        }
-        // Andres: arriba de la cabeza solo el nickname (sube y baja con él); la corona y el master level, quietos
-        // debajo de los pies, junto a la sombra
-        if (NICK && d >= 45) nickTag(cx, feet - lift - d * (wings ? 1.2 : 0.9), d) // sin alas, más cerca de la cabeza
-        if (showMl) mlBadge(cx, Math.round(feet + d * 0.07 + 4), d, W)
+    function paint() {
+        if (!c) return
+        const width=canvas.clientWidth||260, height=canvas.clientHeight||40
+        const ratio=Math.min(2,window.devicePixelRatio||1)
+        canvas.width=Math.round(width*ratio)
+        canvas.height=Math.round(height*ratio)
+        c.setTransform(ratio,0,0,ratio,0,0)
+        const d=137, top=Math.max(0,Math.round((height-mlBadgeSize(d).h)/2))
+        mlBadge(width/2,top,d,width)
+        canvas.setAttribute('aria-label','Master Lv. '+master.lv)
+        const bar=$('lobby-master-xp'), label=$('lobby-master-value')
+        const atMax=master.lv>=MASTER.max, goal=atMax?1:masterNeed(master.lv)
+        bar.max=goal
+        bar.value=atMax?goal:Math.floor(master.xp)
+        label.textContent=atMax?'Nivel máximo':bar.value+' / '+goal+' XP'
+        bar.setAttribute('aria-valuetext',label.textContent)
     }
     function mlBadgeSize(d) {
         // Andres: más grande (1,6 veces lo de antes)
         const fs2 = Math.round(Math.max(14, Math.min(22, d * 0.104)))
         const k = Math.max(3, Math.round(fs2 / 5))
         return { fs2, k, h: 10 * k }
-    }
-    function nickTag(cx, y, d) {
-        const fs = Math.round(Math.max(10, Math.min(15, d * 0.07)))
-        c.save()
-        c.textAlign = 'center'
-        c.textBaseline = 'alphabetic'
-        c.lineJoin = 'round'
-        c.font = `${fs}px "Press Start 2P", "TH Japanese", ui-monospace, monospace`
-        c.lineWidth = Math.max(3, fs * 0.38)
-        c.strokeStyle = 'rgba(12, 4, 8, 0.9)'
-        c.fillStyle = '#fff6e0'
-        c.strokeText(NICK, cx, y)
-        c.fillText(NICK, cx, y)
-        c.restore()
     }
     /** Corona en pixel art con el master level, en una cajita oscura.
         v0.34 (Andres: "modernizar las letras del cartel de Master Level"): marco de bronce y oro como el kit, corona con
@@ -9296,35 +9478,13 @@ const heroKnight = (() => {
         draw(num, tx + w1 + sp, f2, '#ffba64')
         c.restore()
     }
-    function loop(now) {
-        raf = requestAnimationFrame(loop)
-        if (!document.hidden && screens.mode.classList.contains('is-active')) paint(now)
-    }
     return {
         start() {
-            if (!c || raf) return
-            // con movimiento reducido queda quieto: un solo dibujo
-            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                still = true
-                img.addEventListener('load', () => paint(0))
-                document.fonts?.load?.('700 20px "TH Title"')?.then?.(() => paint(0), () => {})
-                WIDE_HERO?.addEventListener?.('change', () => paint(0))
-                paint(0)
-                return
-            }
-            raf = requestAnimationFrame(loop)
+            paint()
+            document.fonts?.load?.('700 20px "TH Title"')?.then?.(paint,paint)
+            window.addEventListener('resize',paint)
         },
-        /** Otro nickname o master level: con movimiento reducido hay que volver a dibujarlo. */
-        repaint() { if (still && c) paint(0) },
-        /** Otra armadura: baja la hoja nueva y recién ahí la cambia, así el caballero no desaparece un instante. */
-        reload() {
-            const next = new Image()
-            next.onload = () => {
-                img = next
-                if (still && c) paint(0)
-            }
-            next.src = sheetOf(HERO_ARMOR().stage)
-        },
+        repaint:paint, reload:paint
     }
 })()
 
@@ -9363,6 +9523,8 @@ function setupVolumeSliders() {
 function openOptions() {
     if (!inArena() || state.options || state.over || state.choice) return
     state.options = true
+    if (state.berserker) Berserker.metrics()
+
     sound?.music?.hold?.('options', true)
     clearInput()
     CreaturePicker.refresh()
@@ -9372,6 +9534,12 @@ function openOptions() {
 
 function closeOptions() {
     if (!state.options) return
+    if (state.berserker) {
+        const resumeAt=performance.now()
+        state.pausedMs+=Math.max(0,resumeAt-state.lastFrame)
+        state.lastFrame=resumeAt
+        state.berserker.last=0
+    }
     state.options = false
     sound?.music?.hold?.('options', false)
     dom.options.hidden = true
@@ -9498,9 +9666,7 @@ const nickDialog = (() => {
         input.addEventListener('input', () => { error.hidden = true })
         document.querySelectorAll('[data-nick-edit]').forEach((btn) => btn.addEventListener('click', () => open(true)))
         refresh()
-        // v0.31 (Andres: con el link de la Demo, en incógnito, el pedido de nickname salía encima de la Demo andando):
-        // con ?demo=1 no se pide; se pide al volver al menú principal, y después se elige la clase, y recién el lobby
-        if (!NICK && !demoLink()) open(false)
+        // BOSSFIGHT usa el apodo local si existe y deja entrar a los jugadores nuevos como Paladín.
     }
     return { init, open, refresh }
 })()
@@ -10338,33 +10504,30 @@ function setupHowtoOne(howto) {
 }
 
 
-// ================= CALIDAD Y RITMO AUTOMÁTICOS (v0.31, v0.33) =================
-// Solo en pantallas táctiles (en la compu nunca cambia nada):
-// - Ritmo (v0.33): la partida dibuja como mucho 60 cuadros por segundo. En las pantallas de 120 Hz (como el Poco M7
-//   Pro de Andres) el juego intentaba 120 y, cuando un cuadro no llegaba a tiempo, el celular saltaba a 60 o a 30:
-//   el contador iba de 120 a 60 a 30. Con el tope de 60 va parejo y gasta la mitad.
-// - Calidad: si aun así los cuadros tardan en promedio más de 19,5 ms (menos de ~51 por segundo) dos veces seguidas
-//   (unos 2 s cada vez), baja un escalón, y así hasta tres: 1) sin brillos difuminados del lienzo (shadowBlur: el aro
-//   del caballero, los rayos, los bordes); 2) los rayos de la estocada sin el halo azul ancho y con menos chispas;
-//   3) 30 cuadros por segundo parejos, que se ven mejor que saltar entre 30 y 60. Queda así hasta recargar la página.
-// ?quality=low o ?quality=high fuerzan la calidad; ?fpscap=0, 30 o 60 fuerzan el tope (también en la compu).
-// v0.33 (Andres, Poco): también vuelve a subir. Si anduvo holgado goodMs seguidos (o, en el tope de 30, pasaron probeMs),
-// prueba un escalón más arriba; si en trialMs vuelve a ir lento, baja otra vez y espera el doble antes de reintentar
-// (hasta maxWaitMs). Al empezar una partida no cuenta graceMs (el cartel del mapa y lo que se carga al principio).
-const QUALITY = { sampleMs: 700, minFrames: 8, slowMs: 19.5, verySlowK: 1.8, strikes: 2, capMs: 1000 / 60, lowCapMs: 1000 / 30, slackMs: 3,
+// ================= CALIDAD Y RITMO AUTOMÁTICOS =================
+// El reloj táctil apunta a 60 Hz y conserva la fracción de tiempo de pantallas
+// como las de 90 Hz. La calidad automática empieza por reducir brillos y chispas.
+// Solo fija el tope de 30 tras tres muestras lentas en el segundo escalón.
+// Vuelve a probar más calidad con una espera creciente si la prueba anterior falló.
+// ?quality=high evita ajustes. ?quality=low evita el escalón más alto.
+// ?fpscap=0, 30 o 60 tienen prioridad, también en la computadora.
+const QUALITY = { sampleMs: 700, minFrames: 8, slowMs: 19.5, verySlowK: 1.8, strikes: 2,
+    capStrikes: 3, capThresholdMs: 32.5, capMs: 1000 / 60, lowCapMs: 1000 / 30, slackMs: 3,
     goodK: 1.08, goodMs: 8000, probeMs: 8000, trialMs: 4000, maxWaitMs: 60000, graceMs: 2500 }
 const quality = (() => {
     let level = 0
     let sum = 0
     let n = 0
     let strikes = 0
-    let lastRun = -1e9
+    let lastRun = -Infinity, nextDue = 0, lastCap = 0
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams()
     const forced = q.get('quality')
     let bench = false
 
     const forcedCap = q.has('fpscap') ? Number(q.get('fpscap')) : bench ? 0 : null
-    const touch = () => Boolean(window.matchMedia?.('(pointer: coarse)').matches)
+    // Una sola consulta. El navegador sigue actualizando su propiedad matches.
+    const pointer = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)')
+    const touch = () => Boolean(pointer?.matches)
     function setLow(on = true) {
         // los dibujos siguen pidiendo su brillo, pero el lienzo lo ignora (sin tocar cada función de dibujo)
         for (const c of [ctx, introCtx]) {
@@ -10413,10 +10576,12 @@ const quality = (() => {
         strikes = 0
         sum = 0
         n = 0
-        tickMin = Infinity
     }
     /** Al empezar una partida: unos segundos sin medir (el cartel del mapa y lo que se carga al principio). */
-    function grace(now = clock()) { graceUntil = now + QUALITY.graceMs; sum = 0; n = 0; strikes = 0 }
+    function grace(now = clock()) {
+        graceUntil = now + QUALITY.graceMs
+        sum = n = strikes = good = lastCap = 0
+    }
     /** Solo para ?bench=1: pone la calidad en un escalón y puede volver atrás. */
     function benchLevel(lv) {
         if ((lv >= 1) !== (level >= 1)) setLow(lv >= 1)
@@ -10431,17 +10596,18 @@ const quality = (() => {
         return level >= 3 ? QUALITY.lowCapMs : QUALITY.capMs
     }
     /** true: este cuadro de la pantalla se saltea (llegó antes de tiempo para el tope). */
-    let lastTick = 0
-    let tickMin = Infinity // el cuadro más corto de la pantalla en esta muestra: cada cuánto refresca (60, 90, 120 Hz)
-    let refreshMs = 1000 / 60
+    // Mantener el plazo ideal conserva la fracción de cada refresco. En 90 Hz alterna
+    // uno y dos refrescos para llegar a 60. Si falta una señal, el atraso se limita
+    // a medio intervalo. Así no se acumula trabajo durante pausas o cambios de Hz.
     function skip(ts) {
-        const d = ts - lastTick
-        lastTick = ts
-        if (d > 4 && d < 50) tickMin = Math.min(tickMin, d)
         const cap = capMs()
-        if (!cap) return false
-        if (ts - lastRun < cap - QUALITY.slackMs) return true
+        if (!cap) { lastCap = 0; return false }
+        if (cap !== lastCap || ts < lastRun || ts - lastRun > cap * 3) {
+            nextDue = ts
+            lastCap = cap
+        } else if (ts < nextDue - QUALITY.slackMs || ts - lastRun < cap / 2 - 0.3) return true
         lastRun = ts
+        nextDue = Math.max(ts + cap / 2, nextDue + cap)
         return false
     }
     /** Lo llama la partida en cada cuadro que avanza, con cuánto tardó desde el anterior. */
@@ -10457,19 +10623,18 @@ const quality = (() => {
         // v0.33: muestras por tiempo (0,7 s), no por cantidad de cuadros: a 11 cuadros por segundo, 60 cuadros eran
         // más de 5 s y tardaba demasiado en reaccionar
         if (++n < QUALITY.minFrames || sum < QUALITY.sampleMs) return
-        refreshMs = Math.min(refreshMs, tickMin) // el más corto que se vio (con el juego trabado los cuadros llegan tarde)
-        tickMin = Infinity
-        // lo que tardaría un cuadro si llega a tiempo: con el tope de 60 en una pantalla de 90 Hz son 2 refrescos (22 ms),
-        // eso no es lento; lento es pasarse de eso (slowMs es para 60 Hz: 16,7 ms → 19,5 ms)
-        const cap = capMs()
-        const due = cap ? Math.max(refreshMs, Math.ceil((cap - QUALITY.slackMs) / refreshMs - 0.05) * refreshMs) : refreshMs
-        const late = due * (QUALITY.slowMs / (1000 / 60))
+        // Comparar promedios con la cadencia objetivo, incluso si cambió el refresco.
+        // El nivel 2 ya redujo los efectos. Solo limitar a 30 si la caída es sostenida
+        // y queda cerca o por debajo de 30. Los topes manuales siempre tienen prioridad.
+        const due = capMs() || QUALITY.capMs
+        const late = level >= 2 ? QUALITY.capThresholdMs : due * (QUALITY.slowMs / QUALITY.capMs)
         const avg = sum / n
-        strikes = avg > late ? strikes + 1 : 0
+        const canDown = level < 2 || forcedCap === null
+        strikes = canDown && avg > late ? strikes + 1 : 0
         const took = sum
         sum = 0
         n = 0
-        if (strikes >= QUALITY.strikes) {
+        if (strikes >= (level === 2 ? QUALITY.capStrikes : QUALITY.strikes)) {
             strikes = 0
             // muy lento (más del doble de lo que debería): baja dos escalones de una, pero a 30 solo desde el 2
             down(Math.min(level < 2 && avg > late * QUALITY.verySlowK ? level + 2 : level + 1, level >= 2 ? 3 : 2), now)
@@ -10481,7 +10646,13 @@ const quality = (() => {
         if (level > floor && good >= wait[level]) up(now)
     }
     const label = () => (level >= 1 ? ` · LOW${level >= 2 ? '+' : ''}` : '') + (capMs() >= QUALITY.lowCapMs - 1 ? ' · 30' : '')
-    return { frame, skip, label, benchLevel, grace, get low() { return level >= 1 }, get level() { return level } }
+    return {
+        frame, skip, label, benchLevel, grace,
+        get low() { return level >= 1 },
+        get level() { return level },
+        get touch() { return touch() },
+        get cap() { const ms = capMs(); return ms ? Math.round(1000 / ms) : 0 },
+    }
 })()
 // ================= FPS =================
 // Contador de cuadros por segundo, para medir en el celular si el juego anda fluido. Se prende con
@@ -10731,6 +10902,8 @@ const BENCH = (() => {
     return { on, frame, report, get done() { return i >= order.length } }
 })()
 
+
+
 const fpsMeter = (() => {
     let on = false
     let raf = null
@@ -10755,10 +10928,12 @@ const fpsMeter = (() => {
         const fps = Math.round((frames * 1000) / dt)
         const el = meter()
         if (el) {
+            let shown = fps
+
             el.textContent = BENCH.on ? `${fps} FPS · ${Math.round(worst)} ms\n${BENCH.report()}` : `${fps} FPS · ${Math.round(worst)} ms` + quality.label() + (PERF.on ? ` · ${PERF.report(frames)}` : '')
             if (BENCH.on) el.style.whiteSpace = 'pre'
-            el.classList.toggle('is-mid', fps >= 30 && fps < 50)
-            el.classList.toggle('is-low', fps < 30)
+            el.classList.toggle('is-mid', shown >= 30 && shown < 50)
+            el.classList.toggle('is-low', shown < 30)
         }
         frames = 0
         since = now
@@ -10766,6 +10941,7 @@ const fpsMeter = (() => {
     }
     function set(value, save = true) {
         on = Boolean(value)
+
         if (save) {
             try { localStorage.setItem(FPS_KEY, on ? 'on' : 'off') } catch (e) { /* sin localStorage */ }
         }
@@ -10782,6 +10958,7 @@ const fpsMeter = (() => {
         prev = 0
         worst = 0
         if (on) raf = requestAnimationFrame(tick)
+
     }
     function init() {
         let saved = true
@@ -10847,19 +11024,21 @@ function registerApp() {
  * un consejo por vez entra por la derecha, se queda a la vista (si no entra en la pantalla, se corre despacio para
  * leerlo entero) y sale por la izquierda; después viene el siguiente. Cubren lo que decía la línea de controles.
  */
+function duelText(es, en, pt, fr, ja) {
+    switch (globalThis.I18n?.lang) {
+        case 'en': return en
+        case 'pt': return pt
+        case 'fr': return fr
+        case 'ja': return ja
+        default: return es
+    }
+}
 const TIPS = [
-    () => L('Move with the arrows or WASD. On a phone, drag your finger on the map.', 'Movete con las flechas o WASD. En el celular, arrastrá el dedo por el mapa.', '矢印キーかWASDで移動。スマホではマップの上を指でドラッグ。'),
-    () => L('The sword hits the nearest rat by itself: you just move.', 'La espada le pega sola a la rata más cercana: vos solo movete.', '剣は一番近いネズミを自動で攻撃。あなたは動くだけ。'),
-    () => L('<kbd>Space</kbd> or ⚡: class skill when its bar is full. It calls the divine guardian.', '<kbd>Espacio</kbd> o ⚡: habilidad de clase cuando su barra está llena. Llama al guardián divino.', '<kbd>Space</kbd> か ⚡：ゲージが満タンでクラススキル。聖なる守護者を呼ぶ。'),
-    () => L('<kbd>Shift</kbd> or 🌀: roll to get out of a pile of rats.', '<kbd>Shift</kbd> o 🌀: rodá para salir de un montón de ratas.', '<kbd>Shift</kbd> か 🌀：ローリングでネズミの群れから離れる。'),
-    () => L('When you level up, pick a gear piece with <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd>.', 'Al subir de nivel elegís una pieza de equipo con <kbd>1</kbd>, <kbd>2</kbd> o <kbd>3</kbd>.', 'レベルアップしたら <kbd>1</kbd>・<kbd>2</kbd>・<kbd>3</kbd> で装備を選ぶ。'),
-    () => L('🍗 Only chicken legs heal you.', '🍗 Solo los muslos de pollo te curan.', '🍗 回復できるのは骨付きチキンだけ。'),
-    () => L('Colored rats leave effects: ice freezes you and fire burns you.', 'Las ratas de color dejan efectos: el hielo te congela y el fuego te quema.', '色付きのネズミは効果を残す：氷は凍らせ、炎は燃やす。'),
-    () => L('Walk near the gems to collect experience.', 'Pasá cerca de las gemas para juntar experiencia.', '宝石の近くを通って経験値を集める。'),
-    () => L('At 15:00 the boss arrives: keep some health for the end.', 'A los 15:00 llega el jefe: guardá vida para el final.', '15:00 でボスが来る：最後のために体力を残そう。'),
-    () => L('<kbd>Tab</kbd> opens the big minimap.', '<kbd>Tab</kbd> abre el minimapa grande.', '<kbd>Tab</kbd> で大きなミニマップ。'),
-    () => L('<kbd>M</kbd> or 🔊 turns the sound on or off. <kbd>Esc</kbd> opens Options.', '<kbd>M</kbd> o 🔊 prende o apaga el sonido. <kbd>Esc</kbd> abre las Opciones.', '<kbd>M</kbd> か 🔊 でサウンドのオン・オフ。<kbd>Esc</kbd> でオプション。'),
-    () => L('Every match adds Master Lv. XP, which unlocks items in the Inventory.', 'Cada partida suma XP de Master Lv., que desbloquea cosas del Inventario.', '毎試合 Master Lv. の経験値が増え、インベントリのアイテムが解放される。'),
+    () => duelText('Salí del rojo antes del golpe. La espada ataca sola.', 'Get out of the red before the hit. Your sword attacks automatically.', 'Saia do vermelho antes do golpe. A espada ataca sozinha.', 'Sors de la zone rouge. Ton épée attaque automatiquement.', '赤い所から離れよう。剣は自動で攻撃する。'),
+    () => duelText('Movete con WASD o arrastrá el dedo en el mapa.', 'Use WASD or drag on the map to move.', 'Use WASD ou arraste o dedo no mapa.', 'Déplace-toi avec WASD ou glisse le doigt sur la carte.', 'WASDかドラッグで移動。'),
+    () => duelText('Esquivá con <kbd>Shift</kbd> o 🌀. Lanzá el poder con <kbd>Espacio</kbd> o ⚡.', 'Dodge with <kbd>Shift</kbd> or 🌀. Use your skill with <kbd>Space</kbd> or ⚡.', 'Desvie com <kbd>Shift</kbd> ou 🌀. Use a habilidade com <kbd>Espaço</kbd> ou ⚡.', 'Esquive avec <kbd>Shift</kbd> ou 🌀. Utilise <kbd>Espace</kbd> ou ⚡ pour ton pouvoir.', '<kbd>Shift</kbd>か🌀で回避。<kbd>Space</kbd>か⚡でスキル発動。'),
+    () => duelText('El titán se enfurece al 66 % y al 33 % de vida.', 'The titan enrages at 66% and 33% health.', 'O titã fica furioso com 66% e 33% de vida.', 'Le titan enrage à 66 % et 33 % de vie.', 'タイタンのHPが66%と33%になると怒りが増す。'),
+    () => duelText('Pausá con <kbd>Esc</kbd> o en Opciones para ver el rendimiento.', 'Pause with <kbd>Esc</kbd> or Options to check performance.', 'Pause com <kbd>Esc</kbd> ou em Opções para ver o desempenho.', 'Mets en pause avec <kbd>Esc</kbd> ou Options pour voir les performances.', '<kbd>Esc</kbd>かオプションで一時停止してFPSを確認。'),
 ]
 const TIP = { inMs: 700, holdMs: 4200, readPxS: 55, outMs: 700, gapMs: 400 }
 const TIP_EMO = /((?:\p{Extended_Pictographic}|[\u2600-\u27BF\u2B50])\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*)/gu
@@ -10913,14 +11092,12 @@ function init() {
     menuBackground.start()
     setupControls()
     CreaturePicker.setup()
-    dom.modeButtons.forEach((btn) => btn.addEventListener('click', () => (btn.dataset.mode === 'single' ? runSelect.open() : btn.dataset.mode === 'afk' && screens.afk ? afkSelect.open()
-        : btn.dataset.mode === 'demoplay' ? (ENABLE_DEMO_PLAY && secretDemo.tap(btn)) : btn.dataset.mode === 'buy' ? buyCard.tap(btn) : btn.dataset.mode === 'ngplus' && btn.classList.contains('is-locked') ? ngLockedCard.tap(btn) : btn.dataset.mode === 'full' && ENABLE_FULL_MODE ? secretFull.tap(btn) : startGame(btn.dataset.mode))))
-    levelSelect.setup()
-    runSelect.setup()
-    classSelect.setup()
-    afkSelect.setup()
-
-
+    // El resto de las tarjetas solo abre el aviso de mantenimiento en lobby.js.
+    for (const btn of dom.modeButtons) {
+        if (['berserker','berserker-auto'].includes(btn.dataset.mode)) {
+            btn.addEventListener('click',()=>startGame(btn.dataset.mode))
+        }
+    }
     dom.leaveButton.addEventListener('click', goToMenu)
 
     // Inventario: armaduras, espada, escudo y alas que se desbloquean con el master level (reemplaza al botón Paladín / Clásica)
@@ -10928,22 +11105,19 @@ function init() {
     try { skillsDialog.init() } catch (_) { /* es solo de muestra: si falla, el menú sigue igual */ }
     try { wikiDialog.init() } catch (_) { /* la Wiki es solo texto: si falla, el menú sigue igual */ }
     try { tcDialog.init() } catch (_) { /* Titan Coins es solo de muestra: si falla, el menú sigue igual */ }
-    try { wipeDialog.init() } catch (_) { /* si falla, Opciones sigue igual */ }
+    document.querySelectorAll('[data-wipe-open]').forEach(btn=>{btn.hidden=true})
     dom.reviveChest?.addEventListener('click', reviveTap)
-    dom.againButton?.addEventListener('click', () => dom.againButton.dataset.revive === '1' ? revivePlayer() : state.demo ? startGame(state.demo.manual ? 'demoplay' : 'demo', null, state.demo.art) : startGame(state.afk ? 'afk' : state.full ? 'full' : 'single', Number(dom.againButton.dataset.ng) || 0))
+    dom.againButton?.addEventListener('click', () => state.berserker ? startGame(state.demo.manual ? 'berserker' : 'berserker-auto') : dom.againButton.dataset.revive === '1' ? revivePlayer() : state.demo ? startGame(state.demo.manual ? 'demoplay' : 'demo', null, state.demo.art) : startGame(state.afk ? 'afk' : state.full ? 'full' : 'single', Number(dom.againButton.dataset.ng) || 0))
     updateNgCard()
+
     fpsMeter.init()
     fullscreen.init()
     touchStick.init()
     document.querySelectorAll('[data-version]').forEach((el) => { el.textContent = `v${GAME_VERSION} alpha` })
-
-    xmasDecor()
-    xmasBurst.init()
-    try { rankCard.init() } catch (_) { /* la tarjeta es un adorno: si falla, el menú sigue igual */ }
-    I18n.onChange?.(xmasDecor)
     nickDialog.init()
-    menuSizes.init()
+    // Las tarjetas de mantenimiento toman el alto del contenido actual.
     registerApp()
+    Berserker.setup()
     // idioma: al cambiarlo se vuelven a escribir los textos que arma el juego (los del HTML los cambia I18n)
     setupLanguage(() => {
         updateNgCard()
@@ -10951,7 +11125,6 @@ function init() {
         skillsDialog.refresh()
         wikiDialog.refresh()
         tcDialog.refresh()
-        wipeDialog.refresh()
         nickDialog.refresh()
         classSelect.refreshButton()
         if (state.player) updateGearBar()
@@ -10960,20 +11133,354 @@ function init() {
     })
     dom.menuButton?.addEventListener('click', goToMenu)
     startTips() // consejos que se desplazan abajo del mapa (v0.27)
-    // ?demo=1 en la URL arranca la demo directo, sin tocar nada; recién cuando se va la pantalla de "Conectando al
-    // servidor" (v0.30, Andres), así la música, el cartel del mapa y el reloj no empiezan detrás de la barra
-    if (meadowPreview) (window.TitanBoot?.whenShown ?? ((fn) => fn()))(() => startGame('afk'))
-    else if (demoLink()) (window.TitanBoot?.whenShown ?? ((fn) => fn()))(() => startGame('demo', null, CreatureArt.fromURL(location.search)))
-    // la primera vez (Andres v0.27): con el nickname ya puesto y sin clase guardada, se elige la clase antes del lobby
-    // Volver del Bestiario también debe respetar a quien salió de la selección sin elegir clase.
-    else if (NICK && !playerClass.chosen && !window.TitanBoot?.returningToLobby) classSelect.open()
     return ready // la barra de "Conectando al servidor" espera a que esté todo listo
 }
+
+// BOSSFIGHT sin recompensas de Master. Configuración de cámara y métricas sin activar herramientas de desarrollo.
+const Berserker = (() => {
+    // Gradual tras alerta. La distancia es idéntica en el duelo manual y en la demostración.
+    const cam='gradual', distance=.40, battleZoom=1-distance, alertDelayMs=1300
+    const phases = [
+        {at:1,pace:1,wind:1,speed:1,get title(){return duelText('I · Desafío', 'I · Challenge', 'I · Desafio', 'I · Défi', 'I · 挑戦')}},
+        {at:.66,pace:.57,wind:.87,speed:1.38,get title(){return duelText('II · Furia', 'II · Fury', 'II · Fúria', 'II · Fureur', 'II · 怒り')}},
+        {at:.33,pace:.31,wind:.71,speed:1.75,title:'III · Berserker'}
+    ]
+    const chargeLength = t => BOSS.lungeSpeedK*t.speed*BOSS.lungeForMs/1000 + t.size
+    const chargeHalfWidth = t => .4*t.size
+    function inLane(t,to){
+        const dx=to.x-t.chargeOrigin.x, dy=to.y-t.chargeOrigin.y
+        const c=Math.cos(t.lungeAngle), s=Math.sin(t.lungeAngle)
+        const along=dx*c+dy*s
+        return along>=0 && along<=chargeLength(t) && Math.abs(dy*c-dx*s)<=chargeHalfWidth(t)
+    }
+    function pattern(fallback,dist,waveReady=true) {
+        const b=state.berserker
+        // Las aperturas de segunda y tercera fase se reconocen incluso al luchar cuerpo a cuerpo.
+        if(b.phase===2 && !b.sequence && dist<BOSS.charge.reach) return 'charge'
+        if(b.phase===3) {
+            const move=['wave','charge','slash','slash'][b.sequence%4]
+            if(move==='wave' && !waveReady) return fallback
+            if(dist<BOSS[move].reach) return move
+        }
+        return fallback
+    }
+    const select = id => document.getElementById(id)
+    const summary = b => {
+        const rows = b.samples.filter(x=>x.ms>0)
+        const stat = a => {
+            const ms=a.map(x=>x.ms).sort((x,y)=>x-y), n=ms.length
+            const q=v=>n ? +(ms[Math.min(n-1,Math.ceil(n*v)-1)].toFixed(2)) : null
+            return {frames:n,fps:n?+(1000*n/ms.reduce((s,v)=>s+v,0)).toFixed(1):null,p95:q(.95),p99:q(.99),over25:n?+(100*ms.filter(v=>v>25).length/n).toFixed(1):null,over40:n?+(100*ms.filter(v=>v>40).length/n).toFixed(1):null,cpuMean:n?+(a.reduce((s,v)=>s+v.cpu,0)/n).toFixed(2):null}
+        }
+        return {all:stat(rows),phases:[0,1,2,3,4].map(p=>({phase:p,...stat(rows.filter(x=>x.phase===p))}))}
+    }
+    // El primer golpe de la horda coincide con el repunte tras la caída de intensidad en el 00:52.
+    // Usar el reloj de reproducción. Si el navegador impide reproducir audio, avanzar con el tiempo
+    // activo del duelo, sin acumular las pausas. Una vuelta de la pista nunca duplica oleadas.
+    const firstWaveMs = 52800
+    const waveInterval = 16 * 60000 / 95
+    const maxAdds = 16
+    function waveClock(w,elapsed,position) {
+        const raw = Math.round(position * 1000)
+        if (Number.isFinite(raw) && raw > w.lastRaw && raw <= elapsed + 2000) {
+            w.lastAudio = elapsed
+            w.lastRaw = raw
+            w.time = Math.max(w.time, raw)
+            w.source = 'music'
+        } else if (w.lastRaw === 0 || elapsed - w.lastAudio > 1400) {
+            w.time = Math.max(w.time, w.lastRaw + (elapsed - w.lastAudio))
+            w.source = 'game'
+        }
+        return w.time
+    }
+    function newWaves() {
+        return {time:0,lastAudio:0,lastRaw:0,source:'game',
+            number:0,next:firstWaveMs,cleared:0,announced:false,openAt:null,side:0}
+    }
+    function deployWave(b,now) {
+        const w = b.waves, p = state.player
+        const count = Math.min(8 + Math.min(2,w.number) * 2,
+            maxAdds - state.enemies.filter(e=>e.duelMinion && !e.dead).length)
+        // Dos flancos abiertos dejan libres los otros dos. Usar la vista real para que las
+        // siluetas aparezcan junto al borde incluso en formato vertical y al esquivar.
+        const cam = anchor(p)
+        const world = state.world * b.zoom
+        const sx = dom.canvas.width / world, sy = dom.canvas.height / world
+        const cx = p.x + p.size/2, cy = p.y + p.size/2
+        const vertical = sy > sx
+        const size = SIZE * FOE_KINDS.bat.size
+        const spawned = []
+        for (let i=0; i<count; i++) {
+            const side = (i%2===0 ? -1 : 1)
+            const index = Math.floor(i/2)
+            const along = (index+.5) / Math.ceil(count/2) - .5
+            const band = along*.68 + side*(w.number%2 ? .07 : -.07)
+            const edge = side*(.465 + (index%2)*.035)
+            let x = cam.x + sx*(vertical ? band : edge)
+            let y = cam.y + sy*(vertical ? edge : band+.035)
+            const dist = Math.hypot(x-cx,y-cy)
+            if (dist<.32) {
+                if (vertical) y=cy+side*.32
+                else x=cx+side*.32
+            }
+            const bat = new Foe(++state.waves.n, DEMO.foeLevel, PLAIN,{x:x-size/2,y:y-size/2},'bat')
+            bat.duelMinion = true
+            bat.duelWave = w.number+1
+            bat.expireAt = now+14500
+            bat.hp = bat.maxHp = 2600 + Math.min(2,w.number)*300
+            bat.speed = Math.min(.29,Math.hypot(x-cx,y-cy)/(2.8+.45*(index%3)))
+            bat.dmg = .95
+            bat.biteAt = now+950
+            bat.xp = 0
+            spawned.push(bat)
+        }
+        state.enemies.push(...spawned)
+        w.number++
+        w.openAt = now
+        w.side = vertical ? 1 : 0
+        w.announced = false
+        w.next = firstWaveMs + w.number*waveInterval
+        b.events.push({type:'horde',number:w.number,time:now-b.at,source:w.source,
+            music:w.time/1000,spawned:spawned.length,active:state.enemies.filter(e=>e.duelMinion&&!e.dead).length})
+        state.hudAt=null
+        if(w.number===1) sound?.titan?.('voice')
+    }
+    function wavesStep(b,now,elapsed,position) {
+        const w=b.waves, time=waveClock(w,elapsed,position)
+        if (b.ending || b.titan.dead || state.player.dead) return
+        if (w.number) {
+            for(const e of state.enemies) if(e.duelMinion && !e.dead && now>=e.expireAt) {
+                e.dead=true
+                e.diedAt=now
+            }
+        }
+        if (!w.announced && time>=w.next-2526 && time<w.next) {
+            w.announced=true
+            w.side=dom.canvas.height>dom.canvas.width ? 1 : 0
+            if(!w.number) showMapMessage(duelText('La horda se acerca','The horde approaches','A horda se aproxima','La horde approche','大群が来る'),1900)
+        }
+        if(time>=w.next) deployWave(b,now)
+    }
+    // Resplandor violeta en los bordes de entrada, por debajo de criaturas y zonas rojas.
+    function drawWaveEdges(view) {
+        const b=state.berserker, w=b?.waves
+        if (!w || b.ending) return
+        const before=w.next-w.time, after=w.openAt===null ? Infinity : view.time-w.openAt
+        const strength=after<1000 ? 1-after/1000 : before>0 && before<=2526 ? (1-before/2526)*.7 : 0
+        if(strength<=0) return
+        const width=dom.canvas.width,height=dom.canvas.height
+        const depth=Math.min(width,height)*.16
+        ctx.save()
+        if (w.side) {ctx.translate(width,0);ctx.rotate(Math.PI/2)}
+        const wide=w.side ? height : width, tall=w.side ? width : height
+        for(let side=0;side<2;side++) {
+            ctx.save()
+            if(side) {ctx.translate(wide,tall);ctx.rotate(Math.PI)}
+            const light=ctx.createLinearGradient(0,0,depth,0)
+            light.addColorStop(0,'rgba(205,155,255,.88)')
+            light.addColorStop(.3,'rgba(148,63,248,.54)')
+            light.addColorStop(1,'rgba(75,20,140,0)')
+            ctx.globalAlpha=strength
+            ctx.fillStyle=light
+            ctx.fillRect(0,0,depth,tall)
+            ctx.fillStyle='#f4e0ff'
+            for(let i=0;i<22;i++) {
+                const u=(i*.618+w.time/1100)%1
+                ctx.globalAlpha=strength*(1-u)
+                ctx.fillRect(Math.round(u*depth),Math.round((i+.5)*tall/22+Math.sin(i+u*3)*7),3+i%4,2)
+            }
+            ctx.restore()
+        }
+        ctx.restore()
+    }
+    function start(now,mode) {
+        const p=state.player, size=SIZE*BOSS.sizeK*.82
+        let spot=Terrain.nearestSpot(p.x+.14,p.y-.30,size)
+        const titan=new Boss(spot,now,{id:'berserker',scale:.82,hpK:36,speedK:.65,dmgK:2.30,invader:true,reachK:1})
+        titan.label='BERSERKER'; titan.team='foes'; titan.eclipse=true; titan.bornAt=now
+        // El titán empieza solo y sus ataques siempre se anuncian en rojo.
+        state.enemies=[titan]
+        p.nextUltimateAt=now; p.ultimate=1
+        state.demo.startAt=clock(); state.hudAt=null; state.mapIntro=null; state.food=[]; state.gems=[]; state.magnets=[]; state.shadowPreview=null
+        state.berserker={mode,cam,distance,titan,at:clock(),phase:0,zoom:1,samples:[],events:[],last:0,hudAt:0,ending:null,cue:null,viewW:innerWidth,viewH:innerHeight}
+        titan.shieldUntil=Infinity; titan.busyUntil=now+6000; titan.nextAttackAt=now+6000; titan.nextWaveAt=now+6500
+        state.berserker.waves=newWaves()
+        sound?.music?.play?.('berserker')
+        sound?.music?.restartDuel?.()
+        sound?.titan?.('warning')
+        updateAfkBadge()
+        showMapMessage(duelText('BOSSFIGHT · Un guerrero contra un coloso', 'BOSSFIGHT · One knight against a titan', 'BOSSFIGHT · Um guerreiro contra um titã', 'BOSSFIGHT · Un guerrier face au titan', 'BOSSFIGHT · 騎士と巨人'),2500)
+        select('bers-hud').textContent='— FPS'
+        select('bers-hud').hidden=false
+        select('bers-results').hidden=false
+    }
+    function phaseSettings(){return phases[Math.max(0,(state.berserker?.phase||1)-1)]}
+    function step(now,dt){
+        const b=state.berserker, t=b.titan
+        if (b.ending) {
+            b.zoom=1+(b.ending.zoom-1)*Math.pow(1-clamp((now-b.ending.at)/2000,0,1),3)
+            if(now>=b.ending.at+2300) {
+                state.over=true
+                const left=Math.ceil(100*b.titan.hp/b.titan.maxHp)
+                dom.endTitle.textContent=b.ending.won?duelText('¡BERSERKER derrotado!', 'BERSERKER defeated!', 'BERSERKER derrotado!', 'BERSERKER vaincu !', 'BERSERKERを倒した！'):duelText('El guerrero cayó · Titán al ', 'Defeat · Titan HP ', 'Derrota · Vida do titã ', 'Défaite · Vie du titan ', '敗北 · 巨人のHP ')+left+' %'
+                const m=summary(b).all
+                select('bers-hud').hidden=true
+                const details=select('bers-end-details')
+                if(details) details.textContent=duelText('Duelo sin XP de Master','No Master XP for duels','Duelo sem XP de Mestre','Duel sans XP de maître','マスター経験値なし')
+                dom.endText.textContent=`${duelText('Oleadas','Waves','Ondas','Vagues','ウェーブ')} ${b.waves.number} · ${duelText('Bajas','Kills','Baixas','Éliminations','撃破')} ${b.waves.cleared} · ${fmtTime(b.ending.at-b.at)} · ${m.fps??'—'} FPS · P95 ${m.p95??'—'} ms`
+                dom.againButton.textContent=duelText('Repetir duelo', 'Retry duel', 'Repetir duelo', 'Rejouer le duel', '再戦'); dom.againButton.disabled=false; dom.againButton.dataset.revive=''
+                if(dom.revive) dom.revive.hidden=true
+                dom.matchEnd.hidden=false
+            }
+            return
+        }
+        const elapsed=now-b.at, mp=sound?.music?.position||0
+        if(!b.phase && elapsed<alertDelayMs) waveClock(b.waves,elapsed,mp)
+        if(!b.phase && elapsed>=alertDelayMs) {
+            b.cue='tiempo'
+            b.phase=1
+            b.events.push({type:'reveal',time:elapsed,music:mp,source:b.cue,lateMs:null})
+            t.shieldUntil=now+900; t.busyUntil=now+1000; t.nextAttackAt=now+1600; t.nextWaveAt=now+2100
+            state.bossIntro={name:'BERSERKER',title:duelText('Un duelo contra el titán', 'A duel with the titan', 'Um duelo contra o titã', 'Un duel contre le titan', '巨人との戦い')}; state.bossIntroAt=now
+            sound?.titan?.('cry')
+            showMapMessage(phases[0].title,3000)
+        }
+        if (b.phase) {
+            const target=t.hp/t.maxHp<=.33?3:t.hp/t.maxHp<=.66?2:1
+            if(target>b.phase){
+                b.phase=target; b.sequence=0; t.enraged=true
+                b.events.push({type:'phase',phase:target,time:elapsed,music:mp})
+                state.quake={at:now,ms:600,px:5}; sound?.titan?.('cry'); showMapMessage(phaseSettings().title,2400)
+                // la aceleración se aplica al siguiente aviso, sin acortar un ataque ya avisado.
+                if(!t.attack) t.nextAttackAt=Math.min(t.nextAttackAt,now+650)
+            }
+            if(!t.attack && !(now < (t.lungeUntil||0))) t.speed=t.baseSpeed*phaseSettings().speed
+            if(!t.dead) bossRules(now)
+            if(!b.ending) wavesStep(b,now,elapsed,mp)
+        }
+        // Curva original de «Gradual tras alerta». El seguimiento mueve el centro, sin cambiar la escala.
+        if (b.phase && b.zoom>battleZoom) {
+            b.zoom+=(battleZoom-b.zoom)*(1-Math.exp(-dt*2.8))
+            if (b.zoom-battleZoom<.0005) b.zoom=battleZoom
+        }
+        updateMatchTimer(now)
+    }
+    function finish(now,won){
+        const b=state.berserker
+        if(!b||b.ending)return
+        b.ending={at:now,won,zoom:b.zoom}
+        for(const e of state.enemies) if(e.duelMinion&&!e.dead){e.dead=true;e.diedAt=now}
+        state.enemies=state.enemies.filter(e=>!e.duelMinion)
+        state.hudAt=null
+        updateMatchTimer(now)
+        b.events.push({type:won?'victory':'defeat',time:now-b.at,music:sound?.music?.position||0})
+        state.projectiles=[]; state.gems=[]; clearInput()
+        sound?.music?.play?.(won?'dark':'menu')
+        if(won) sound?.fanfare?.()
+        showMapMessage(won?duelText('El coloso ha caído', 'The titan has fallen', 'O titã caiu', 'Le titan est tombé', '巨人を倒した'):duelText('El Paladín ha caído', 'The Paladin has fallen', 'O Paladino caiu', 'Le paladin est tombé', 'パラディンが倒れた'),2300)
+    }
+    // Altos en píxeles CSS. El bloque de recursos combina vida y recargas en una sola columna.
+    const hudSizes = {
+        normal:{size:'normal',w:156,name:33,life:26,skills:22,gap:15},
+        small:{size:'small',w:128,name:30,life:22,skills:20,gap:11},
+        short:{size:'short',w:120,name:27,life:21,skills:18,gap:8}
+    }
+    const hudSize=(w,h)=>h<380 ? hudSizes.short : w<540 ? hudSizes.small : hudSizes.normal
+    // Extensión superior de las alas del set completo. Usar el máximo de los 24 cuadros evita que el nombre salte.
+    const wingRise=1.94
+    const topReserve=h=>compact()?(h<380?42:58):Math.min(134,Math.floor(h*.26))
+    function anchor(p){
+        const b=state.berserker,t=b.titan
+        const a={x:p.x+p.size/2,y:p.y+p.size/2}
+        const strength=b.phase?Math.min(1,(1-b.zoom)/.28):0
+        const k=.34*strength
+        const world=state.world*b.zoom, scale=state.cssScale || 1
+        const span=dom.canvas.height/world, spanX=dom.canvas.width/world
+        const centerY=a.y+(t.y+t.size*.35-a.y)*k
+        const top=t.y+t.size*.95-.48
+        const correction=clamp(centerY-top-span*.33,0,span*.17)
+        // Reservar sitio para las alas y ambas barras. El margen de vuelo es estable durante el aleteo.
+        const height=dom.canvas.height*scale, h=hudSize(dom.canvas.width*scale,height)
+        const s=p.size*world*scale, d=s*SPRITE_ZOOM*p.scale
+        const lower=height-h.life-h.skills-h.gap-8-s*.45
+        const upper=topReserve(height)+h.name+(wingRise+FLIGHT.lift+FLIGHT.bob)*d-s*.45+8
+        const ideal=(a.y-centerY+correction*strength)*world*scale+height/2
+        const cy=clamp(ideal,Math.min(upper,lower),lower)
+        return {x:a.x+clamp((t.x+t.size/2-a.x)*k,-spanX*.33,spanX*.33),
+            y:a.y+clamp((height/2-cy)/(world*scale),-span*.33,span*.33)}
+    }
+    function heroHud(x,feet,d,width,height) {
+        const h=hudSize(width,height)
+        const left=clamp(Math.round(x-h.w/2),4,Math.max(4,width-h.w-4))
+        const nameY=clamp(Math.floor(feet-wingRise*d)-h.name-4,topReserve(height),height-h.name-h.life-h.skills-12)
+        const lifeY=clamp(Math.ceil(feet)+h.gap,nameY+h.name+2,height-h.life-h.skills-4)
+        return {size:h.size,x:left,nameY,lifeY,skillsY:lifeY+h.life}
+    }
+    function indicator(view){
+        const b=state.berserker,p=state.player, t=b.titan
+        if(b.ending||!p||p.dead)return
+        const x=(p.x+p.size/2)*view.world-view.camX,y=(p.y+p.size/2)*view.world-view.camY
+        ctx.save();ctx.strokeStyle='rgba(255,219,131,.82)';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y,Math.max(10,p.size*view.world*.57),Math.max(5,p.size*view.world*.27),0,0,Math.PI*2);ctx.stroke()
+        const bx=(t.x+t.size/2)*view.world-view.camX,by=(t.y+t.size/2)*view.world-view.camY
+        const w=dom.canvas.width,h=dom.canvas.height
+        if(bx<10||bx>w-10||by<10||by>h-10){const ax=clamp(bx,16,w-16),ay=clamp(by,48,h-20);ctx.translate(ax,ay);ctx.rotate(Math.atan2(by-ay,bx-ax));ctx.fillStyle='#ff6155';ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(-7,-6);ctx.lineTo(-7,6);ctx.closePath();ctx.fill()}
+        ctx.restore()
+    }
+    function attack(kind,now,windMs){
+        const b=state.berserker
+        b.sequence=(b.sequence||0)+1
+        b.events.push({type:'attack',kind,phase:b.phase,time:now-b.at,windMs})
+    }
+    const compact=()=>innerWidth<=960 || innerHeight<=560
+    function frame(ts,cpu){
+        const b=state.berserker
+        if(!b)return
+        const previous=b.last,ms=ts-previous; b.last=ts
+        if(previous && ms>0) {
+            if(ms>=250)b.events.push({type:'stutter',time:clock()-b.at,ms,phase:b.phase})
+            if(b.samples.length<40000) b.samples.push({ms,cpu,phase:b.ending?4:b.phase,cap:quality.cap,quality:quality.level,zoom:+b.zoom.toFixed(3)})
+            else b.truncated=true
+        }
+        if(ts-b.hudAt>1000 || b.hudSecond!==Math.floor(b.waves.time/1000)){
+            b.hudSecond=Math.floor(b.waves.time/1000)
+            b.hudAt=ts
+            const a=b.samples.slice(-120),avg=a.length?(1000*a.length/a.reduce((s,v)=>s+v.ms,0)).toFixed(0):'—'
+            const w=b.waves
+            const mark=(w.source==='music'?'♫ ':'◷ ')+fmtTime(b.hudSecond*1000)
+            select('bers-hud').textContent=compact() ? `${mark} · ${avg} FPS · ×${w.number}` : `${mark} · ${avg} FPS · ${Math.round(b.zoom*100)}% zoom`
+        }
+    }
+    function metrics(){
+            const b=state.berserker
+            if(!b) return
+            b.last=0
+            const m=summary(b).all
+            select('bers-results').textContent=`${b.waves.source==='music'?'♫':'◷'} ${(b.waves.time/1000).toFixed(1)} s · ${duelText('Oleada','Wave','Onda','Vague','ウェーブ')} ${b.waves.number} · ${m.fps??'—'} FPS · P95 ${m.p95??'—'} ms · >25 ms ${m.over25??'—'}% · ${m.frames} frames`
+    }
+    function setup(){
+        document.addEventListener('visibilitychange',()=>{
+            const b=state.berserker
+            if(!b || state.over)return
+            b.last=0
+            if(document.hidden){
+                b.events.push({type:'background',time:clock()-b.at})
+                openOptions()
+            }
+        })
+        window.addEventListener('resize',()=>{
+            const b=state.berserker
+            if(b&&!state.over)b.events.push({type:'resize',time:clock()-b.at,viewport:[innerWidth,innerHeight]})
+        })
+        // Ocultar configuración ajena al duelo. El motor y recursos son los de Titan Horde.
+        document.body.classList.add('berserker-site')
+    }
+    return {start,step,finish,anchor,heroHud,indicator,drawWaveEdges,attack,pattern,chargeLength,chargeHalfWidth,inLane,compact,frame,metrics,setup,pace:()=>phaseSettings().pace,wind:()=>phaseSettings().wind,summary}
+})()
 
 // arranca cuando la persona aprieta "Conectar al servidor" (v0.28, Andres); sin esa pantalla, enseguida
 if (new URLSearchParams(location.search).has('bestiario')) {
     const book = document.createElement('script')
-    book.src = './bestiario.js?v=3991'
+    book.src = './bestiario.js?v=3993'
     document.head.append(book)
 } else if (window.TitanBoot) window.TitanBoot.start(init)
 else init()
