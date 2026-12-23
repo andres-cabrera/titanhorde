@@ -80,7 +80,7 @@ const ARENA_FOE = { power: 2 } // solo para el cartel del cambio de arena (las a
 const BONUS_PCT = Math.round((ARENA_FOE.power - 1) * 100)
 // Versión del juego que se ve en el menú y, muy tenue, en la partida. Sube el número de después del punto con cada
 // PR que se publica (PR 17 = 0.17, PR 18 = 0.18…).
-const GAME_VERSION = '0.40.0'
+const GAME_VERSION = '0.40.1'
 // Se conserva la configuración de horda de la versión pública.
 const hordeC = false
 
@@ -4857,20 +4857,26 @@ function titanRules(b, now) {
     const dist = Math.hypot(to.x - from.x, to.y - from.y)
     const toward = Math.atan2(to.y - from.y, to.x - from.x)
     const rk = b.reachK || 1 // la copia oscura pega con el alcance de un caballero, no de un titán
-    // salida de emergencia: si con un pozo o un arbusto en el medio no se acercó nada en NAV.bossStuckMs, reaparece
-    // en otro lado cerca del caballero (como cuando llegan los titanes)
+    // Un rodeo puede aumentar la distancia en línea recta aunque el titán esté avanzando.
     if (!b.prog || dist < b.prog.d - NAV.bossGain || dist < touchDist(b, p) * 2.5 || !b.navBlocked) b.prog = { d: dist, at: now }
     else if (now - b.prog.at > NAV.bossStuckMs && !b.attack && !(now < (b.lungeUntil || 0))) {
-        for (let i = 0; i < 40; i++) {
-            const sp = spotNear([0.3, 0.42], state.enemies.filter((e) => e !== b))
-            if (Terrain.canStand(sp.x, sp.y, b.size)) { b.x = sp.x; b.y = sp.y; break }
-        }
         b.prog = null
         b.navCheckAt = 0
-        b.unstuck = (b.unstuck || 0) + 1
-        state.quake = { at: now, ms: 500, px: 5 }
-        sound?.titan?.('cry')
-        return
+        if (state.berserker?.titan === b) {
+            // Seguir el camino celda a celda hasta ver al Paladín. La cámara sigue al
+            // jefe y un traslado instantáneo arrastraría todo el escenario con él.
+            b.navPrecise = true
+            b.dodgeUntil = 0
+        } else {
+            for (let i = 0; i < 40; i++) {
+                const sp = spotNear([0.3, 0.42], state.enemies.filter((e) => e !== b))
+                if (Terrain.canStand(sp.x, sp.y, b.size)) { b.x = sp.x; b.y = sp.y; break }
+            }
+            b.unstuck = (b.unstuck || 0) + 1
+            state.quake = { at: now, ms: 500, px: 5 }
+            sound?.titan?.('cry')
+            return
+        }
     }
     if (!b.attack && !(now < (b.lungeUntil || 0))) b.face = toward
     // con la mitad de la vida se enfurece
@@ -6208,7 +6214,7 @@ function navField(tag, size, tx, ty, now) {
     return f
 }
 /** Hacia dónde ir (ángulo) para rodear lo que tapa el camino, siguiendo el mapa de distancias; null si no hay camino. */
-function navAngle(f, x, y) {
+function navAngle(f, x, y, look = NAV.look) {
     const { g, dist, pass } = f
     const [c0, r0] = navCell(g, x, y)
     let c = c0
@@ -6216,7 +6222,7 @@ function navAngle(f, x, y) {
     let ac = 0
     let ar = 0
     let cur = dist[r * g.cols + c]
-    for (let step = 0; step < NAV.look; step++) {
+    for (let step = 0; step < look; step++) {
         if (cur === 0) break
         let best = null
         for (let dr = -1; dr <= 1; dr++)
@@ -6278,8 +6284,11 @@ function navSteer(who, tag, size, x, y, tx, ty, now) {
         // lejos (fuera de la pantalla) va derecho como siempre: solo rodea cuando ya está cerca
         who.navBlocked = Math.hypot(tx - x, ty - y) < NAV.range && !navClear(size, x, y, tx, ty)
     }
-    if (!who.navBlocked) return null
-    return navAngle(navField(tag, size, tx, ty, now), x, y)
+    if (!who.navBlocked) {
+        if (who.navPrecise) who.navPrecise = false
+        return null
+    }
+    return navAngle(navField(tag, size, tx, ty, now), x, y, who.navPrecise ? 1 : NAV.look)
 }
 
 /**
@@ -7139,6 +7148,7 @@ function useUltimate() {
 
 // ================= 3. MAPA =================
 function resizeCanvas() {
+    state.pendingCanvasResize = false
     topLayout = null
     badgeAt = -Infinity
     // el canvas llena todo el alto y ancho libres, sin franjas: debajo de la barra de arriba y encima de la ayuda
@@ -7150,7 +7160,7 @@ function resizeCanvas() {
         free = window.innerHeight - wrap.getBoundingClientRect().top - below - 12 - 6 // 6: bordes del mapa
     }
     const rk = state.renderK || 1 // ?bench=1: prueba con menos resolución (el lienzo se estira a su tamaño de siempre)
-    dom.canvas.height = Math.max(200, Math.floor(free))
+    const cssHeight = Math.max(200, Math.floor(free))
     // en la compu, en ventana, el mapa llega hasta las líneas amarillas de Andres (VIEW.maxAspect): más angosto y centrado.
     const wide = Math.floor(window.innerWidth - 30)
     const touch = Boolean(window.matchMedia?.('(pointer: coarse)').matches)
@@ -7159,16 +7169,17 @@ function resizeCanvas() {
     // (outer, que no cambia con el zoom) y el modo de pantalla, nunca innerWidth/innerHeight.
     const full = Boolean(document.fullscreenElement) || Boolean(window.matchMedia?.('(display-mode: fullscreen)').matches)
         || (window.outerHeight >= (window.screen?.height ?? Infinity) - 1 && window.outerWidth >= (window.screen?.width ?? Infinity) - 1)
-    dom.canvas.width = Math.max(240, touch || full ? wide : Math.min(wide, Math.round(dom.canvas.height * VIEW.maxAspect)))
-    if (rk !== 1) {
-        dom.canvas.style.width = `${dom.canvas.width}px`
-        dom.canvas.style.height = `${dom.canvas.height}px`
-        dom.canvas.width = Math.round(dom.canvas.width * rk)
-        dom.canvas.height = Math.round(dom.canvas.height * rk)
-    } else if (dom.canvas.style.width) {
-        dom.canvas.style.width = ''
-        dom.canvas.style.height = ''
-    }
+    const cssWidth = Math.max(240, touch || full ? wide : Math.min(wide, Math.round(cssHeight * VIEW.maxAspect)))
+    // Asignar incluso el mismo ancho o alto borra el lienzo. Aplicar solo las medidas finales que cambiaron.
+    const width = Math.round(cssWidth * rk)
+    const height = Math.round(cssHeight * rk)
+    const styleWidth = rk === 1 ? '' : `${cssWidth}px`
+    const styleHeight = rk === 1 ? '' : `${cssHeight}px`
+    const canvas = dom.canvas
+    if (canvas.style.width !== styleWidth) canvas.style.width = styleWidth
+    if (canvas.style.height !== styleHeight) canvas.style.height = styleHeight
+    if (canvas.width !== width) canvas.width = width
+    if (canvas.height !== height) canvas.height = height
     // Andres: en ventana la cámara un poco más lejos, como la veía con el zoom de Chrome al 67% (VIEW.windowK);
     // pantalla completa y celulares quedan igual
     state.cssAt = null // v0.33: la escala de la página se vuelve a medir en el próximo cuadro
@@ -8054,6 +8065,7 @@ function drawArena(view) {
 }
 
 function draw() {
+    if (state.pendingCanvasResize && screens.map.classList.contains('is-active')) resizeCanvas()
     state.drawCount = (state.drawCount || 0) + 1 // el contador de FPS cuenta estos (ver fpsMeter)
     const { width, height } = dom.canvas
     const p = state.player
@@ -8265,8 +8277,13 @@ function setupControls() {
         btn.addEventListener('contextmenu', (e) => e.preventDefault())
     })
 
+    // En el celular las barras del navegador pueden disparar varios cambios antes de pintar.
+    // Esperar al próximo dibujo del juego evita borrar el lienzo después de pintar o durante la pausa.
+    const pointer = window.matchMedia?.('(pointer: coarse)')
     window.addEventListener('resize', () => {
-        if (screens.map.classList.contains('is-active')) resizeCanvas()
+        if (!screens.map.classList.contains('is-active')) return
+        if (pointer?.matches) state.pendingCanvasResize = true
+        else resizeCanvas()
     })
 }
 
@@ -9539,6 +9556,7 @@ function closeOptions() {
         state.pausedMs+=Math.max(0,resumeAt-state.lastFrame)
         state.lastFrame=resumeAt
         state.berserker.last=0
+        state.berserker.resizeAt=-Infinity
     }
     state.options = false
     sound?.music?.hold?.('options', false)
@@ -10914,6 +10932,8 @@ const fpsMeter = (() => {
     const meter = () => document.getElementById('fps-meter')
     let drawn = -1
     function tick(now) {
+        // El duelo ya mide los cuadros del juego y muestra su propio indicador.
+        if (state.berserker) { raf = null; return }
         raf = requestAnimationFrame(tick)
         // v0.33: en la partida cuenta los cuadros que dibujó el juego (con el tope de 60, una pantalla de 120 Hz
         // dibuja uno de cada dos), no los de la pantalla
@@ -10946,6 +10966,7 @@ const fpsMeter = (() => {
             try { localStorage.setItem(FPS_KEY, on ? 'on' : 'off') } catch (e) { /* sin localStorage */ }
         }
         document.querySelectorAll('[data-fps-toggle]').forEach((box) => (box.checked = on))
+        if (state.berserker) state.berserker.hudSecond = -1
         const el = meter()
         if (el) {
             el.hidden = !on
@@ -10980,7 +11001,19 @@ const fullscreen = (() => {
     const installed = () => {
         try { return Boolean(navigator.standalone) || matchMedia('(display-mode: standalone)').matches || (matchMedia('(display-mode: fullscreen)').matches && !current()) } catch (e) { return false }
     }
+    function feedback(failed) {
+        const text = failed ? duelText('No se pudo cambiar el modo de pantalla. Podés seguir jugando.',
+            'Could not change the display mode. You can keep playing.',
+            'Não foi possível mudar o modo de tela. Você pode continuar jogando.',
+            'Impossible de changer le mode d’affichage. Tu peux continuer à jouer.',
+            '画面モードを変更できませんでした。プレイは続けられます。') : ''
+        document.querySelectorAll('[data-display-message]').forEach(el => {
+            el.textContent = text
+            el.hidden = !failed
+        })
+    }
     function paint() {
+        feedback(false)
         const on = Boolean(current())
         const show = supported() && (on || !installed())
         document.querySelectorAll('[data-fullscreen]').forEach((btn) => {
@@ -10991,15 +11024,19 @@ const fullscreen = (() => {
         })
     }
     function toggle() {
+        feedback(false)
+        const failed = () => feedback(true)
         try {
             if (current()) {
                 const exit = document.exitFullscreen || document.webkitExitFullscreen
-                exit?.call(document)?.catch?.(() => {})
+                if (!exit) return failed()
+                exit.call(document)?.catch?.(failed)
             } else {
                 const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen
-                req?.call(docEl, { navigationUI: 'hide' })?.catch?.(() => {})
+                if (!req) return failed()
+                req.call(docEl, { navigationUI: 'hide' })?.catch?.(failed)
             }
-        } catch (e) { /* el navegador no dejó: queda como estaba */ }
+        } catch (e) { failed() }
     }
     function init() {
         document.querySelectorAll('[data-fullscreen]').forEach((btn) => btn.addEventListener('click', toggle))
@@ -11165,6 +11202,47 @@ const Berserker = (() => {
         return fallback
     }
     const select = id => document.getElementById(id)
+    // Medir el intervalo entre cuadros del juego, incluido el trabajo ajeno al dibujo.
+    // La proximidad a un cambio de tamaño indica coincidencia temporal, no su causa.
+    const stutterMs = 50
+    const screenMode = () => {
+        if (document.fullscreenElement || document.webkitFullscreenElement ||
+            globalThis.matchMedia?.('(display-mode: fullscreen)')?.matches) return 'full'
+        if (globalThis.matchMedia?.('(display-mode: standalone)')?.matches ||
+            globalThis.navigator?.standalone) return 'app'
+        return 'window'
+    }
+    function recordFrame(b,ms,cpu) {
+        const mode=b.screenMode
+        const stats=b.screenStats[mode] ??= {frames:0,elapsed:0,peak:0,stutters:0,nearResize:0}
+        stats.frames++
+        stats.elapsed+=ms
+        stats.peak=Math.max(stats.peak,ms)
+        if(ms>=stutterMs){
+            const now=clock()
+            const nearResize=now-b.resizeAt<=300
+            stats.stutters++
+            if(nearResize) stats.nearResize++
+            if(stats.stutters<=256) b.events.push({type:'stutter',time:now-b.at,ms,phase:b.phase,mode,nearResize})
+        }
+        if(b.samples.length<40000) b.samples.push({ms,cpu,phase:b.ending?4:b.phase,cap:quality.cap,quality:quality.level,zoom:+b.zoom.toFixed(3),mode})
+        else b.truncated=true
+    }
+    function displayLines(b) {
+        const names={
+            full:duelText('Pantalla completa','Fullscreen','Tela cheia','Plein écran','全画面'),
+            window:duelText('Ventana','Window','Janela','Fenêtre','ウィンドウ'),
+            app:duelText('App','App','App','Appli','アプリ')
+        }
+        const label=duelText('Tirones','Stutters','Engasgos','Saccades','カクつき')
+        const peak=duelText('Pico','Peak','Pico','Pic','最大')
+        const resize=duelText('al redimensionar','near resize','ao redimensionar','au redimensionnement','サイズ変更付近')
+        return Object.entries(b.screenStats).map(([mode,s])=>{
+            const fps=(1000*s.frames/s.elapsed).toFixed(1)
+            const coincident=s.nearResize ? ` (${s.nearResize} ${resize})` : ''
+            return `${names[mode]} · ${fps} FPS · ${label} ≥${stutterMs} ms ×${s.stutters}${coincident} · ${peak} ${Math.round(s.peak)} ms`
+        })
+    }
     const summary = b => {
         const rows = b.samples.filter(x=>x.ms>0)
         const stat = a => {
@@ -11303,6 +11381,9 @@ const Berserker = (() => {
         p.nextUltimateAt=now; p.ultimate=1
         state.demo.startAt=clock(); state.hudAt=null; state.mapIntro=null; state.food=[]; state.gems=[]; state.magnets=[]; state.shadowPreview=null
         state.berserker={mode,cam,distance,titan,at:clock(),phase:0,zoom:1,samples:[],events:[],last:0,hudAt:0,ending:null,cue:null,viewW:innerWidth,viewH:innerHeight}
+        state.berserker.screenMode=screenMode()
+        state.berserker.screenStats={}
+        state.berserker.resizeAt=-Infinity
         titan.shieldUntil=Infinity; titan.busyUntil=now+6000; titan.nextAttackAt=now+6000; titan.nextWaveAt=now+6500
         state.berserker.waves=newWaves()
         sound?.music?.play?.('berserker')
@@ -11310,7 +11391,7 @@ const Berserker = (() => {
         sound?.titan?.('warning')
         updateAfkBadge()
         showMapMessage(duelText('BOSSFIGHT · Un guerrero contra un coloso', 'BOSSFIGHT · One knight against a titan', 'BOSSFIGHT · Um guerreiro contra um titã', 'BOSSFIGHT · Un guerrier face au titan', 'BOSSFIGHT · 騎士と巨人'),2500)
-        select('bers-hud').textContent='— FPS'
+        select('bers-hud').textContent=fpsMeter.on?'— FPS':''
         select('bers-hud').hidden=false
         select('bers-results').hidden=false
     }
@@ -11436,18 +11517,15 @@ const Berserker = (() => {
         const b=state.berserker
         if(!b)return
         const previous=b.last,ms=ts-previous; b.last=ts
-        if(previous && ms>0) {
-            if(ms>=250)b.events.push({type:'stutter',time:clock()-b.at,ms,phase:b.phase})
-            if(b.samples.length<40000) b.samples.push({ms,cpu,phase:b.ending?4:b.phase,cap:quality.cap,quality:quality.level,zoom:+b.zoom.toFixed(3)})
-            else b.truncated=true
-        }
+        if(previous && ms>0) recordFrame(b,ms,cpu)
         if(ts-b.hudAt>1000 || b.hudSecond!==Math.floor(b.waves.time/1000)){
             b.hudSecond=Math.floor(b.waves.time/1000)
             b.hudAt=ts
-            const a=b.samples.slice(-120),avg=a.length?(1000*a.length/a.reduce((s,v)=>s+v.ms,0)).toFixed(0):'—'
+            const a=fpsMeter.on?b.samples.slice(-120):[],avg=a.length?(1000*a.length/a.reduce((s,v)=>s+v.ms,0)).toFixed(0):'—'
             const w=b.waves
             const mark=(w.source==='music'?'♫ ':'◷ ')+fmtTime(b.hudSecond*1000)
-            select('bers-hud').textContent=compact() ? `${mark} · ${avg} FPS · ×${w.number}` : `${mark} · ${avg} FPS · ${Math.round(b.zoom*100)}% zoom`
+            const rate=fpsMeter.on?` · ${avg} FPS`:''
+            select('bers-hud').textContent=compact() ? `${mark}${rate} · ×${w.number}` : `${mark}${rate} · ${Math.round(b.zoom*100)}% zoom`
         }
     }
     function metrics(){
@@ -11455,7 +11533,8 @@ const Berserker = (() => {
             if(!b) return
             b.last=0
             const m=summary(b).all
-            select('bers-results').textContent=`${b.waves.source==='music'?'♫':'◷'} ${(b.waves.time/1000).toFixed(1)} s · ${duelText('Oleada','Wave','Onda','Vague','ウェーブ')} ${b.waves.number} · ${m.fps??'—'} FPS · P95 ${m.p95??'—'} ms · >25 ms ${m.over25??'—'}% · ${m.frames} frames`
+            const main=`${b.waves.source==='music'?'♫':'◷'} ${(b.waves.time/1000).toFixed(1)} s · ${duelText('Oleada','Wave','Onda','Vague','ウェーブ')} ${b.waves.number} · P95 ${m.p95??'—'} ms · >25 ms ${m.over25??'—'}%`
+            select('bers-results').textContent=[main,...displayLines(b)].join('\n')
     }
     function setup(){
         document.addEventListener('visibilitychange',()=>{
@@ -11467,9 +11546,28 @@ const Berserker = (() => {
                 openOptions()
             }
         })
+        function displayChanged(){
+            const b=state.berserker
+            if(!b||state.over)return
+            const mode=screenMode()
+            if(b.screenMode===mode)return
+            b.screenMode=mode
+            b.events.push({type:'display',time:clock()-b.at,mode})
+        }
+        document.addEventListener('fullscreenchange',displayChanged)
+        document.addEventListener('webkitfullscreenchange',displayChanged)
         window.addEventListener('resize',()=>{
             const b=state.berserker
-            if(b&&!state.over)b.events.push({type:'resize',time:clock()-b.at,viewport:[innerWidth,innerHeight]})
+            if(!b||state.over)return
+            displayChanged()
+            const now=clock()
+            b.resizeAt=state.options||document.hidden?-Infinity:now
+            const last=b.events.at(-1)
+            const time=now-b.at
+            if(last?.type==='resize' && time-last.time<100){
+                last.time=time
+                last.viewport=[innerWidth,innerHeight]
+            }else b.events.push({type:'resize',time,mode:b.screenMode,viewport:[innerWidth,innerHeight]})
         })
         // Ocultar configuración ajena al duelo. El motor y recursos son los de Titan Horde.
         document.body.classList.add('berserker-site')

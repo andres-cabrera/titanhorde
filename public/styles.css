@@ -4567,7 +4567,11 @@ body, .mode-desc, .level-desc { font-weight: 400; }
 #bers-hud{position:absolute;left:6px;bottom:8px;padding:4px 7px;background:#08080bcc;color:#f9cc8b;z-index:8;font:11px monospace;pointer-events:none;border-radius:3px}#bers-results{font:13px monospace;color:#f9cc8b;text-align:center;padding:8px}body.berserker-site.is-demo-play .demo-badge-title{font-size:12px}body.berserker-site .demo-badge-sub{display:none}.berserker-site #select-mode{overflow:auto}.berserker-site #select-mode .game-logo{max-height:none;margin-bottom:16px}
 .berserker-site #select-mode [aria-label*='ranking'], .berserker-site #select-mode [class*='rank-card'], .berserker-site #select-mode .rank-card{display:none!important}
 
-.berserker-site .fps-switch,.berserker-site #fps-meter,.berserker-site #run-stats .hud-cell:last-child {display:none!important}
+/* El interruptor controla los FPS de #bers-hud. Evitar un segundo contador sobre el duelo. */
+.berserker-site #fps-meter,.berserker-site #run-stats .hud-cell:last-child {display:none!important}
+.berserker-site #options .fps-switch { min-height: 42px; font-size: 12px; }
+[data-display-message] { margin: 5px auto; font: 14px/1.4 system-ui, sans-serif; color: #ffda99; text-align: center; }
+.berserker-site #bers-results { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.35; }
 .berserker-site #options .gear-pick-box,.berserker-site #match-end .gear-pick-box {max-height:96%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 .berserker-site #bers-end-details {font:14px/1.45 system-ui,sans-serif;color:#eacda2;margin:.35rem auto .75rem}
 .berserker-site #bers-hud {font-size:12px}
@@ -4603,8 +4607,34 @@ body.berserker-site #match-end .gear-pick-box {padding:18px 12px}
  body.berserker-site #match-end #bers-end-details {margin:3px 0 8px;font-size:13px}
  body.berserker-site #match-end .match-end-actions {margin-top:5px}
  body.berserker-site #match-end .btn{padding-block:6px;min-height:36px}
- body.berserker-site #options .lang-switch,body.berserker-site #options .screen-extras,
+ body.berserker-site #options .lang-switch,
  body.berserker-site #options .gear-pick-legend{display:none!important}
+
+ /* En horizontal la arena puede medir apenas 200 px de alto. Usar la ventana
+    para la pausa y dejar «Seguir» al alcance mientras se recorren los datos. */
+ body.berserker-site #options {
+     position: fixed;
+     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+     padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
+              max(4px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+ }
+ body.berserker-site #options .gear-pick-box {
+     max-height: 100%;
+     min-height: 0;
+     padding-block: 5px;
+     scroll-padding-bottom: 54px;
+ }
+ body.berserker-site #options .gear-pick-title { margin: 0 0 5px; line-height: 1.2; }
+ body.berserker-site #options .volume-sliders { margin-block: 2px; gap: 6px; }
+ body.berserker-site #options .screen-extras { margin-top: 4px; row-gap: 0; }
+ body.berserker-site #options .btn { min-height: 42px; padding-block: 1px; letter-spacing: .04em; }
+ body.berserker-site #options #bers-results { font-size: 12px; padding: 4px 2px; }
+ body.berserker-site #options .options-actions {
+     position: sticky;
+     bottom: 0;
+     background: #1a1425;
+     padding-block: 4px;
+ }
 }
 
 /* El nombre, la vida y las recargas del Paladín mantienen su tamaño durante el alejamiento.

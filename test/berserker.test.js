@@ -7,7 +7,7 @@ function fixture(){
  const sound={music:{position:0,play(n){this.track=n},restartDuel(){this.position=0}},titan(){},fanfare(){}},attacks=[]
  class Boss{constructor(spot,now,opt){Object.assign(this,spot,{size:.14,maxHp:1000,hp:1000,baseSpeed:1,dead:false,opt,boss:true})}}
  const dom={canvas:{width:800,height:600},endTitle:{},endText:{},againButton:{dataset:{}},matchEnd:{},revive:{}}
- const s={state,dom,SPRITE_ZOOM:1.84,FLIGHT:{lift:.09,bob:.03},Sound:sound,sound,Boss,BOSS:{sizeK:3.432,lungeSpeedK:2.6,lungeForMs:450,charge:{reach:.5},slash:{reach:.17},wave:{reach:.4}},SIZE:.05,innerWidth:800,innerHeight:600,devicePixelRatio:2,document:{getElementById:el},Terrain:{nearestSpot:(x,y)=>({x,y})},clock:()=>0,showMapMessage(){},updateAfkBadge(){},updateMatchTimer(){},bossRules(now){attacks.push(now)},clearInput(){},fmtTime:v=>String(v),quality:{cap:60},clamp:(v,a,b)=>Math.max(a,Math.min(v,b))}
+ const s={state,dom,fpsMeter:{on:true},SPRITE_ZOOM:1.84,FLIGHT:{lift:.09,bob:.03},Sound:sound,sound,Boss,BOSS:{sizeK:3.432,lungeSpeedK:2.6,lungeForMs:450,charge:{reach:.5},slash:{reach:.17},wave:{reach:.4}},SIZE:.05,innerWidth:800,innerHeight:600,devicePixelRatio:2,document:{getElementById:el},Terrain:{nearestSpot:(x,y)=>({x,y})},clock:()=>0,showMapMessage(){},updateAfkBadge(){},updateMatchTimer(){},bossRules(now){attacks.push(now)},clearInput(){},fmtTime:v=>String(v),quality:{cap:60},clamp:(v,a,b)=>Math.max(a,Math.min(v,b))}
  const api=vm.runInNewContext(code+';Berserker',s)
  api.start(0,'berserker-auto');return {api,state,dom,sound,attacks,el,s}
 }
@@ -475,4 +475,155 @@ test('la pista real vuelve al comienzo al reintentar durante el fundido sin rebo
  assert.equal(track.currentTime,0)
  assert.equal(music.position,0)
  assert.equal(track.paused,false)
+})
+
+function blockedBoss(duel=true){
+ const {state,s,sound,api}=fixture()
+ const titan=state.berserker.titan,cries=[]
+ Object.assign(titan,{x:.62,y:.75,navBlocked:true,navCheckAt:9300,prog:{at:500,d:.31},nextAttackAt:12000})
+ state.berserker.phase=2
+ state.berserker.zoom=.6
+ if(!duel)state.berserker=null
+ sound.titan=kind=>cries.push(kind)
+ s.Berserker=api
+ s.Terrain.canStand=()=>true
+ s.spotNear=()=>({x:.75,y:1.21})
+ s.touchDist=(a,b)=>(a.size+b.size)*.31
+ const nav=src.slice(src.indexOf('const NAV ='),src.indexOf('const navCache ='))
+ const rules=src.slice(src.indexOf('function titanRules('),src.indexOf('function bossDefeated('))
+ const run=vm.runInNewContext(nav+rules+';titanRules',s)
+ return {state,titan,run,cries,api,s}
+}
+
+test('Berserker conserva su posición y el encuadre durante un rodeo largo en el Abismo',()=>{
+ const {titan,run,cries,api,state}=blockedBoss()
+ const pos=[titan.x,titan.y],cam=api.anchor(state.player)
+ run(titan,8500)
+ assert.equal(titan.navCheckAt,9300)
+ run(titan,8501)
+ assert.deepEqual([titan.x,titan.y],pos)
+ assert.deepEqual(api.anchor(state.player),cam)
+ assert.equal(titan.navCheckAt,0)
+ assert.deepEqual(cries,[])
+ assert.ok(!state.quake)
+})
+test('el rodeo no interrumpe una carga ni omite el impacto de una onda en curso',()=>{
+ const {titan,run,s}=blockedBoss()
+ titan.attack={kind:'charge',angle:0,at:9500}
+ run(titan,9000)
+ assert.equal(titan.attack.kind,'charge')
+ run(titan,9500)
+ run(titan,9600)
+ assert.equal(titan.lungeUntil,9950)
+ assert.equal(titan.navCheckAt,9300)
+ Object.assign(s.BOSS.wave,{growMs:900,r:.42,band:.04})
+ titan.wave={x:.815,y:1.025,at:9550,hit:false}
+ s.titanHit=()=>true
+ run(titan,10000)
+ assert.equal(titan.wave.hit,true)
+ assert.deepEqual([titan.x,titan.y],[.62,.75])
+})
+test('los titanes ajenos al duelo conservan su salida de emergencia',()=>{
+ const {titan,run,cries}=blockedBoss(false)
+ run(titan,8501)
+ assert.deepEqual([titan.x,titan.y],[.75,1.21])
+ assert.deepEqual(cries,['cry'])
+})
+
+test('en el rodeo se apunta a la primera celda libre y se recupera la marcha habitual al salir',()=>{
+ const {titan,run,s}=blockedBoss()
+ run(titan,8501)
+ let blocked=true
+ const f={g:{cw:1,ch:1,cols:3,rows:2},pass:[1,1,0,0,1,1],dist:[3,2,-1,-1,1,0]}
+ const piece=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)+1))
+ const functions=piece('const NAV =','const navCache =')+
+   piece('function navCell(','function navClear(')+piece('function navAngle(','function navCenter(')+
+   piece('function navSteer(','function wrapWorld(')
+ const steer=vm.runInNewContext(functions+';navSteer',{...s,navClear:()=>!blocked,navField:()=>f})
+ const at=now=>steer(titan,'foe',titan.size,.5,.5,1,.9,now)
+ assert.equal(at(8502),0)
+ blocked=false
+ assert.equal(at(9100),null)
+ blocked=true
+ assert.equal(at(9700),Math.atan2(1,2))
+})
+
+function mobileMetrics(){
+ const env=fixture(),{s,api}=env,handlers={}
+ s.document.querySelectorAll=()=>[]
+ s.document.body={classList:{add(){}}}
+ s.document.addEventListener=(name,f)=>handlers[name]=f
+ s.window={addEventListener:s.document.addEventListener}
+ api.setup()
+ return {...env,handlers,b:env.state.berserker}
+}
+
+test('un tirón de 100 ms queda visible aunque el promedio marque 58 FPS y el P95 sea normal',()=>{
+ const {b,api,el}=mobileMetrics()
+ let ts=1
+ api.frame(ts,4)
+ for(let i=1;i<=120;i++){ts+=i===60?100:1000/60;api.frame(ts,4)}
+ const {all}=api.summary(b)
+ assert.equal(all.fps,57.6)
+ assert.equal(all.p95,16.67)
+ assert.equal(b.screenStats.window.stutters,1)
+ assert.equal(b.events.filter(e=>e.type==='stutter').length,1)
+ api.metrics()
+ assert.match(el('bers-results').textContent,/Ventana · 57.6 FPS · Tirones ≥50 ms ×1 · Pico 100 ms/)
+})
+test('el cambio de pantalla y el redimensionamiento se distinguen de la pausa y se comparan por modo',()=>{
+ const {s,b,handlers,api,el}=mobileMetrics()
+ let now=1000
+ s.clock=()=>now
+ api.frame(1000,4)
+ api.frame(1049,4)
+ assert.equal(b.screenStats.window.stutters,0)
+ s.document.fullscreenElement={}
+ handlers.fullscreenchange()
+ handlers.webkitfullscreenchange()
+ handlers.resize()
+ now+=30
+ handlers.resize()
+ now+=40
+ api.frame(1100,5)
+ assert.equal(b.screenStats.full.nearResize,1)
+ assert.equal(b.events.filter(e=>e.type==='display').length,1)
+ assert.equal(b.events.filter(e=>e.type==='resize').length,1)
+ now+=400
+ api.frame(1150,4)
+ assert.equal(b.screenStats.full.stutters,2)
+ assert.equal(b.screenStats.full.nearResize,1)
+ api.metrics()
+ const msg=el('bers-results').textContent
+ assert.match(msg,/Ventana .*×0/)
+ assert.match(msg,/Pantalla completa .*×2 \(1 al redimensionar\)/)
+ api.frame(19200,2)
+ assert.equal(b.screenStats.full.frames,2)
+ s.document.fullscreenElement=null
+ handlers.fullscreenchange()
+ api.frame(19216,2)
+ assert.equal(b.screenStats.window.frames,2)
+})
+test('la app instalada y la pantalla completa inicial se reconocen antes del primer cuadro',()=>{
+ const {s,state,api}=fixture()
+ for(const [media,mode] of [['standalone','app'],['fullscreen','full'],['browser','window']]){
+  s.matchMedia=q=>({matches:q==='(display-mode: '+media+')'})
+  api.start(0,'berserker')
+  assert.equal(state.berserker.screenMode,mode)
+  assert.deepEqual(Object.keys(state.berserker.screenStats),[])
+ }
+})
+test('ocultar los FPS mantiene el reloj, la oleada y el diagnóstico de la pausa',()=>{
+ const {b,s,el,api}=mobileMetrics()
+ s.fpsMeter.on=false
+ api.frame(5,4)
+ api.frame(105,4)
+ assert.doesNotMatch(el('bers-hud').textContent,/FPS/)
+ assert.match(el('bers-hud').textContent,/×0/)
+ api.metrics()
+ assert.match(el('bers-results').textContent,/Pico 100 ms/)
+ s.fpsMeter.on=true
+ api.frame(1200,4)
+ assert.match(el('bers-hud').textContent,/FPS/)
+ assert.equal(b.screenStats.window.stutters,1)
 })

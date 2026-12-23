@@ -31,31 +31,31 @@
 
     <link rel="preload" href="./assets/fonts/press-start-2p-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./assets/ui/divine.jpg" as="image">
-    <link rel="stylesheet" href="./styles.css?v=40003" />
-    <link rel="stylesheet" href="./lobby.css?v=40003" />
-    <script src="./i18n-ja.js?v=40003" defer></script>
-    <script src="./i18n-pt.js?v=40003" defer></script>
-    <script src="./i18n-fr.js?v=40003" defer></script>
-    <script src="./i18n.js?v=40003" defer></script>
-    <script src="./terrain.js?v=40003" defer></script>
-    <script src="./arena-art.js?v=40003" defer></script>
-    <script src="./village-art.js?v=40003" defer></script>
-    <script src="./audio.js?v=40003" defer></script>
-    <script src="./combat.js?v=40003" defer></script>
-    <script src="./bridge-body.js?v=40003" defer></script>
-    <script src="./bridge-titan.js?v=40003" defer></script>
-    <script src="./ascension.js?v=40003" defer></script>
-    <script src="./mastery.js?v=40003" defer></script>
-    <script src="./logo-light.js?v=40003" defer></script>
-    <script src="./creature-art.js?v=40003" defer></script>
-    <script src="./titan-horde.js?v=40003" defer></script>
-    <script src="./lobby.js?v=40003" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=40101" />
+    <link rel="stylesheet" href="./lobby.css?v=40101" />
+    <script src="./i18n-ja.js?v=40101" defer></script>
+    <script src="./i18n-pt.js?v=40101" defer></script>
+    <script src="./i18n-fr.js?v=40101" defer></script>
+    <script src="./i18n.js?v=40101" defer></script>
+    <script src="./terrain.js?v=40101" defer></script>
+    <script src="./arena-art.js?v=40101" defer></script>
+    <script src="./village-art.js?v=40101" defer></script>
+    <script src="./audio.js?v=40101" defer></script>
+    <script src="./combat.js?v=40101" defer></script>
+    <script src="./bridge-body.js?v=40101" defer></script>
+    <script src="./bridge-titan.js?v=40101" defer></script>
+    <script src="./ascension.js?v=40101" defer></script>
+    <script src="./mastery.js?v=40101" defer></script>
+    <script src="./logo-light.js?v=40101" defer></script>
+    <script src="./creature-art.js?v=40101" defer></script>
+    <script src="./titan-horde.js?v=40101" defer></script>
+    <script src="./lobby.js?v=40101" defer></script>
 </head>
 <body class="lobby-bossfight">
 
     <div id="boot-screen" class="boot-screen is-waiting" role="status" aria-live="polite">
         <div class="boot-box">
-            <div class="game-title game-logo boot-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--boot" data-version>v0.40.0 alpha</span></div>
+            <div class="game-title game-logo boot-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--boot" data-version>v0.40.1 alpha</span></div>
             <button class="boot-connect" type="button" data-boot-connect>CONNECT TO SERVER</button>
             <p class="boot-hint" data-boot-hint>Click or press Enter</p>
             <p class="boot-title"><span data-boot-title>CONNECTING TO SERVER</span><span class="boot-dots" aria-hidden="true"></span></p>
@@ -64,7 +64,7 @@
         </div>
 
         <p class="boot-footer">© 2026 Andresoft Games</p>
-        <span class="boot-version" aria-hidden="true">v0.40.0 alpha</span>
+        <span class="boot-version" aria-hidden="true">v0.40.1 alpha</span>
     </div>
     <script>
     (function () {
@@ -118,7 +118,25 @@
         button.textContent = T.connect
         // pista chica bajo el botón: en pantallas táctiles sin mouse, "tocá"; si no, clic o Enter
         var touch = window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches
-        q('hint').textContent = touch ? T.tap : T.hint
+        // En Android la web instalada ya elige su modo de pantalla. Chrome en
+        // una pestaña necesita un gesto, incluso si los scripts siguen bajando.
+        var canStartFullscreen = function () {
+            var docEl = document.documentElement
+            var platform = navigator.userAgentData && navigator.userAgentData.platform
+            var android = platform === 'Android' || /\bAndroid\b/i.test(navigator.userAgent)
+            if (!android || window.TITAN_ANDROID || navigator.standalone) return false
+            if (document.fullscreenElement || document.webkitFullscreenElement) return false
+            if (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone), (display-mode: minimal-ui)').matches) return false
+            return docEl.requestFullscreen ? document.fullscreenEnabled !== false :
+                Boolean(docEl.webkitRequestFullscreen && document.webkitFullscreenEnabled !== false)
+        }
+        q('hint').textContent = canStartFullscreen() ? {
+            es: 'Tocá para jugar en pantalla completa',
+            en: 'Tap to play in full screen',
+            pt: 'Toque para jogar em tela cheia',
+            fr: 'Touche pour jouer en plein écran',
+            ja: 'タップして全画面でプレイ'
+        }[lang] : touch ? T.tap : T.hint
         title.textContent = T.title
         var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches
         var MIN = reduce ? 600 : 1500, MAX = 8000, t0 = 0
@@ -161,6 +179,16 @@
         var connect = function () {
             if (boot.connected) return
             boot.connected = true
+            if (canStartFullscreen()) {
+                // Desbloquear la música antes de que la solicitud consuma el gesto.
+                try { if (window.Sound && !window.Sound.ready) window.Sound.unlock() } catch (e) { /* el audio reintenta en el próximo toque */ }
+                try {
+                    var el = document.documentElement
+                    var request = el.requestFullscreen || el.webkitRequestFullscreen
+                    var pending = request.call(el, { navigationUI: 'hide' })
+                    if (pending && pending.catch) pending.catch(function () { /* la conexión continúa en ventana */ })
+                } catch (e) { /* el navegador no permite pantalla completa */ }
+            }
             box.classList.remove('is-waiting')
             t0 = Date.now()
             var fn = boot.pending
@@ -300,7 +328,7 @@
 
         <section id="select-mode" class="screen is-active menu-screen" aria-labelledby="title-mode">
 
-            <h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--logo" data-version>v0.40.0 alpha</span></h1>
+            <h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--logo" data-version>v0.40.1 alpha</span></h1>
 
             <p class="xmas-banner" data-xmas hidden><img class="pix-icon xmas-tree" alt="" src="./assets/ui/icono-arbol.png?v=1800003419" width="24" height="24" draggable="false"><span><small data-xmas-sub>Prueba especial por fiestas</small><strong data-xmas-title>¡Feliz Navidad!</strong></span><img class="pix-icon xmas-tree" alt="" src="./assets/ui/icono-arbol.png?v=1800003419" width="24" height="24" draggable="false"></p>
             <div class="lobby-master">
@@ -416,6 +444,7 @@
                 </div>
                 <button type="button" class="btn btn-sm btn-ghost" data-creature-style aria-haspopup="dialog" aria-controls="demo-picker"><span data-i18n="demo.changeStyle">Estilo de criaturas</span><strong data-current-style>Oficial</strong></button>
                 <div class="screen-extras"><button class="btn btn-ghost btn-sm" type="button" data-fullscreen hidden data-i18n="fullscreen.enter">⛶ Pantalla completa</button><label class="fps-switch"><input type="checkbox" data-fps-toggle /><span data-i18n="fps.label">📈 Mostrar FPS</span></label></div>
+                <div data-display-message role="status" hidden></div>
 
                 <button class="btn btn-sm wipe-open" type="button" data-wipe-open data-i18n="wipe.button">🗑️ Borrar progreso</button>
                 <button class="btn btn-sm howto-close" type="button" data-i18n="howto.close">✕ Cerrar</button>
@@ -625,6 +654,7 @@
                             <label class="fps-switch"><input type="checkbox" data-fps-toggle /><span data-i18n="fps.label">📈 Mostrar FPS</span></label>
                         </div>
                         <button class="btn btn-ghost btn-sm nick-switch" type="button" data-nick-edit>👤 —</button>
+                        <div data-display-message role="status" hidden></div>
                         <div id="bers-results" hidden></div><div class="options-actions">
                             <button id="options-resume" class="btn" type="button" data-i18n="options.resume">Seguir</button>
                             <button id="options-leave" class="btn btn-ghost" type="button" data-i18n="menu.main">Menú principal</button>
@@ -670,7 +700,7 @@
 
                 <div id="afk-badge" class="afk-badge" role="status" hidden>AFK</div>
 
-                <span class="game-version game-version--map" data-version aria-hidden="true">v0.40.0 alpha</span>
+                <span class="game-version game-version--map" data-version aria-hidden="true">v0.40.1 alpha</span>
                 <div id="touch-stick" class="touch-stick" aria-hidden="true" hidden><div class="stick-knob"></div></div>
 
                 <div class="dpad" aria-label="Controles de movimiento" data-i18n-aria="dpad.aria">

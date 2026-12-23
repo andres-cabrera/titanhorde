@@ -1,6 +1,6 @@
 # Titan Horde
 
-**v0.40.0 Alpha · [Jugar BOSSFIGHT en titanhorde.com](https://titanhorde.com/)**
+**v0.40.1 Alpha · [Jugar BOSSFIGHT en titanhorde.com](https://titanhorde.com/)**
 
 Elegí BOSSFIGHT y luego Jugar duelo o Ver duelo. El Paladín de nivel 60 enfrenta al Berserker en tres fases. Usá WASD para moverte, Shift para esquivar y Espacio para invocar a tu clon. Salí de las zonas rojas antes del impacto. El titán se enfurece al 66 % y al 33 % de vida.
 
@@ -9,6 +9,13 @@ El duelo empieza con los dos combatientes a vida completa. Al cambiar la música
 Nueva partida, Demo y Modo AFK están en mantenimiento. El duelo usa equipo y nivel temporales. Conserva tu progreso local y no otorga XP de Master. El nivel de la corona corresponde al perfil del navegador.
 
 El tema del duelo es «Just a Little Longer…» ([Raid3](https://peritune.com/blog/2016/09/16/raid3/)) de PeriTune (Sei Mutsuki), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se extrajo el audio del video de Titan Horde sin recodificarlo y se ajustó el volumen durante el juego.
+
+## Cambios en la v0.40.1
+
+- En una pestaña de Android, al tocar **Conectar al servidor**, el juego solicita pantalla completa si el navegador lo permite. Si se rechaza, el juego continúa en la pestaña. Desde Opciones se puede cambiar de modo durante el duelo.
+- En pantallas táctiles se agrupan los cambios de tamaño antes de dibujar. Solo se actualizan las dimensiones del lienzo que cambiaron.
+- Opciones muestra una línea por modo de pantalla con FPS, cantidad de intervalos de al menos 50 ms y duración del más largo. El número entre paréntesis indica cuántos de esos intervalos coincidieron con un cambio de tamaño en los 300 ms anteriores. Los datos se quedan en la partida, sin identificar notificaciones. Las pausas y el tiempo en segundo plano quedan fuera del cálculo.
+- En los rodeos largos el Berserker busca el paso celda a celda en el Abismo. Se conservan los gritos de entrada y de fase y los avisos antes de cada ataque.
 
 ## Requisitos
 
