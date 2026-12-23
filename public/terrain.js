@@ -184,7 +184,7 @@
     // compartidas para que cuente como un solo arbusto, nudge cuánto se puede correr
     const TREE_GAP = { min: 3, merge: 3, nudge: 3 }
     // salt: cambia el desorden, así cada mapa grande tiene su propio dibujo (0 la pradera, 1 la oscuridad)
-    const wideGrid = (salt) => buildGrid(({ rect }) => {
+    const wideGrid = (salt, minGap = TREE_GAP.min) => buildGrid(({ rect }) => {
         const cols = COLS * WIDE_K
         const rows = ROWS * WIDE_K
         // cada celda de árbol se pone "dando la vuelta": lo que sale por un borde entra por el otro
@@ -222,7 +222,7 @@
             }
             if (shared && shared < TREE_GAP.merge) return null // se tocaría apenas: cuello fino
             const own = new Set(fp.map(([x, y]) => at(x, y)))
-            const d = TREE_GAP.min
+            const d = minGap
             for (const [x, y] of fp)
                 for (let dy = -d; dy <= d; dy++)
                     for (let dx = -d; dx <= d; dx++) {
@@ -303,6 +303,12 @@
     const MEADOW_GRID = wideGrid(0)
     // Oscuridad grande (la demo): el mismo tipo de mapa que la pradera, pero con pozos de vacío en lugar de árboles
     const DARK_GRID = wideGrid(1)
+    // En el duelo, separar los pozos para rodear al Titán. Usar la misma
+    // grilla en el suelo, el minimapa, la navegación y las colisiones.
+    let duelGrid
+    function setDuelFloor(enabled) {
+        MAPS.DARK.grid = enabled ? (duelGrid ??= wideGrid(1, 5)) : DARK_GRID
+    }
 
     const MAPS = {
         NEUTRAL: { grid: NEUTRAL_GRID, bridges: [] },
@@ -427,6 +433,6 @@
 
     return {
         IMAGE, MAP_H, BRIDGES, GRID, ROWS, COLS, MAPS, WIDE_K, BODY,
-        setMap, currentMap, width, height, setBounds, bounds, wraps, isWalkable, canStand, slide, randomSpot, nearestSpot,
+        setMap, setDuelFloor, duelFloorActive: () => MAPS.DARK.grid === duelGrid, currentMap, width, height, setBounds, bounds, wraps, isWalkable, canStand, slide, randomSpot, nearestSpot,
     }
 })

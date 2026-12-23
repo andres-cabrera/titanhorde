@@ -1,14 +1,21 @@
 # Titan Horde
 
-**v0.40.1 Alpha · [Jugar BOSSFIGHT en titanhorde.com](https://titanhorde.com/)**
+**v0.40.4 Alpha · [Jugar BOSSFIGHT en titanhorde.com](https://titanhorde.com/)**
 
 Elegí BOSSFIGHT y luego Jugar duelo o Ver duelo. El Paladín de nivel 60 enfrenta al Berserker en tres fases. Usá WASD para moverte, Shift para esquivar y Espacio para invocar a tu clon. Salí de las zonas rojas antes del impacto. El titán se enfurece al 66 % y al 33 % de vida.
 
-El duelo empieza con los dos combatientes a vida completa. Al cambiar la música, los destellos violetas anuncian a los murciélagos que llegan por los flancos. Las oleadas se detienen al terminar el combate.
+El duelo empieza con los dos combatientes a vida completa. Podés rodear las botas del Titán, pasar por detrás o atravesarlo con Shift. Los golpes apartan a las criaturas y la explosión del clon puede hacer retroceder al jefe. Cuando el Titán suelta una onda, el anillo rojo se expande desde el punto de lanzamiento.
 
 Nueva partida, Demo y Modo AFK están en mantenimiento. El duelo usa equipo y nivel temporales. Conserva tu progreso local y no otorga XP de Master. El nivel de la corona corresponde al perfil del navegador.
 
-El tema del duelo es «Just a Little Longer…» ([Raid3](https://peritune.com/blog/2016/09/16/raid3/)) de PeriTune (Sei Mutsuki), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se extrajo el audio del video de Titan Horde sin recodificarlo y se ajustó el volumen durante el juego.
+El tema del duelo es «Just a Little Longer…» ([Raid3](https://peritune.com/blog/2016/09/16/raid3/)) de PeriTune (Sei Mutsuki), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se extrajo el audio del video de Titan Horde sin recodificarlo, se recortó la repetición y se ajustó el volumen. Web Audio enlaza las vueltas con un fundido de 245 ms.
+
+## Cambios en la v0.40.4
+
+- Los bordes violetas del Abismo permanecen desde la llegada de los murciélagos hasta el desenlace. La cámara se acerca brevemente en la primera invasión.
+- Los murciélagos entran a los 52,8 s, los mímicos a los 62,845 s y los slimes a los 70,423 s. El segundo golpe de teclado, a los 72,952 s, abre las oleadas mixtas. Pueden coincidir hasta 28 criaturas.
+- El Titán se vuelve parcialmente transparente al pasar por detrás. Hay más espacio entre los pozos para esquivar. Los avisos rojos acompañan al jefe mientras prepara sus ataques y la embestida tiene un 30 % más de alcance.
+- La música del duelo continúa al terminar. Baja al 25 % si caés y al 60 % si ganás. Al reintentar, vuelve al principio y recupera el volumen elegido.
 
 ## Cambios en la v0.40.1
 

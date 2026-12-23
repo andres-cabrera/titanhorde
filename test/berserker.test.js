@@ -4,7 +4,7 @@ const code=src.slice(src.indexOf('function duelText('),src.indexOf('const TIPS =
 function fixture(){
  const els=new Map,el=id=>{if(!els.has(id))els.set(id,{});return els.get(id)}
  const state={world:900,player:{x:1,y:1,size:.05,scale:1},demo:{},enemies:[{foe:true}],food:[{}],gems:[{}],magnets:[{}],shadowPreview:{},projectiles:[{}]}
- const sound={music:{position:0,play(n){this.track=n},restartDuel(){this.position=0}},titan(){},fanfare(){}},attacks=[]
+ const sound={music:{position:0,play(n){this.track=n},finishDuel(won){this.result=won},restartDuel(){this.position=0;this.result=null}},titan(){},fanfare(){}},attacks=[]
  class Boss{constructor(spot,now,opt){Object.assign(this,spot,{size:.14,maxHp:1000,hp:1000,baseSpeed:1,dead:false,opt,boss:true})}}
  const dom={canvas:{width:800,height:600},endTitle:{},endText:{},againButton:{dataset:{}},matchEnd:{},revive:{}}
  const s={state,dom,fpsMeter:{on:true},SPRITE_ZOOM:1.84,FLIGHT:{lift:.09,bob:.03},Sound:sound,sound,Boss,BOSS:{sizeK:3.432,lungeSpeedK:2.6,lungeForMs:450,charge:{reach:.5},slash:{reach:.17},wave:{reach:.4}},SIZE:.05,innerWidth:800,innerHeight:600,devicePixelRatio:2,document:{getElementById:el},Terrain:{nearestSpot:(x,y)=>({x,y})},clock:()=>0,showMapMessage(){},updateAfkBadge(){},updateMatchTimer(){},bossRules(now){attacks.push(now)},clearInput(){},fmtTime:v=>String(v),quality:{cap:60},clamp:(v,a,b)=>Math.max(a,Math.min(v,b))}
@@ -51,7 +51,8 @@ test('el acercamiento después de una victoria recupera el encuadre original',()
  api.step(5500,.05)
  assert.ok(state.berserker.zoom>.6 && state.berserker.zoom<1)
  api.step(6800,.05)
- assert.equal(sound.music.track,'dark')
+ assert.equal(sound.music.track,'berserker')
+ assert.equal(sound.music.result,true)
  assert.equal(state.berserker.zoom,1)
  assert.equal(state.over,true)
  assert.match(dom.endTitle.textContent,/derrotado/)
@@ -101,7 +102,8 @@ test('la fase II abre con carga y la III alterna onda, carga y tajo dentro del a
  t.hp=660
  api.step(1600,.016)
  assert.equal(api.pattern('slash',.1),'charge')
- assert.equal(api.pattern(null,.52),null)
+ assert.equal(api.pattern(null,.52),'charge')
+ assert.equal(api.pattern(null,.651),null)
  api.attack('charge',2000,739.5)
  t.hp=330
  api.step(3000,.016)
@@ -321,61 +323,184 @@ test('mientras dure el mantenimiento solo se puede iniciar Jugar duelo o Ver due
 function invasionFixture(){
  const f=fixture()
  f.state.waves={n:0}
- Object.assign(f.s,{FOE_KINDS:{bat:{size:.9}},PLAIN:'PLAIN',DEMO:{foeLevel:3},Foe:class {constructor(id,l,e,spot,kind){Object.assign(this,spot,{kind,id,size:.045,foe:true})}}})
+ Object.assign(f.s,{ringStill:()=>false,FOE_KINDS:{bat:{size:.9,flies:true},mimic:{size:1.3},slime:{size:1.1}},PLAIN:'PLAIN',DEMO:{foeLevel:3},Foe:class {constructor(id,l,e,spot,kind){Object.assign(this,spot,{kind,id,size:f.s.SIZE*f.s.FOE_KINDS[kind].size,foe:true})}}})
+ f.s.Terrain.canStand=()=>true
  f.advance=(elapsed,pos)=>{f.sound.music.position=pos;f.api.step(elapsed,.016)}
- f.bats=()=>f.state.enemies.filter(e=>e.duelMinion && !e.dead)
+ f.mobs=()=>f.state.enemies.filter(e=>e.duelMinion && !e.dead)
  return f
 }
 test('la música define la entrada incluso cuando tarda, con aviso previo y sin duplicación',()=>{
- const {state,advance,bats}=invasionFixture()
+ const {state,advance,mobs}=invasionFixture()
  advance(1300,1.1)
  advance(50600,50.30)
  assert.equal(state.berserker.waves.announced,true)
  advance(53100,52.799)
- assert.equal(bats().length,0)
+ assert.equal(mobs().length,0)
  advance(53117,52.8)
- assert.equal(bats().length,8)
+ assert.equal(mobs().length,18)
  assert.equal(state.berserker.events.at(-1).source,'music')
  advance(53133,52.8)
- assert.equal(bats().length,8)
- assert.ok(bats().every(e=>e.kind==='bat' && e.xp===0 && e.biteAt>53133))
- advance(63300,63)
- assert.equal(bats().length,16)
- advance(73600,73.3)
- assert.equal(bats().length,16)
- assert.equal(state.berserker.waves.number,3)
+ assert.equal(mobs().length,18)
+ assert.ok(mobs().every(e=>e.kind==='bat' && e.xp===0 && e.biteAt>53133))
+ advance(63150,62.845)
+ assert.equal(mobs().length,28)
+ assert.equal(mobs().filter(e=>e.kind==="mimic").length,10)
+ advance(70750,70.423)
+ assert.equal(mobs().length,22)
+ assert.equal(mobs().filter(e=>e.kind==='slime').length,12)
+ advance(73252,72.952)
+ assert.equal(mobs().length,28)
+ assert.equal(mobs().filter(e=>e.duelWave===4).length,6)
+ assert.equal(state.berserker.waves.number,4)
 })
-test('sin audio la horda usa tiempo activo, conserva dos salidas y escala de 8 a 10 y 12',()=>{
+test('sin audio la horda usa tiempo activo, conserva dos salidas y sube hasta 24 criaturas',()=>{
  for(const [width,height] of [[1366,768],[390,844]]) {
-  const {state,dom,advance,bats}=invasionFixture()
+  const {state,dom,advance,mobs}=invasionFixture()
   Object.assign(dom.canvas,{width,height})
   for(let t=1300;t<4300;t+=50)advance(t,0)
   advance(52799,0)
-  assert.equal(bats().length,0)
-  for(const [time,count] of [[52800,8],[62906,10],[73011,12],[83116,12]]){
+  assert.equal(mobs().length,0)
+  for(const [time,count] of [[52800,18],[62845,16],[70423,22],[72952,24]]){
    advance(time,0)
-   assert.equal(bats().length,count)
+   assert.equal(mobs().length,count)
    assert.equal(state.berserker.events.at(-1).source,'game')
    const axis=width>height?'x':'y'
-   assert.equal(bats().filter(e=>e[axis]>state.player[axis]).length,count/2)
-   for(const e of bats())e.dead=true
+   assert.equal(mobs().filter(e=>e[axis]>state.player[axis]).length,count/2)
+   for(const e of mobs())e.dead=true
   }
  }
 })
+test('la segunda entrada pertenece a los mímicos y las siguientes culminan en tres especies',()=>{
+ const {state,advance,mobs}=invasionFixture()
+ const waves=[{bat:18},{mimic:16},{slime:22},{bat:8,mimic:8,slime:8},{mimic:8,bat:8,slime:8}]
+ advance(1300,0)
+ for(const [i,expected] of waves.entries()) {
+  const ms=[52800,62845,70423,72952,80531][i]
+  advance(Math.ceil(ms)-1,0)
+  assert.equal(mobs().length,0)
+  advance(Math.ceil(ms),0)
+  const counts={}
+  for(const e of mobs()) {
+   assert.equal(e.duelWave,i+1)
+   assert.equal(e.xp,0)
+   assert.equal(e.biteAt,Math.ceil(ms)+950)
+   assert.ok(Math.hypot(e.x+e.size/2-1.025,e.y+e.size/2-1.025)>=.32-1e-9)
+   counts[e.kind]=(counts[e.kind]||0)+1
+   e.dead=true
+  }
+  assert.deepEqual(counts,expected)
+  assert.deepEqual({...state.berserker.events.at(-1).types},expected)
+ }
+})
+test('cada oleada tiene dos flancos, un máximo de 28 vivos y no cuenta como bajas a los que vencen por tiempo',()=>{
+ const {state,advance,mobs}=invasionFixture()
+ advance(1300,0)
+ for(let i=0;i<10;i++) {
+  advance([52800,62845,70423,72952,80531,88110,95689,103268,110847,118426][i],0)
+  assert.ok(mobs().length<=28)
+  assert.ok(mobs().every(e=>e.duelWave>=i-1))
+  const group=mobs().filter(e=>e.duelWave===i+1)
+  assert.ok(group.length>0)
+  assert.equal(group.filter(e=>e.x<1).length,group.length/2)
+  assert.equal(state.berserker.waves.cleared,0)
+ }
+})
+test('el vuelo cruza pozos y los mímicos y slimes solo nacen en piso válido',()=>{
+ const {s,advance,mobs}=invasionFixture()
+ s.Terrain.canStand=(x,y,size)=>y+size/2<.94 || y+size/2>1.08
+ advance(1300,0)
+ advance(52800,0)
+ assert.ok(mobs().some(e=>!s.Terrain.canStand(e.x,e.y,e.size)))
+ for(const t of [62845,70423]) {
+  for(const e of mobs())e.dead=true
+  advance(t,0)
+  assert.ok(mobs().length)
+  assert.ok(mobs().every(e=>s.Terrain.canStand(e.x,e.y,e.size)))
+  for(const e of mobs())assert.ok(mobs().every(o=>e===o || Math.hypot(e.x-o.x,e.y-o.y)>=.84*e.size-1e-9))
+ }
+})
+test('el pulso de cámara empieza con el audio real, vuelve al 40 % y no se repite en las siguientes oleadas',()=>{
+ const {state,dom,advance}=invasionFixture()
+ const b=state.berserker
+ for(let t=1300;t<=4600;t+=16)advance(t,t/1000)
+ advance(53500,52.7)
+ assert.equal(b.zoom,.6)
+ advance(53600,52.8)
+ assert.equal(b.waves.introAt,53600)
+ const beat=60000/95
+ for(const [n,z] of [[0,.6],[.5,.618],[1,.636],[2.5,.618],[4,.6],[8,.6],[12,.6],[16,.6],[24,.6],[28,.6],[32,.6]]){
+  if(n===.5)Object.assign(dom.canvas,{width:350,height:820})
+  advance(53600+beat*n,52.8+beat*n/1000)
+  assert.ok(Math.abs(b.zoom-z)<1e-8)
+ }
+ assert.equal(b.waves.number,4)
+})
+test('reducir movimiento desactiva el acercamiento y conserva la invasión en ambos modos',()=>{
+ for(const mode of ['berserker','berserker-auto']){
+  const {api,s,state,advance,mobs}=invasionFixture()
+  s.ringStill=()=>true
+  api.start(0,mode)
+  advance(1300,0)
+  advance(52800,0)
+  advance(53432,0)
+  assert.equal(state.berserker.zoom,.6)
+  assert.equal(mobs().length,18)
+ }
+})
+test('al terminar en pleno pulso vuelve a la cámara original y la revancha no hereda el aura',()=>{
+ const {api,state,advance}=invasionFixture()
+ advance(1300,0)
+ advance(52800,0)
+ advance(53432,0)
+ const peak=state.berserker.zoom
+ assert.ok(peak>.6359)
+ api.finish(53432,true)
+ advance(53600,0)
+ assert.ok(state.berserker.zoom>peak)
+ advance(55732,0)
+ assert.equal(state.berserker.zoom,1)
+ api.start(0,'berserker')
+ assert.equal(state.berserker.waves.introAt,null)
+ assert.equal(state.berserker.zoom,1)
+})
+test('el aura conserva cuatro bordes hasta terminar el duelo, incluso sin bichos, y se disuelve al final',()=>{
+ const {s,api,advance}=invasionFixture()
+ let depth=0,sides=0
+ s.ctx=new Proxy({
+  createLinearGradient(){sides++;return {addColorStop(){}}},
+  save(){depth++},restore(){depth--}
+ },{get:(o,k)=>o[k]||(()=>{})})
+ advance(1300,0)
+ for(const [time,count] of [[50000,0],[52500,4],[52800,4],[53400,4],[56400,4],[62845,4],[68000,4]]){
+  advance(time,0)
+  for (const e of s.state.enemies) if(e.duelMinion)e.dead=true
+  sides=0
+  api.drawWaveEdges({time})
+  assert.equal(depth,0)
+  assert.equal(sides,count)
+ }
+ api.finish(69000,false)
+ sides=0
+ api.drawWaveEdges({time:69400})
+ assert.equal(sides,4)
+ sides=0
+ api.drawWaveEdges({time:70750})
+ assert.equal(sides,0)
+})
 test('el reloj congelado retoma desde la última posición de reproducción sin adelantar ataques',()=>{
- const {state,advance,bats}=invasionFixture()
+ const {state,advance,mobs}=invasionFixture()
  advance(1300,1)
  advance(49000,48)
  advance(51500,48)
  assert.equal(state.berserker.waves.time,50500)
  advance(53799,48)
- assert.equal(bats().length,0)
+ assert.equal(mobs().length,0)
  advance(53800,48)
- assert.equal(bats().length,8)
+ assert.equal(mobs().length,18)
 })
 test('duelo y revancha arrancan en cero y con vida completa tras ganar o perder, incluso sin audio',()=>{
  for (const mode of ['berserker','berserker-auto']) {
-  const {state,api,sound,s,bats}=invasionFixture()
+  const {state,api,sound,s,mobs}=invasionFixture()
   const resets=[]
   let now=10000
   s.clock=()=>now
@@ -407,10 +532,12 @@ test('duelo y revancha arrancan en cero y con vida completa tras ganar o perder,
    assert.equal(b.phase,1)
    advance(4800,0)
    advance(52799,0)
-   assert.equal(bats().length,0)
+   assert.equal(mobs().length,0)
    advance(52800,0)
-   assert.equal(bats().length,8)
+   assert.equal(mobs().length,18)
    api.finish(start+53000,win)
+   assert.equal(sound.music.track,'berserker')
+   assert.equal(sound.music.result,win)
    assert.equal(state.enemies.length,1)
    assert.equal(state.enemies[0],b.titan)
    advance(55400,55.4)
@@ -421,13 +548,13 @@ test('duelo y revancha arrancan en cero y con vida completa tras ganar o perder,
  }
 })
 test('sin reloj utilizable se ignora la posición heredada de otra partida y la oleada no se repite al volver la música',()=>{
- const {state,advance,bats}=invasionFixture()
+ const {state,advance,mobs}=invasionFixture()
  advance(1300,89)
  advance(5000,92)
  advance(52799,NaN)
- assert.equal(bats().length,0)
+ assert.equal(mobs().length,0)
  advance(52800,0)
- assert.equal(bats().length,8)
+ assert.equal(mobs().length,18)
  advance(52900,52.85)
  advance(53100,53.1)
  assert.equal(state.berserker.waves.number,1)
@@ -626,4 +753,429 @@ test('ocultar los FPS mantiene el reloj, la oleada y el diagnóstico de la pausa
  api.frame(1200,4)
  assert.match(el('bers-hud').textContent,/FPS/)
  assert.equal(b.screenStats.window.stutters,1)
+})
+
+function impactDuel(distance){
+ const {titan,run,s,state}=blockedBoss(),p=state.player
+ const piece=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)+1))
+ s.BOSS=vm.runInNewContext(piece('const BOSS =','const DARK =')+';BOSS')
+ Object.assign(s,{FOE:{demoMercyMs:500},DEMO:{hurt:{titan:1.6}},gearBonus:(_,slot)=>slot==='pants' ? .5 : .4,
+  invRed:()=>.11,landHit(){},Combat:vm.runInNewContext(fs.readFileSync('public/combat.js','utf8')+';Combat')})
+ s.titanHit=vm.runInNewContext(piece('function titanHit(','function bossRules(')+';titanHit',s)
+ Object.assign(p,{hp:26857,maxHp:26857,level:60,shieldUntil:0,x:1+distance-p.size/2,y:1-p.size/2})
+ Object.assign(titan,{x:1-titan.size/2,y:1-titan.size/2,reachK:1,dmg:titan.opt.dmgK,navBlocked:false,nextAttackAt:Infinity})
+ state.berserker.phase=1
+ const announce=(kind,at)=>{titan.attack={kind,at,windMs:s.BOSS[kind].windMs,angle:0}}
+ const hits=()=>state.berserker.events.filter(e=>e.type==='hit')
+ return {s,state,titan,p,announce,hits,step:now=>run(titan,now),piece}
+}
+
+for(const fps of [30,60,120,144])test('Onda a '+fps+' FPS alcanza el borde interior anunciado sin salir del círculo',()=>{
+ const edge=distance=>{
+  const {step,announce,hits}=impactDuel(distance)
+  announce('wave',4000)
+  for(let i=0;i<=fps;i++)step(4000+i*1000/fps)
+  return hits().length
+ }
+ // Radio 0,42 + semiancho 0,04 + 30 % de la caja del héroe (0,05) = 0,475.
+ assert.equal(edge(.476),0)
+ assert.equal(edge(.474),1)
+})
+
+test('el aviso fino de Onda es inocuo y la banda activa solo pega una vez desde el origen de lanzamiento',()=>{
+ const {step,announce,hits,titan,p}=impactDuel(.21)
+ announce('wave',4000)
+ for(const now of [3250,3625,3999,4000])step(now)
+ assert.equal(p.hp,p.maxHp)
+ assert.equal(hits().length,0)
+ titan.x+=.09
+ for(let t=4010;t<=4300;t+=10)step(t)
+ assert.equal(hits().length,0)
+ for(let t=4310;t<=4450;t+=10)step(t)
+ assert.equal(p.maxHp-p.hp,7389)
+ for(let t=4460;t<=5000;t+=10)step(t)
+ assert.deepEqual(Array.from(hits(),e=>e.kind),['wave'])
+})
+
+test('la banda no atraviesa al héroe sin daño cuando hay un cuadro de 300 ms',()=>{
+ const {step,announce,hits}=impactDuel(.21)
+ announce('wave',4000)
+ step(4000)
+ step(4300)
+ assert.equal(hits().length,0)
+ step(4600)
+ assert.equal(hits().length,1)
+})
+
+function slashBot(){
+ const f=impactDuel(.1),{s,p,piece,announce,step}=f
+ Object.assign(s,{SPEED:.15,hasFx:()=>true,maxLevelNow:()=>60,hexed:()=>false,
+  inArena:()=>true,introHold:()=>false,clampX:x=>x,clampY:y=>y})
+ // Un obstáculo cancela el desplazamiento. Se prueba la inmunidad sin salir del sector.
+ s.Terrain.canStand=()=>false
+ const think=vm.runInNewContext(piece('const ROLL =','const sound =')+
+  piece('function lightningDash(','function dashSteer(')+piece('function roll()','function updateRollButton(')+
+  piece('function afkThink(','function dashAim(')+';afkThink',s)
+ const bot={nextAt:Infinity}
+ function slash(at,evade){
+  announce('slash',at)
+  const now=at-100
+  s.clock=()=>now
+  think(now,bot,{roll:evade?1:0,ultLateMs:Infinity})
+  step(now)
+  step(at)
+  assert.equal(p.x,1.1-p.size/2)
+ }
+ return {...f,slash}
+}
+
+test('VER DUELO puede esquivar dos tajos sin moverse si el salto ya recargó en cada uno',()=>{
+ const {p,hits,slash}=slashBot()
+ for(const t of [9800,12900]){
+  slash(t,true)
+  assert.equal(p.shieldUntil,t-100+400)
+  assert.equal(p.dash.speed,0)
+  assert.equal(p.nextRollAt,t-100+2000)
+  assert.equal(p.hp,p.maxHp)
+ }
+ assert.equal(hits().length,0)
+})
+
+test('VER DUELO recibe ambos tajos en el mismo lugar si no usa el salto',()=>{
+ const {p,hits,slash}=slashBot()
+ for(const t of [9800,12900])slash(t,false)
+ assert.deepEqual(Array.from(hits(),e=>e.damage),[10555,10555])
+ assert.equal(p.hp,p.maxHp-2*10555)
+})
+
+test('la inmunidad del salto protege hasta 399 ms y termina a los 400 ms',()=>{
+ for(const dt of [399,400]){
+  const {announce,step,hits,slash}=slashBot()
+  slash(4000,true)
+  announce('slash',3900+dt)
+  step(3900+dt)
+  assert.equal(hits().length,dt===399?0:1)
+ }
+})
+
+test('la onda cubre el centro al nacer incluso si el primer cuadro tarda 300 ms',()=>{
+ const {step,announce,hits}=impactDuel(.01)
+ announce('wave',4000)
+ step(3999)
+ assert.equal(hits().length,0)
+ step(4000)
+ step(4300)
+ assert.equal(hits().length,1)
+})
+
+test('entrar al límite después de 900 ms no causa daño retroactivo',()=>{
+ const {step,announce,hits,p}=impactDuel(.49)
+ announce('wave',4000)
+ step(4000)
+ step(4899)
+ p.x-=.03
+ step(4933)
+ step(4950)
+ assert.equal(hits().length,0)
+})
+
+function chargeTrial(distance=.60,phase=1,angle=0){
+ const f=impactDuel(distance), {titan,p,state,s,step,piece}=f
+ const size=.05*3.432*.82
+ Object.assign(titan,{size,x:1-size/2,y:1-size/2,speed:.125*.65*[1,1.38,1.75][phase-1],
+     nextAttackAt:0,nextWaveAt:Infinity})
+ p.x=1+Math.cos(angle)*distance-p.size/2
+ p.y=1+Math.sin(angle)*distance-p.size/2
+ state.berserker.phase=phase
+ state.berserker.sequence=phase===3?1:0
+ const think=vm.runInNewContext(piece('class Foe {','// ================= JEFE DEL MAPA 1')+';Foe.prototype.think',s)
+ const tick=now=>{think.call(titan,now,1/60,[titan]);step(now)}
+ return {...f,tick}
+}
+
+for(const [fps,dir] of [[30,0],[60,Math.PI/3],[120,-Math.PI/2],[144,Math.PI]]) {
+ test('Embestida desde el nuevo alcance a '+fps+' FPS, hasta la punta y con un solo impacto',()=>{
+  const {titan,p,step,tick,hits,s}=chargeTrial(.6,1,dir)
+  step(3000)
+  const a=titan.attack
+  assert.equal(a.kind,'charge')
+  assert.equal(a.windMs,850)
+  assert.ok(Math.abs(a.length-.6)<1e-9)
+  assert.equal(s.Berserker.chargeLength(titan),a.length)
+  assert.equal(s.Berserker.chargeHalfWidth(titan),titan.size*.4)
+  const x=titan.x,y=titan.y
+  tick(a.at)
+  assert.equal(titan.x,x)
+  assert.equal(titan.y,y)
+  for(let i=1;i*1000/fps<450;i++){
+   const dt=i*1000/fps
+   tick(a.at+dt)
+   assert.ok(Math.abs(Math.hypot(titan.x-x,titan.y-y)-a.length*(dt/450)**2)<1e-8)
+   if(dt<=300)assert.equal(hits().length,0)
+  }
+  tick(a.at+450)
+  assert.equal(titan.chargeOrigin,null)
+  assert.ok(Math.abs(titan.x+titan.size/2-p.x-p.size/2)<1e-8)
+  assert.ok(Math.abs(titan.y+titan.size/2-p.y-p.size/2)<1e-8)
+  assert.deepEqual(Array.from(hits(),e=>[e.kind,e.damage]),[['charge',9500]])
+ })
+}
+
+test('Embestida conserva dirección, ancho y final aunque el objetivo se mueva al salir el aviso',()=>{
+ for(const [dx,dy] of [[.001,0],[0,.057],[-.601,0]]){
+  const {titan,step,p,tick,hits}=chargeTrial()
+  step(3000)
+  p.x+=dx
+  p.y+=dy
+  for(let ms=0;ms<=450;ms+=15)tick(3850+ms)
+  assert.equal(hits().length,0)
+  assert.ok(Math.abs(titan.x+titan.size/2-1.6)<1e-8)
+  assert.ok(Math.abs(titan.y+titan.size/2-1)<1e-8)
+ }
+ const far=chargeTrial(.651)
+ far.step(3000)
+ assert.equal(far.titan.attack,undefined)
+})
+
+test('en tres fases el carril base crece 30 % y conserva los avisos del duelo',()=>{
+ for(const phase of [1,2,3]){
+  const {titan,s,step}=chargeTrial(.18,phase)
+  const base=2.6*titan.speed*.45+titan.size
+  step(3000)
+  assert.equal(s.Berserker.chargeReach,.65)
+  assert.equal(titan.attack.kind,'charge')
+  assert.ok(Math.abs(titan.attack.length-base*1.3)<1e-8)
+  assert.equal(titan.attack.windMs,850*[1,.87,.71][phase-1])
+ }
+})
+
+test('Embestida no se teletransporta al saltar 300 ms ni atraviesa un pozo',()=>{
+ const {titan,s,step,tick,hits}=chargeTrial(.18)
+ const x=titan.x
+ s.Terrain.canStand=nx=>nx<x+.24
+ step(3000)
+ const limit=titan.attack.length
+ assert.ok(limit>=.23 && limit<=.24)
+ tick(3850)
+ tick(4150)
+ assert.ok(titan.x>x && titan.x<x+.01)
+ assert.equal(hits().length,0)
+ for(let ms=25;ms<=400;ms+=25)tick(4150+ms)
+ assert.equal(hits().length,1)
+ assert.ok(Math.abs(titan.x-x-limit)<1e-8)
+})
+
+test('un pozo a los pies del Berserker no anula un Tajo válido en las fases II y III',()=>{
+ const terrain=require('../public/terrain.js')
+ for(const phase of [2,3]){
+  const {s,p,titan,step}=chargeTrial(.04,phase)
+  s.Terrain.canStand=(x,y,z)=>terrain.canStand(x,y,z,'DARK')
+  titan.x=.87-titan.size/2
+  titan.y=.81-titan.size/2
+  p.x=.91-p.size/2
+  p.y=.81-p.size/2
+  assert.ok(s.Terrain.canStand(titan.x,titan.y,titan.size))
+  assert.ok(s.Berserker.planCharge(titan,0,.04)<.04)
+  step(3000)
+  assert.equal(titan.attack.kind,'slash')
+  assert.equal(titan.attack.windMs,700*(phase===2 ? .87 : .71))
+ }
+})
+
+test('¡ESQUIVA! confirma el Tajo evitado y espera al fin de los ataques prolongados',()=>{
+ const f=slashBot()
+ f.slash(4000,true)
+ assert.ok(f.titan.evadeUntil>4000)
+ for (const until of [4010,4400]){
+  const {p,titan,step,announce,hits}=impactDuel(.04)
+  p.nextRollAt=6000
+  p.shieldUntil=until
+  announce('wave',4000)
+  step(4000)
+  assert.ok(!titan.evadeUntil)
+  for(let t=4010;t<=4900;t+=10)step(t)
+  assert.equal(hits().length,until===4010?1:0)
+  assert.equal(titan.evadeUntil>4900,until===4400)
+ }
+})
+
+test('las botas frenan solo la componente de entrada, dejan pasar detrás y respetan Shift',()=>{
+ const {state,api}=invasionFixture()
+ const b=state.berserker,t=b.titan,p=state.player
+ b.phase=1
+ t.x=t.y=1
+ const x=t.x+t.size/2-p.size/2,y=t.y+t.size*.92-p.size*.92
+ const bottom=y+t.size*.19
+ const attempt=(x0,y0,dx,dy)=>{
+  p.x=x0+dx;p.y=y0+dy
+  api.slidePastTitan(p,x0,y0,3123)
+ }
+ attempt(x,bottom,.002,-.005)
+ assert.ok(Math.abs(p.y-bottom)<1e-8 && Math.abs(p.x-x-.002)<1e-8)
+ assert.equal(api.titanOpacity(t,p),1)
+ for(let i=-15;i<15;i++) {
+  const left=x+.005*i
+  attempt(left,y-t.size*.65,.005,0)
+  assert.equal(p.x,left+.005)
+  if(i===0)assert.ok(Math.abs(api.titanOpacity(t,p)-.62)<1e-8)
+ }
+ attempt(x,y-3*t.size,0,0)
+ assert.equal(api.titanOpacity(t,p),1)
+ p.rollUntil=3500
+ attempt(x,bottom,0,-.005)
+ assert.equal(p.y,bottom-.005)
+ assert.equal(t.x,1);assert.equal(t.y,1)
+})
+test('un rincón con un obstáculo a 3 milésimas permite salir sin otorgar inmunidad',()=>{
+ const {state,api,s}=invasionFixture()
+ const b=state.berserker,t=b.titan,p=state.player
+ b.phase=1
+ const x=t.x+t.size/2-p.size/2,y=t.y+t.size*.92-p.size*.92+t.size*.19
+ p.x=x;p.y=y-.005
+ s.Terrain.canStand=(a,c)=>c<y-.001 || Math.hypot(a-x,c-y)>.012
+ const before=p.shieldUntil
+ api.slidePastTitan(p,x,y,2000)
+ assert.equal(b.squeeze,true)
+ assert.equal(p.y,y-.005)
+ assert.equal(p.shieldUntil,before)
+ api.slidePastTitan(p,x,y+.02,2016)
+ assert.equal(b.squeeze,false)
+})
+test('los pozos de BOSSFIGHT no cambian el terreno habitual',()=>{
+ const terrain=require('../public/terrain.js'),dark=terrain.MAPS.DARK
+ const original=dark.grid
+ const holes=()=>dark.grid.join('').split('.').length-1
+ const full=holes()
+ try {
+  terrain.setDuelFloor(true)
+  assert.ok(holes()/full<.76 && holes()/full>.72)
+  const duel=dark.grid
+  terrain.setDuelFloor(true)
+  assert.equal(dark.grid,duel)
+ } finally { terrain.setDuelFloor(false) }
+ assert.equal(dark.grid,original)
+ assert.equal(holes(),full)
+})
+test('un impacto aparta a un mímico sin acumular empujes ni saltar los pozos',()=>{
+ const {api,s}=invasionFixture()
+ s.clampX=s.clampY=v=>v
+ const mob={x:1,y:1,size:.05,kind:'mimic',duelMinion:true}
+ const hit={x:.9,y:1.025}
+ s.Terrain.slide=(x,y,a,b)=>{assert.ok(a-x<=.005001);return {x:Math.min(1.010,a),y:b}}
+ api.recoil(mob,hit,100)
+ api.moveRecoil(mob,135)
+ assert.ok(mob.x>1 && mob.x<1.010)
+ api.moveRecoil(mob,270)
+ assert.equal(mob.x,1.01)
+ api.recoil(mob,hit,380)
+ assert.equal(mob.recoil,null)
+ api.recoil(mob,hit,660)
+ assert.ok(mob.recoil)
+})
+test('la onda nace donde está el Titán tras el impacto y la embestida conserva el carril',()=>{
+ const {s,titan,step,announce}=impactDuel(.20)
+ const api=s.Berserker
+ s.clampX=s.clampY=v=>v
+ s.Terrain.slide=(x,y,a,b)=>({x:a,y:b})
+ const from={x:.89,y:1}
+ announce('wave',4000)
+ api.recoil(titan,from,3300)
+ api.moveRecoil(titan,3430)
+ assert.ok(Math.abs(titan.x+titan.size/2-1.009)<1e-9)
+ step(4000)
+ assert.equal(titan.wave.x,titan.x+titan.size/2)
+ announce('charge',6500)
+ api.recoil(titan,from,5000)
+ assert.equal(titan.recoil,null)
+ announce('slash',5200)
+ api.recoil(titan,from,5100)
+ assert.equal(titan.recoil,null)
+})
+test('el segundo pase musical recupera los cuatro acentos sin repetir el zoom',()=>{
+ const {state,mobs,advance}=invasionFixture()
+ const b=state.berserker
+ advance(1350,1.35)
+ let expected=0
+ for(const ms of [52800,62845,70423,72952,...Array.from({length:7},(_,i)=>72952+(i+1)*12*60000/95),...[52800,62845,70423,72952].map(x=>x+128*60000/95)]) {
+  const cue=Math.ceil(ms)
+  advance(cue-1,(cue-1)/1000)
+  assert.equal(b.waves.number,expected)
+  advance(cue,cue/1000)
+  assert.equal(b.waves.number,++expected)
+  assert.ok(mobs().length>0)
+  for(const e of mobs())e.dead=true
+  if(expected>11)assert.equal(b.zoom,.6)
+ }
+})
+
+test('Web Audio enlaza el compás, conserva el reloj con dos pausas y restaura la ganancia',async()=>{
+ const channel=Float32Array.from({length:83000},(_,i)=>Math.sin(i/80))
+ const sources=[]
+ let ac
+ class AudioContext {
+  constructor(){ac=this;this.currentTime=0;this.sampleRate=1000;this.state='running'}
+  createGain(){return {gain:{cancelScheduledValues(){},setTargetAtTime(v){this.target=v}},connect(){},disconnect(){}}}
+  createDelay(){return {delayTime:{},connect(){}}}
+  createBiquadFilter(){return {frequency:{},connect(){}}}
+  createBuffer(){return {getChannelData:()=>new Float32Array(1000)}}
+  decodeAudioData(buf,ok){ok({length:channel.length,sampleRate:1000,numberOfChannels:1,getChannelData:()=>channel})}
+  createBufferSource(){
+   const src={connect(g){this.g=g},start(when,offset){this.at=when;this.offset=offset},stop(){this.stopped=true}}
+   sources.push(src)
+   return src
+  }
+ }
+ const ctx={AudioContext,setInterval:()=>1,clearInterval(){},setTimeout(){},clearTimeout(){},
+  fetch:async url=>({ok:url.includes('just-a-little-longer'),arrayBuffer:async()=>new ArrayBuffer(1)})}
+ vm.runInNewContext(fs.readFileSync('public/audio.js','utf8'),ctx)
+ const {music}=ctx.Sound
+ music.play('berserker')
+ ctx.Sound.unlock()
+ music.prepareDuel()
+ music.restartDuel()
+ await new Promise(r=>setImmediate(r))
+ const src=sources.at(-1)
+ assert.ok(src.loop)
+ assert.equal(src.offset,0)
+ assert.equal(src.loopStart,1.41)
+ assert.equal(src.loopEnd,82.252)
+ assert.equal(channel[82251],channel[1409])
+ const gain=src.g.gain, full=gain.target
+ assert.ok(full>0)
+ ac.currentTime=src.at+135
+ music.hold('options',true)
+ music.hold('tab',true)
+ ac.currentTime+=20
+ music.hold('tab',false)
+ assert.equal(music.position,135)
+ assert.ok(src.stopped)
+ music.hold('options',false)
+ const resumed=sources.at(-1)
+ assert.ok(Math.abs(resumed.offset-(135-80.842))<.0001)
+ ac.currentTime=resumed.at+1
+ assert.equal(music.position,136)
+ music.crisis(true)
+ assert.equal(music.inCrisis,false)
+ music.finishDuel(false)
+ assert.equal(gain.target,full*.25)
+ music.finishDuel(true)
+ assert.equal(gain.target,full*.60)
+ music.restartDuel()
+ assert.equal(music.track,'berserker')
+ assert.equal(gain.target,full)
+ assert.equal(sources.at(-1).offset,0)
+ assert.equal(music.position,0)
+})
+
+test('sin bajas quedan refuerzos para cada acento de tres vueltas consecutivas',()=>{
+ const {state,advance,mobs}=invasionFixture()
+ advance(1300,0)
+ for(let i=0;i<33;i++){
+  const w=state.berserker.waves
+  advance(Math.ceil(w.next),0)
+  assert.equal(w.number,i+1)
+  assert.ok(mobs().length<=28)
+  assert.ok(mobs().filter(e=>e.duelWave===i+1).length>=4)
+  assert.equal(w.cleared,0)
+ }
 })

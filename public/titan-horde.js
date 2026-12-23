@@ -80,7 +80,7 @@ const ARENA_FOE = { power: 2 } // solo para el cartel del cambio de arena (las a
 const BONUS_PCT = Math.round((ARENA_FOE.power - 1) * 100)
 // Versión del juego que se ve en el menú y, muy tenue, en la partida. Sube el número de después del punto con cada
 // PR que se publica (PR 17 = 0.17, PR 18 = 0.18…).
-const GAME_VERSION = '0.40.1'
+const GAME_VERSION = '0.40.4'
 // Se conserva la configuración de horda de la versión pública.
 const hordeC = false
 
@@ -691,10 +691,13 @@ const ARENA_FRAME_MS = 220
 const VILLAGE_CROP = 1.6 // el pueblito (520 px de ancho) se ve de a ~325 px, como la pradera, y deja margen para el paseo de la cámara
 const MAP_TRANSITION_MS = 900
 const arenaFramesCache = {}
+// No reutilizar la imagen del Abismo normal con los pozos de BOSSFIGHT.
+const arenaFrameKey = (mapId, lights) => mapId +
+    (mapId === 'DARK' && Terrain.duelFloorActive() ? '+duel' : '') + (lights ? '+xmas' : '')
 const xmasLights = () => XMAS.lights && xmasOn()
 function getArenaFrames(mapId = state.mapId) {
     const lights = xmasLights()
-    const key = lights ? `${mapId}+xmas` : mapId
+    const key = arenaFrameKey(mapId, lights)
     let arenaFrames = arenaFramesCache[key]
     if (!arenaFrames && mapId === 'VILLAGE') {
         // el pueblito del fondo del menú (adelanto de los Pueblos): se dibuja con VillageArt, no sale de una grilla
@@ -730,7 +733,7 @@ const arenaPrep = (() => {
     const pending = {}
     return (mapId) => {
         const lights = Boolean(xmasLights())
-        const key = lights ? `${mapId}+xmas` : mapId
+        const key = arenaFrameKey(mapId, lights)
         if (arenaFramesCache[key]) return Promise.resolve()
         if (pending[key]) return pending[key]
         if (!Terrain.MAPS[mapId] || typeof Worker !== 'function' || typeof ImageData !== 'function') return Promise.resolve()
@@ -782,6 +785,9 @@ function warmUp() {
         warmUp.keep.push(img) // que el navegador no la suelte
     }
     // Si el navegador no admite workers, generamos el piso antes de empezar a medir.
+    // En esta versión solo se precarga BOSSFIGHT. Elegir el piso antes del
+    // primer render para que ningún cuadro use la grilla del Abismo común.
+    Terrain.setDuelFloor(true)
     const art = arenaPrep('DARK').then(()=>getArenaFrames('DARK'))
     if (typeof BridgeTitan !== 'undefined' && BridgeTitan.sheet) imgs.push(BridgeTitan.sheet)
     const creatures = CreatureArt.fromURL(location.search) === 'cover' ? CreatureArt.prepare().catch(() => {}) : null
@@ -1342,10 +1348,11 @@ class Champion {
         const nx = clampX(this.x + this.vx * dt, this.size)
         const ny = clampY(this.y + this.vy * dt, this.size)
         const next = Terrain.slide(this.x, this.y, nx, ny, this.size)
-        const moved = next.x !== this.x || next.y !== this.y
+        const x0=this.x, y0=this.y
         this.x = next.x
         this.y = next.y
-        return moved || (this.vx === 0 && this.vy === 0)
+        if (state.berserker && this===state.player) Berserker.slidePastTitan(this,x0,y0,clock())
+        return this.x!==x0 || this.y!==y0 || (this.vx === 0 && this.vy === 0)
     }
 
     // Sombra y aura van en el canvas (debajo); el caballero (hoja de sprites) va en el DOM, encima
@@ -1650,6 +1657,7 @@ function startGame(mode = 'single', ng = null, demoArt = CreatureArt.preferred) 
     quality.grace() // v0.33: los primeros segundos de la partida no cuentan para la calidad
     sound?.unsheath?.() // arranca la partida: desenvainás la espada
     // Demo: la oscuridad grande (luce más para mostrar). New Game: la pradera grande. Las dos dan la vuelta.
+    Terrain.setDuelFloor(berserker)
     setArena(demo ? DEMO.map : LEVEL_1.map)
     state.ng = demo ? 0 : Math.max(0, ng ?? (mode === 'ngplus' ? ngUnlocked() : 0))
     // Demo: el caballero al máximo contra una horda enorme (ver DEMO). Play: hordas de ratas en la pradera.
@@ -1813,10 +1821,12 @@ function updateCombat(now, dt) {
 const deathSound = (e) => (e.boss ? ['boss'] : e.kind && e.kind !== 'rat' ? [e.kind] : ['rat', { big: Boolean(e.big || e.elite), element: e.special ? e.element : null }])
 
 /** Un golpe (bola, espada o contacto) que ya descontó vida: número, sonido y, si mató, experiencia y reaparición. */
-function landHit(target, damage, killed, ownerId, mult, now, excellent = false) {
+function landHit(target, damage, killed, ownerId, mult, now, excellent = false, origin = null) {
     const all = [state.player, ...state.enemies]
     if (!target.duelMinion) addDamageNumber(target, damage, mult, excellent)
     else target.hitAt = now
+    if (state.berserker && !killed && damage>0 && target.duelMinion && ownerId===state.player.id)
+        Berserker.recoil(target,origin || centerOf(state.player),now)
     // contador de DPS: todo el daño del caballero (bolas, espada, poderes, explosión del rodar y guardián divino)
     if (state.run && target !== state.player && ownerId === state.player?.id && damage > 0) state.run.dmg += damage
     if (target === state.player) sound?.hurt()
@@ -1911,7 +1921,7 @@ function swordRules(p, now) {
         const killed = e.hp === 0
         if (killed) e.dead = true
         // empujoncito para atrás
-        if (!killed && !e.boss && d > 0) {
+        if (!killed && !e.boss && !e.duelMinion && d > 0) {
             const nx = clampX(e.x + (dx / d) * 0.012, e.size)
             const ny = clampY(e.y + (dy / d) * 0.012, e.size)
             Object.assign(e, Terrain.slide(e.x, e.y, nx, ny, e.size))
@@ -1987,14 +1997,14 @@ function stabRaysHit(p, pc, rays, power, now, cut) {
 const centerOf = (c) => ({ x: c.x + c.size / 2, y: c.y + c.size / 2 })
 
 /** Un golpe de un poder (rayo del cielo o espada de luz): puede ser excelente, como la espada. */
-function powerHit(p, e, power, now) {
+function powerHit(p, e, power, now, origin = null) {
     const excellent = Math.random() < excChance(p)
     const dmg = Combat.damage(p.element, e.element, p.level, power * powerScale(p.level) * invDmgK(p) * curseK(p) * (excellent ? EXC.power : 1))
     e.hp = Math.max(0, e.hp - dmg)
     e.lastHitAt = now
     const killed = e.hp === 0
     if (killed) e.dead = true
-    landHit(e, dmg, killed, p.id, 1, now, excellent)
+    landHit(e, dmg, killed, p.id, 1, now, excellent, origin)
 }
 
 /** Rayos del cielo: cada tanto caen varios rayos, cada uno sobre el grupo de ratas más apretado que haya cerca. */
@@ -3293,7 +3303,7 @@ function contactRules(now) {
         if (killed) p.dead = true
         if (state.berserker && e.duelMinion) {
             const duel=state.berserker
-            duel.events.push({type:'bite',time:now-duel.at,number:e.duelWave,damage:dmg,killed})
+            duel.events.push({type:'bite',time:now-duel.at,number:e.duelWave,kind:e.kind,damage:dmg,killed})
         }
         if (!e.boss) sound?.bite?.() // crujido de dientes
         landHit(p, dmg, killed, e.id, e.elite ? Combat.ADVANTAGE : 1, now) // la mordida de una élite se marca como golpe fuerte
@@ -3540,7 +3550,7 @@ function angelRules(now) {
     const killed = t.hp === 0
     if (killed) t.dead = true
     sound?.slash?.(true)
-    landHit(t, dmg, killed, p.id, 1, now)
+    landHit(t, dmg, killed, p.id, 1, now, false, sh)
 }
 
 /** El guardián divino explota al morir: pega a las ratas y titanes del círculo (cuenta en el DPS) y deja el sello de luz. */
@@ -3555,7 +3565,11 @@ function angelBlast(p, sh, now) {
     for (const e of [...state.enemies]) {
         if (e.dead || !Combat.canBeHit(e, now)) continue
         const ec = centerOf(e)
-        if (Math.hypot(ec.x - c.x, ec.y - c.y) <= r + e.size * 0.4) powerHit(p, e, cfg.blastPower * k, now)
+        if (Math.hypot(ec.x - c.x, ec.y - c.y) <= r + e.size * 0.4) {
+            if (e.duelMinion) powerHit(p, e, cfg.blastPower * k, now, c)
+            else powerHit(p, e, cfg.blastPower * k, now)
+            if (state.berserker?.titan===e && !e.dead) Berserker.recoil(e,c,now)
+        }
     }
     ;(state.angelBlasts ||= []).push({ x: c.x, y: c.y, blastAt: now, blastR: r, blastMs: cfg.blastMs, seed: Math.random() * 1000 })
     state.flash = { at: now, ms: 450, rgb: '255, 244, 210' }
@@ -3995,14 +4009,20 @@ function afkThink(now, a = state.afk, cfg = afkCfg()) {
         if (!a.ultAt) a.ultAt = now + cfg.ultLateMs
         else if (now >= a.ultAt) { useUltimate(); a.ultAt = 0 }
     } else a.ultAt = 0
+    // Si ya empezó a salir del carril, no volver a cruzarlo para esquivar.
+    function sideOfCharge(t,hit) {
+        const dx=cx-t.x-t.size/2, dy=cy-t.y-t.size/2
+        const side=dy*Math.cos(hit.angle)-dx*Math.sin(hit.angle)<0 ? -1 : 1
+        return hit.angle+side*Math.PI/2
+    }
     // El bot del duelo usa la misma esquiva que el jugador. Cruza el aro cuando se acerca
     // y sale de la trayectoria de la carga por un costado. Sigue sujeto al enfriamiento.
     if (state.berserker && boss) {
         const hit = boss.attack, ring = boss.wave
-        if (hit && hit.kind!=='wave' && hit.at-now<150 && !hit.afkSeen) {
+        if (hit && hit.kind!=='wave' && hit.at-now<150 && now>=(p.nextRollAt||0) && !hit.afkSeen) {
             hit.afkSeen=true
             if(Math.random()<cfg.roll){
-                if(hit.kind==='charge') p.face=hit.angle+Math.PI/2
+                if(hit.kind==='charge') p.face=sideOfCharge(boss,hit)
                 roll()
             }
         }
@@ -4051,9 +4071,15 @@ function afkThink(now, a = state.afk, cfg = afkCfg()) {
             if (boss.attack?.kind==='wave') go=away
             else if (boss.wave && now-boss.wave.at < BOSS.wave.growMs && !boss.wave.hit && !boss.wave.afkSeen)
                 go=Math.atan2(cy-boss.wave.y,cx-boss.wave.x)
-            else if (boss.attack?.kind==='charge') go=boss.attack.angle+Math.PI/2
-            else if (boss.attack?.kind==='slash' && (p.nextRollAt||0)>boss.attack.at)
-                go=boss.attack.angle+Math.PI // si el salto se recarga, pasar por detrás del tajo
+            else if (boss.attack?.kind==='charge') go=sideOfCharge(boss,boss.attack)
+            else if (boss.attack?.kind==='slash' && (p.nextRollAt||0)>boss.attack.at) {
+                // Con la esquiva en recarga, rodear el cuerpo por el lateral
+                // más cercano. Mantener el rumbo una vez fuera del cono.
+                const delta=away-boss.attack.angle
+                const side=Math.sin(delta)<0 ? -1 : 1
+                go=d<.126 && Math.cos(delta)>Math.cos(BOSS.slash.arc/2)
+                    ? boss.attack.angle+side*(Math.PI/2+.67) : away
+            }
         }
     } else {
         const B = Terrain.bounds()
@@ -4383,6 +4409,13 @@ class Foe {
     think(now, dt, crowd) {
         const p = state.player
         if (this.dead || !p) return
+        if (this.recoil && state.berserker && Berserker.moveRecoil(this,now)) return
+        // En el duelo, la embestida sigue el carril anunciado. Ni la persecución ni
+        // el deslizamiento contra un pozo pueden mover el origen al terminar el aviso.
+        if (state.berserker?.titan === this) {
+            if (this.chargeOrigin) return Berserker.moveCharge(this, now)
+            if (this.attack) return
+        }
         const cx = this.x + this.size / 2
         const cy = this.y + this.size / 2
         let vx = 0
@@ -4699,7 +4732,8 @@ class Boss extends Foe {
         const z = h / SHEET.frameH
         const left = cx - w / 2
         const top = feet - h * SHEET.feet
-        const fade = this.dead ? clamp(1 - (now - this.diedAt - BOSS.dieMs * 0.55) / (BOSS.dieMs * 0.45), 0, 1) : clamp((now - this.bornAt) / 700, 0, 1)
+        let fade = this.dead ? clamp(1 - (now - this.diedAt - BOSS.dieMs * 0.55) / (BOSS.dieMs * 0.45), 0, 1) : clamp((now - this.bornAt) / 700, 0, 1)
+        if (!this.dead && state.berserker?.titan===this) fade*=Berserker.titanOpacity(this,state.player)
         if (fade <= 0) return
         const rage = this.enraged ? 1 : 0
         const pulse = 0.5 + 0.5 * Math.sin(now / 220)
@@ -4800,18 +4834,40 @@ class Boss extends Foe {
                 ctx.lineWidth = Math.max(2, world * 0.004 * (1 + k))
                 ctx.beginPath()
                 if (state.berserker) {
-                    ctx.setLineDash([8,5]); ctx.arc(cx, ccy, ((BOSS.wave.r + BOSS.wave.band) * (this.reachK || 1) + state.player.size*.3) * world, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(cx, ccy, BOSS.wave.r * (this.reachK || 1) * world * k, 0, Math.PI * 2)
+                    // El aviso se completa sobre el perímetro. Solo el impacto barre el suelo.
+                    const edge = Berserker.waveEdge(this, state.player) * world
+                    ctx.setLineDash([8, 5])
+                    ctx.arc(cx, ccy, edge, 0, Math.PI * 2)
+                    ctx.stroke()
+                    ctx.setLineDash([])
+                    ctx.strokeStyle = '#ffab73'
+                    ctx.beginPath()
+                    ctx.arc(cx, ccy, edge, -Math.PI / 2, Math.PI * (2 * k - .5))
                 } else ctx.ellipse(cx, ccy, this.size * world * (1.4 - 0.6 * k), this.size * world * (0.7 - 0.3 * k), 0, 0, Math.PI * 2)
                 ctx.stroke()
             }
         }
-        // la onda oscura: un aro violeta que se agranda desde el titán
+        if (state.berserker && this.chargeOrigin) {
+            const half = Berserker.chargeHalfWidth(this) * world
+            const run = this.chargeOrigin
+            const left = Math.min(half, run.progress * world)
+            const right = Math.min(half, (run.length - run.progress) * world)
+            ctx.save()
+            ctx.translate(cx, ccy)
+            ctx.rotate(this.lungeAngle)
+            ctx.fillStyle = 'rgba(255,65,39,.46)'
+            ctx.fillRect(-left, -half, left + right, 2 * half)
+            ctx.fillStyle = '#ffcf95'
+            ctx.fillRect(right - 2, -half, 2, 2 * half)
+            ctx.restore()
+        }
+        // La onda conserva el centro de lanzamiento aunque el jefe vuelva a caminar.
         const wv = this.wave
         if (wv && now - wv.at < BOSS.wave.growMs) {
             const t = (now - wv.at) / BOSS.wave.growMs
             const r = t * BOSS.wave.r * (this.reachK || 1) * world
             ctx.strokeStyle = state.berserker ? `rgba(255, 70, 45, ${0.85 * (1 - t * 0.6)})` : `rgba(150, 70, 255, ${0.85 * (1 - t * 0.6)})`
-            ctx.lineWidth = (state.berserker ? 2 * (BOSS.wave.band * (this.reachK || 1) + state.player.size * .3) : BOSS.wave.band * (this.reachK || 1)) * world
+            ctx.lineWidth = (state.berserker ? 2 * Berserker.waveHalfWidth(this, state.player) : BOSS.wave.band * (this.reachK || 1)) * world
             ctx.beginPath()
             ctx.arc(wv.x * world - view.camX, wv.y * world - view.camY, r, 0, Math.PI * 2)
             ctx.stroke()
@@ -4825,12 +4881,19 @@ class Boss extends Foe {
 
 /** Golpe de un ataque del titán: saca una parte de tu vida máxima (la rodada lo esquiva). */
 function titanHit(b, p, frac, now, kind) {
+    const duel = state.berserker
+    if (duel?.titan === b && !p.dead && now < p.shieldUntil && now < p.nextRollAt) {
+        // Los ataques prolongados aún pueden alcanzar al héroe al expirar el salto.
+        if (kind === 'wave' && b.wave) b.wave.blocked = true
+        else if (kind === 'charge' && b.chargeOrigin) b.chargeOrigin.blocked = true
+        else b.evadeUntil = now + 610
+    }
     if (!Combat.canBeHit(p, now)) return false
     const k = (b.enraged ? BOSS.rage.hit : 1) * (b.dmg || 1) * (1 - gearBonus(p, 'shield')) * (1 - invRed(p)) * (state.demo ? (state.invasion?.active ? DEMO.hurt.tense.titan : DEMO.hurt.titan) : 1)
     const dmg = Math.max(1, Math.round(p.maxHp * frac * k))
     // La armadura, el escudo y la inmunidad del salto siguen aplicándose.
-    const duel = state.berserker
     if (duel && duel.titan === b) {
+        b.evadeUntil = 0
         duel.events.push({type:'hit', kind, time:now-duel.at, phase:duel.phase,
             damage:Math.min(p.hp,dmg), rawAfterArmor:dmg, heroHp:Math.max(0,p.hp-dmg), heroMax:p.maxHp})
     }
@@ -4891,13 +4954,21 @@ function titanRules(b, now) {
     }
     const pace = state.berserker ? Berserker.pace() : b.enraged ? BOSS.rage.pace : 1
     // la embestida pega una vez si te alcanza
+    if (state.berserker && b.chargeOrigin) {
+        if (!b.lungeHit && Berserker.inLane(b, to, true) && titanHit(b, p, BOSS.charge.hit, now, 'charge')) b.lungeHit = true
+        if (now < b.lungeUntil) return
+        if (!b.lungeHit && b.chargeOrigin.blocked) b.evadeUntil = now + 610
+        b.chargeOrigin = null
+    }
     if (now < (b.lungeUntil || 0)) {
-        if (!b.lungeHit && (!state.berserker || Berserker.inLane(b,to)) && bodyContact(b, p, now, dist, 1.3) && titanHit(b, p, BOSS.charge.hit, now, 'charge')) b.lungeHit = true
+        if (!b.lungeHit && bodyContact(b, p, now, dist, 1.3) && titanHit(b, p, BOSS.charge.hit, now, 'charge')) b.lungeHit = true
         return
     }
     // la onda sigue creciendo: pega una vez cuando el aro te pasa por encima
     const wv = b.wave
-    if (wv && !wv.hit && now - wv.at < BOSS.wave.growMs) {
+    if (wv && state.berserker) {
+        if (!wv.hit && !wv.done) Berserker.waveStep(b, p, to, now)
+    } else if (wv && !wv.hit && now - wv.at < BOSS.wave.growMs) {
         const r = ((now - wv.at) / BOSS.wave.growMs) * BOSS.wave.r * rk
         const d = Math.hypot(to.x - wv.x, to.y - wv.y)
         if (Math.abs(d - r) < BOSS.wave.band * rk + p.size * 0.3 && titanHit(b, p, BOSS.wave.hit, now, 'wave')) wv.hit = true
@@ -4912,7 +4983,7 @@ function titanRules(b, now) {
             const off = Math.abs(((toward - a.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI)
             if (dist < BOSS.slash.r * rk + p.size * 0.3 && off < BOSS.slash.arc / 2) titanHit(b, p, BOSS.slash.hit, now, 'slash')
         } else if (a.kind === 'charge') {
-            if (state.berserker) b.chargeOrigin = from
+            if (state.berserker) b.chargeOrigin = {...from, length:a.length ?? Berserker.chargeLength(b), progress:0, previous:0, last:now}
             b.lungeAngle = a.angle
             b.face = a.angle
             b.lungeUntil = now + BOSS.lungeForMs
@@ -4921,6 +4992,10 @@ function titanRules(b, now) {
         } else if (a.kind === 'wave') {
             b.castAt = now
             b.wave = { at: now, x: from.x, y: from.y, hit: false }
+            if (state.berserker) {
+                b.wave.distance = dist
+                Berserker.waveStep(b, p, to, now)
+            }
             state.quake = { at: now, ms: 350, px: 6 }
             sound?.titan?.('wave')
         }
@@ -4930,12 +5005,28 @@ function titanRules(b, now) {
     let kind = null
     if (dist < BOSS.slash.reach * rk) kind = 'slash'
     if (now >= b.nextWaveAt && dist < BOSS.wave.reach * rk && (kind === null || Math.random() < (state.berserker?.phase === 3 ? 0.7 : 0.35))) kind = 'wave'
-    if (!kind && dist < BOSS.charge.reach * rk) kind = 'charge'
+    if (!kind && dist < (state.berserker ? Berserker.chargeReach : BOSS.charge.reach) * rk) kind = 'charge'
+    const nearby = kind
     if (state.berserker) kind = Berserker.pattern(kind,dist/rk,now >= b.nextWaveAt)
     if (!kind) return
+    let length
+    if (state.berserker && kind === 'charge') {
+        length = Berserker.planCharge(b, toward, dist)
+        // Si un pozo corta el trayecto antes del objetivo, buscar un camino.
+        if (length + 1e-8 < dist || !length) {
+            if (nearby === 'slash' || nearby === 'wave') {
+                kind = nearby
+                length = undefined
+            } else {
+                b.nextAttackAt = now + 100
+                return
+            }
+        }
+    }
     const cfg = BOSS[kind]
     const windMs = state.berserker ? Math.max(430, cfg.windMs * Berserker.wind()) : cfg.windMs * (b.enraged ? 0.8 : 1)
     b.attack = { kind, at: now + windMs, windMs, angle: toward }
+    if (length) b.attack.length = length
     if (state.berserker) Berserker.attack(kind, now, windMs)
     b.busyUntil = now + windMs
     b.nextAttackAt = now + windMs + cfg.cdMs * pace
@@ -5580,8 +5671,13 @@ function drawBossBar() {
             const warning=b.attack && {slash:duelText('TAJO','SLASH','CORTE','TAILLE','斬撃'),charge:duelText('EMBESTIDA','CHARGE','INVESTIDA','CHARGE','突進'),wave:duelText('ONDA','WAVE','ONDA','ONDE','ウェーブ')}[b.attack.kind]
             const phaseLabel=duelText('FASE ','PHASE ','FASE ','PHASE ','フェーズ ')
             const phase=state.berserker.phase
-            if(warning) ctx.fillStyle='#ff7969'
-            say(warning ? '⚠ '+warning+' · '+phaseLabel+phase : 'BERSERKER · '+(phase ? phaseLabel+phase+' · '+Math.max(b.hp>0 ? 1 : 0,Math.ceil(ratio*100-1e-8))+' %' : duelText('PRESAGIO','OMEN','PRESSÁGIO','PRÉSAGE','開戦')),width/2,y-5)
+            if(warning) {
+                ctx.fillStyle='#ff7969'
+                say('⚠ '+warning+' · '+phaseLabel+phase,width/2,y-5)
+            } else if (now < b.evadeUntil) {
+                ctx.fillStyle='#82e7ff'
+                say(duelText('¡ESQUIVA!','DODGED!','ESQUIVA!','ESQUIVE !','回避！'),width/2,y-5)
+            } else say('BERSERKER · '+(phase ? phaseLabel+phase+' · '+Math.max(b.hp>0 ? 1 : 0,Math.ceil(ratio*100-1e-8))+' %' : duelText('PRESAGIO','OMEN','PRESSÁGIO','PRÉSAGE','開戦')),width/2,y-5)
         } else say(`${BOSS.icon} ${BOSS.name.toUpperCase()}${rage}`,width/2,y-5)
     }
     ctx.restore()
@@ -11182,22 +11278,159 @@ const Berserker = (() => {
         {at:.66,pace:.57,wind:.87,speed:1.38,get title(){return duelText('II · Furia', 'II · Fury', 'II · Fúria', 'II · Fureur', 'II · 怒り')}},
         {at:.33,pace:.31,wind:.71,speed:1.75,title:'III · Berserker'}
     ]
-    const chargeLength = t => BOSS.lungeSpeedK*t.speed*BOSS.lungeForMs/1000 + t.size
+    // Usar los mismos pies que Terrain.slide. El cuerpo y la corona dejan
+    // ver al Paladín al pasar por detrás. Los avisos se dibujan aparte.
+    function titanOpacity(t,p) {
+        if (!p) return 1
+        const back=(t.y+t.size*.92-p.y-p.size*.92)/t.size
+        const lateral=Math.abs(p.x+p.size/2-t.x-t.size/2)/t.size
+        return 1-.38*ease((.88-lateral)/.48)*ease(back/.38)*(1-ease((back-1.55)/.78))
+    }
+    // Una elipse baja en las botas. Partir del paso admitido por el piso.
+    function slidePastTitan(p,x0,y0,now) {
+        const b=state.berserker, t=b.titan
+        if (!b.phase || b.ending || t.dead || t.chargeOrigin || p.dash || now<p.rollUntil) {
+            b.squeeze=false
+            return
+        }
+        const ox=x0+p.size*.5-t.x-t.size*.5, oy=y0+p.size*.92-t.y-t.size*.92
+        const rx=t.size*.36, ry=t.size*.19
+        const r=Math.hypot(ox/rx,oy/ry)
+        if (r>1.02) b.squeeze=false
+        if (b.squeeze || r<1e-7 || (x0===p.x && y0===p.y)) return
+        // La normal de la elipse en el punto de contacto determina el
+        // avance permitido. Conservar la velocidad paralela a las botas.
+        const nx=ox/(rx*rx), ny=oy/(ry*ry), len=Math.hypot(nx,ny)
+        const ux=nx/len, uy=ny/len
+        const inward=(x0-p.x)*ux+(y0-p.y)*uy
+        const excess=inward-Math.max(0,(r-1)*r/len)
+        if (excess<=0) return
+        // Si el pozo cierra la retirada y ambos costados, dejar pasar por el
+        // cuerpo hasta salir de él. El paso ya fue validado por Terrain.slide.
+        // No da inmunidad, ni mueve al jugador por su cuenta.
+        const free=(dx,dy)=>[.003,.006,.012,.027].every(d=>Terrain.canStand(x0+dx*d,y0+dy*d,p.size))
+        if (!free(ux,uy) && !free(uy,-ux) && !free(-uy,ux) &&
+            !free((ux+uy)*Math.SQRT1_2,(uy-ux)*Math.SQRT1_2) &&
+            !free((ux-uy)*Math.SQRT1_2,(uy+ux)*Math.SQRT1_2)) {
+            b.squeeze=true
+            return
+        }
+        // Conservar solo el avance hasta el borde y la componente tangencial.
+        const x=p.x+excess*ux, y=p.y+excess*uy
+        if (Terrain.canStand(x,y,p.size)) { p.x=x; p.y=y }
+        else { p.x=x0; p.y=y0 }
+    }
+    // Los golpes apartan a los refuerzos. El Titán solo cede ante la explosión
+    // del guardián. Conservar el carril de la carga y el cierre de cada aviso.
+    function braced(e,now) {
+        return e.boss && (e.chargeOrigin || e.attack?.kind==='charge' ||
+            (e.attack && e.attack.at-now<=180))
+    }
+    function recoil(e,from,now) {
+        if (e.dead || now<e.nextRecoilAt || braced(e,now)) return
+        const dx=e.x+e.size/2-from.x, dy=e.y+e.size/2-from.y
+        const d=Math.hypot(dx,dy)
+        if (d<1e-7) return
+        const force=e.boss ? .009 : e.kind==='mimic' ? .014 : e.kind==='slime' ? .020 : .024
+        e.recoil={at:now,x:force*dx/d,y:force*dy/d,part:0}
+        e.nextRecoilAt=now+(e.boss ? 1400 : 560)
+    }
+    function moveRecoil(e,now) {
+        const hit=e.recoil
+        if (braced(e,now)) { e.recoil=null; return false }
+        const u=clamp((now-hit.at)/110,0,1)
+        const part=1-(1-u)**2, delta=part-hit.part
+        // Un cuadro largo tampoco puede saltar al otro lado de un pozo.
+        const steps=Math.max(1,Math.ceil(Math.hypot(hit.x,hit.y)*delta/.005))
+        for(let i=0;i<steps;i++) {
+            const x=clampX(e.x+hit.x*delta/steps,e.size), y=clampY(e.y+hit.y*delta/steps,e.size)
+            const next=e.flies ? {x,y} : Terrain.slide(e.x,e.y,x,y,e.size)
+            e.x=next.x; e.y=next.y
+        }
+        hit.part=part
+        if (u===1) e.recoil=null
+        return true
+    }
+    // La franja base y la distancia de activación crecen un 30 % solo en BERSERKER.
+    const chargeK = 1.30
+    const chargeReach = BOSS.charge.reach * chargeK
+    const chargeLength = t => t.attack?.length ?? t.chargeOrigin?.length ??
+        (BOSS.lungeSpeedK * t.speed * BOSS.lungeForMs / 1000 + t.size) * chargeK
     const chargeHalfWidth = t => .4*t.size
-    function inLane(t,to){
+    const probeStep = .005
+    function planCharge(t,angle,dist) {
+        // El carril se fija al levantar el arma. Se recorta ante el primer pozo,
+        // con pasos menores que una celda, sin recalcular por cuadro ni seguir al héroe.
+        const length = Math.max(chargeLength(t), Math.min(dist, chargeReach))
+        const count = Math.ceil(length / probeStep)
+        const dx = Math.cos(angle), dy = Math.sin(angle)
+        for (let i=1; i<=count; i++) {
+            const d = Math.min(length, i*probeStep)
+            if (!Terrain.canStand(t.x+dx*d, t.y+dy*d, t.size)) return (i-1)*probeStep
+        }
+        return length
+    }
+    function moveCharge(t,now) {
+        const run = t.chargeOrigin
+        // El resto del motor avanza como máximo 50 ms por cuadro. Un tirón no
+        // debería trasladar de golpe al jefe hasta el otro extremo del carril.
+        const lag = Math.max(0, now-run.last-50)
+        run.last = now
+        t.lungeUntil += lag
+        t.nextAttackAt += lag
+        run.previous = run.progress
+        const k = clamp(1-(t.lungeUntil-now)/BOSS.lungeForMs,0,1)
+        const x=run.x-t.size/2, y=run.y-t.size/2, dx=Math.cos(t.lungeAngle), dy=Math.sin(t.lungeAngle)
+        let d = run.length * k * k
+        // Al rozar una esquina quedarse en el último punto validado de la recta.
+        if (!Terrain.canStand(x+dx*d, y+dy*d, t.size))
+            d = Math.max(run.previous, Math.floor(d/probeStep)*probeStep)
+        run.progress = d
+        t.x = x + dx*d
+        t.y = y + dy*d
+    }
+    function inLane(t,to,moving=false){
         const dx=to.x-t.chargeOrigin.x, dy=to.y-t.chargeOrigin.y
         const c=Math.cos(t.lungeAngle), s=Math.sin(t.lungeAngle)
         const along=dx*c+dy*s
-        return along>=0 && along<=chargeLength(t) && Math.abs(dy*c-dx*s)<=chargeHalfWidth(t)
+        const half=chargeHalfWidth(t)
+        if (along < -1e-9 || along > chargeLength(t)+1e-9 || Math.abs(dy*c-dx*s)>half+1e-9) return false
+        // Solo el tramo ya barrido este cuadro puede golpear. El extremo también cuenta.
+        return !moving || (along >= t.chargeOrigin.previous-half && along <= t.chargeOrigin.progress+half)
+    }
+    const waveHalfWidth = (t,p) => BOSS.wave.band*(t.reachK||1) + p.size*.3
+    const waveEdge = (t,p) => BOSS.wave.r*(t.reachK||1) + waveHalfWidth(t,p)
+    function waveStep(t,p,to,now) {
+        const w = t.wave, ms = now-w.at, end = BOSS.wave.growMs
+        const last = w.elapsed ?? 0, stop = Math.min(ms,end)
+        const distance = Math.hypot(to.x-w.x,to.y-w.y)
+        const before = w.distance ?? distance
+        // Interpolar la posición al vencer los 900 ms. Evita perder el borde o
+        // golpear a quien entra en el círculo una vez disipada la onda.
+        const atEnd = ms>end ? before+(distance-before)*(end-last)/(ms-last) : distance
+        const speed = BOSS.wave.r*(t.reachK||1)/end
+        const prevGap = before-speed*last, gap = atEnd-speed*stop
+        const half = waveHalfWidth(t,p)
+        w.elapsed = stop
+        w.distance = atEnd
+        w.done = ms>=end
+        const inside = Math.abs(gap)<=half+1e-9
+        const crossed = Math.abs(prevGap)>half && prevGap*gap<0
+        if (inside || crossed) {
+            // Si un cuadro largo saltó la banda entera, evaluar el instante del cruce.
+            const impact = inside ? stop : last + (stop-last)*prevGap/(prevGap-gap)
+            if (titanHit(t,p,BOSS.wave.hit,w.at+impact,'wave')) w.hit=true
+        }
+        if (w.done && w.blocked && !w.hit) t.evadeUntil = now + 610
     }
     function pattern(fallback,dist,waveReady=true) {
         const b=state.berserker
         // Las aperturas de segunda y tercera fase se reconocen incluso al luchar cuerpo a cuerpo.
-        if(b.phase===2 && !b.sequence && dist<BOSS.charge.reach) return 'charge'
+        if(b.phase===2 && !b.sequence && dist<chargeReach) return 'charge'
         if(b.phase===3) {
             const move=['wave','charge','slash','slash'][b.sequence%4]
             if(move==='wave' && !waveReady) return fallback
-            if(dist<BOSS[move].reach) return move
+            if(dist<(move==='charge'?chargeReach:BOSS[move].reach)) return move
         }
         return fallback
     }
@@ -11256,8 +11489,27 @@ const Berserker = (() => {
     // Usar el reloj de reproducción. Si el navegador impide reproducir audio, avanzar con el tiempo
     // activo del duelo, sin acumular las pausas. Una vuelta de la pista nunca duplica oleadas.
     const firstWaveMs = 52800
-    const waveInterval = 16 * 60000 / 95
-    const maxAdds = 16
+    const beatMs = 60000 / 95
+    // Marcas de Just a Little Longer. Un ciclo ocupa 32 compases de 4 pulsos.
+    // La primera entrada conserva el tiempo aprobado. Las dos partes del
+    // teclado están a cuatro pulsos entre sí. Después siguen las oleadas mixtas.
+    const cues=[firstWaveMs,62845,70423,72952]
+    const cycleMs=128*beatMs
+    for (let i=1;i<=7;i++) cues.push(cues[3]+i*12*beatMs)
+    const waveAt=i=>Math.floor(i/cues.length)*cycleMs+cues[i%cues.length]
+    const maxAdds = 28
+    // Dos frentes simétricos. Cada entrada de la formación aporta una pareja.
+    const formations = [
+        Array(9).fill('bat'),
+        Array(8).fill('mimic'),
+        Array(11).fill('slime'),
+        ['bat','mimic','slime','bat','slime','mimic','bat','mimic','slime','bat','slime','mimic']
+    ]
+    const recruits = {
+        bat:   {hp:2600, pace:2.75, speed:.29},
+        mimic: {hp:4400, pace:3.65, speed:.235},
+        slime: {hp:3100, pace:2.20, speed:.37} // avanza a saltos
+    }
     function waveClock(w,elapsed,position) {
         const raw = Math.round(position * 1000)
         if (Number.isFinite(raw) && raw > w.lastRaw && raw <= elapsed + 2000) {
@@ -11273,55 +11525,85 @@ const Berserker = (() => {
     }
     function newWaves() {
         return {time:0,lastAudio:0,lastRaw:0,source:'game',
-            number:0,next:firstWaveMs,cleared:0,announced:false,openAt:null,side:0}
+            number:0,next:firstWaveMs,cleared:0,announced:false,openAt:null,introAt:null}
+    }
+    // Dos filas alternadas por flanco. Si hay un pozo, buscar cerca sin mudar
+    // el frente al centro del duelo ni apilar varios cofres en el mismo punto.
+    function entrance(x,y,side,vertical,kind,size,cx,cy,spawned) {
+        const free = FOE_KINDS[kind].flies
+        const fit = (a,b) => {
+            if (side*(vertical ? b-cy : a-cx)<.18 || Math.hypot(a-cx,b-cy)<.32) return false
+            if (!free && !Terrain.canStand(a-size/2,b-size/2,size)) return false
+            return !spawned.some(o=>Math.hypot(a-o.x-o.size/2,b-o.y-o.size/2)<.42*(size+o.size))
+        }
+        if (fit(x,y)) return {x:x-size/2,y:y-size/2}
+        for (let ring=1;ring<=8;ring++) {
+            const r=ring*.026
+            for (let i=0;i<ring*8;i++) {
+                const angle=i*Math.PI/(4*ring)
+                const a=x+r*Math.cos(angle), b=y+r*Math.sin(angle)
+                if (fit(a,b)) return {x:a-size/2,y:b-size/2}
+            }
+        }
+        return null
     }
     function deployWave(b,now) {
-        const w = b.waves, p = state.player
-        const count = Math.min(8 + Math.min(2,w.number) * 2,
-            maxAdds - state.enemies.filter(e=>e.duelMinion && !e.dead).length)
-        // Dos flancos abiertos dejan libres los otros dos. Usar la vista real para que las
-        // siluetas aparezcan junto al borde incluso en formato vertical y al esquivar.
-        const cam = anchor(p)
-        const world = state.world * b.zoom
-        const sx = dom.canvas.width / world, sy = dom.canvas.height / world
-        const cx = p.x + p.size/2, cy = p.y + p.size/2
-        const vertical = sy > sx
-        const size = SIZE * FOE_KINDS.bat.size
-        const spawned = []
-        for (let i=0; i<count; i++) {
-            const side = (i%2===0 ? -1 : 1)
-            const index = Math.floor(i/2)
-            const along = (index+.5) / Math.ceil(count/2) - .5
-            const band = along*.68 + side*(w.number%2 ? .07 : -.07)
-            const edge = side*(.465 + (index%2)*.035)
-            let x = cam.x + sx*(vertical ? band : edge)
-            let y = cam.y + sy*(vertical ? edge : band+.035)
-            const dist = Math.hypot(x-cx,y-cy)
-            if (dist<.32) {
-                if (vertical) y=cy+side*.32
-                else x=cx+side*.32
+        const w=b.waves, p=state.player
+        const live=state.enemies.filter(e=>e.duelMinion && !e.dead).length
+        const formation=formations[Math.min(w.number,formations.length-1)]
+        // Reservar tres parejas para el segundo teclado aunque sobrevivan
+        // todos los slimes del primero. Los anteriores caducan a los 14,5 s.
+        const cue=w.number%cues.length
+        const reserve=cue===2 ? 6 : 0
+        // Al repetir el estribillo, la formación mixta también deja seis
+        // lugares para cada teclado aunque nadie mate un solo enemigo.
+        const pairs=cue===1 ? 8 : formation.length
+        const count=Math.max(0,Math.min(pairs,Math.floor((maxAdds-reserve-live)/2)))
+        const cam=anchor(p), world=state.world*b.zoom
+        const sx=dom.canvas.width/world, sy=dom.canvas.height/world
+        const cx=p.x+p.size/2, cy=p.y+p.size/2
+        const vertical=sy>sx, long=vertical?sy:sx, short=vertical?sx:sy
+        const spawned=[], types={}
+        for(let i=0;i<count;i++) {
+            // Las mezclas cambian de orden en los compases finales.
+            const kind=formation[(i+Math.max(0,w.number-3))%formation.length]
+            const cfg=recruits[kind], size=SIZE*FOE_KINDS[kind].size
+            const band=((i+.5)/count-.5)*short*.82
+            const edge=long*.421+(i%2)*Math.max(.065,long*.055)
+            for(const side of [-1,1]) {
+                const along=side*Math.max(edge, .322-side*(vertical?cam.y-cy:cam.x-cx))
+                const x=cam.x+(vertical ? band : along)
+                const y=cam.y+(vertical ? along : band+short*.035)
+                const spot=entrance(x,y,side,vertical,kind,size,cx,cy,spawned)
+                if(!spot) continue
+                const mob=new Foe(++state.waves.n, DEMO.foeLevel, PLAIN,spot,kind)
+                mob.duelMinion=true
+                mob.duelWave=w.number+1
+                // El primer teclado tiene una respuesta a solo cuatro pulsos.
+                // Liberar su fila antes de la siguiente formación larga.
+                mob.expireAt=now+(cue===2 ? 9900 : 14500)
+                mob.hp=mob.maxHp=cfg.hp
+                const dist=Math.hypot(spot.x+size/2-cx,spot.y+size/2-cy)
+                mob.speed=Math.min(cfg.speed,dist/(cfg.pace+.34*(i%3)))
+                mob.dmg=.95
+                mob.biteAt=now+950
+                mob.xp=0
+                spawned.push(mob)
+                types[kind]=(types[kind]||0)+1
             }
-            const bat = new Foe(++state.waves.n, DEMO.foeLevel, PLAIN,{x:x-size/2,y:y-size/2},'bat')
-            bat.duelMinion = true
-            bat.duelWave = w.number+1
-            bat.expireAt = now+14500
-            bat.hp = bat.maxHp = 2600 + Math.min(2,w.number)*300
-            bat.speed = Math.min(.29,Math.hypot(x-cx,y-cy)/(2.8+.45*(index%3)))
-            bat.dmg = .95
-            bat.biteAt = now+950
-            bat.xp = 0
-            spawned.push(bat)
         }
         state.enemies.push(...spawned)
         w.number++
-        w.openAt = now
-        w.side = vertical ? 1 : 0
-        w.announced = false
-        w.next = firstWaveMs + w.number*waveInterval
+        w.openAt=now
+        w.announced=false
+        w.next=waveAt(w.number)
         b.events.push({type:'horde',number:w.number,time:now-b.at,source:w.source,
-            music:w.time/1000,spawned:spawned.length,active:state.enemies.filter(e=>e.duelMinion&&!e.dead).length})
+            music:w.time/1000,spawned:spawned.length,types,active:live+spawned.length})
         state.hudAt=null
-        if(w.number===1) sound?.titan?.('voice')
+        if(w.number===1) {
+            w.introAt=now
+            sound?.titan?.('voice')
+        }
     }
     function wavesStep(b,now,elapsed,position) {
         const w=b.waves, time=waveClock(w,elapsed,position)
@@ -11334,42 +11616,125 @@ const Berserker = (() => {
         }
         if (!w.announced && time>=w.next-2526 && time<w.next) {
             w.announced=true
-            w.side=dom.canvas.height>dom.canvas.width ? 1 : 0
             if(!w.number) showMapMessage(duelText('La horda se acerca','The horde approaches','A horda se aproxima','La horde approche','大群が来る'),1900)
         }
         if(time>=w.next) deployWave(b,now)
     }
-    // Resplandor violeta en los bordes de entrada, por debajo de criaturas y zonas rojas.
-    function drawWaveEdges(view) {
-        const b=state.berserker, w=b?.waves
-        if (!w || b.ending) return
-        const before=w.next-w.time, after=w.openAt===null ? Infinity : view.time-w.openAt
-        const strength=after<1000 ? 1-after/1000 : before>0 && before<=2526 ? (1-before/2526)*.7 : 0
-        if(strength<=0) return
-        const width=dom.canvas.width,height=dom.canvas.height
-        const depth=Math.min(width,height)*.16
+    // Un solo acercamiento en la irrupción. El pulso dura un compás, con un
+    // tiempo de entrada y tres de regreso. El reloj activo se detiene al pausar.
+    function ease(t) {
+        t=clamp(t,0,1)
+        return t*t*(3-2*t)
+    }
+    function firstPulse(beats) {
+        return beats<1 ? ease(beats) : 1-ease((beats-1)/3)
+    }
+    // Abismo: cuatro cortinas de sombra, dos fisuras de amatista y polvo
+    // que se desprende hacia dentro. Quedan debajo de enemigos, avisos y HUD.
+    function drawAbyss(w,now) {
+        const beats=w.introAt===null ? (w.time-firstWaveMs)/beatMs : (now-w.introAt)/beatMs
+        if(beats<=-3) return
+        const still=ringStill()
+        const end=state.berserker.ending
+        const fade=end ? 1-ease((now-end.at)/1750) : 1
+        if (fade<=0) return
+        // Las grietas permanecen incluso sin enemigos vivos. Cada formación
+        // ilumina los bordes sin volver a acercar la cámara. Al resolver el
+        // duelo, el brillo se disuelve durante el regreso del encuadre.
+        const attack=ease((beats+3)/3)*(1-ease((beats-.85)/4.15))
+        const before=w.next-w.time
+        const lead=w.number ? ease(1-before/(2*beatMs)) : 0
+        const hit=w.number>1 ? 1-ease((now-w.openAt)/(2.5*beatMs)) : 0
+        const pulse=Math.max(lead,hit)
+        const base=still ? .55 : .55+.035*Math.cos(beats*Math.PI/2)
+        const power=fade*(base*ease((beats+3)/3)+(1-base)*Math.max(attack,.86*pulse))
+        const push=still ? .45 : Math.max(firstPulse(beats),.62*pulse)
+        const flow=still ? 0 : beats
+        const {width,height}=dom.canvas
+        const unit=Math.min(width,height)
+        const px=Math.max(1,Math.round(unit/320))
+        const lite=quality.level>0
         ctx.save()
-        if (w.side) {ctx.translate(width,0);ctx.rotate(Math.PI/2)}
-        const wide=w.side ? height : width, tall=w.side ? width : height
-        for(let side=0;side<2;side++) {
+        if(height>width) {ctx.translate(width,0);ctx.rotate(Math.PI/2)}
+        const wide=Math.max(width,height), tall=unit
+        for(let k=0;k<4;k++) {
+            const flank=k<2
+            const length=flank?tall:wide
+            const depth=unit*(flank ? .19 : .115)*(.76+push*.36)
             ctx.save()
-            if(side) {ctx.translate(wide,tall);ctx.rotate(Math.PI)}
-            const light=ctx.createLinearGradient(0,0,depth,0)
-            light.addColorStop(0,'rgba(205,155,255,.88)')
-            light.addColorStop(.3,'rgba(148,63,248,.54)')
-            light.addColorStop(1,'rgba(75,20,140,0)')
-            ctx.globalAlpha=strength
-            ctx.fillStyle=light
-            ctx.fillRect(0,0,depth,tall)
-            ctx.fillStyle='#f4e0ff'
-            for(let i=0;i<22;i++) {
-                const u=(i*.618+w.time/1100)%1
-                ctx.globalAlpha=strength*(1-u)
-                ctx.fillRect(Math.round(u*depth),Math.round((i+.5)*tall/22+Math.sin(i+u*3)*7),3+i%4,2)
+            if(!flank) {ctx.translate(wide,0);ctx.rotate(Math.PI/2)}
+            if(k%2) {ctx.translate(flank?wide:tall,length);ctx.rotate(Math.PI)}
+            const glow=ctx.createLinearGradient(0,0,depth,0)
+            glow.addColorStop(0,'#08031d')
+            glow.addColorStop(.16,'#391174')
+            glow.addColorStop(.32,'rgba(136,49,255,.86)')
+            glow.addColorStop(.59,'rgba(81,25,181,.48)')
+            glow.addColorStop(1,'rgba(66,11,150,0)')
+            ctx.globalAlpha=power*(flank ? .96 : .77)
+            ctx.fillStyle=glow
+            ctx.fillRect(0,0,depth,length)
+            // Lenguas de sombra que se desprenden de las grietas.
+            const jets=lite ? 7 : 13
+            for(let j=0;j<jets;j++) {
+                const drift=flow*1.4+j*4.34+k*2
+                const y=((j+.5)/jets)*length
+                const tip=depth*(.52+.18*Math.sin(drift)+.15*Math.cos(j*24.7))
+                const base=depth*(.056+.055*Math.sin(j+1)**2)
+                const bend=Math.sin(drift*.87)*base*1.55
+                ctx.globalAlpha=power*(flank ? .64 : .32)
+                ctx.fillStyle=j%2 ? '#461390' : '#220347'
+                ctx.beginPath()
+                ctx.moveTo(0,y-base)
+                ctx.quadraticCurveTo(tip*.39,y+base+bend,tip,y-bend)
+                ctx.quadraticCurveTo(tip*.44,y+base*2.45+bend,0,y+base)
+                ctx.fill()
+            }
+            ctx.globalAlpha=power*(flank ? .96 : .77)
+            // El borde quebrado respira con la música. Usar pasos de píxel
+            // sin desenfoques ni lecturas del lienzo en dispositivos móviles.
+            const n=Math.min(lite?48:112,Math.ceil(length/(px*3)))
+            const phase=flow*1.9+k*4.7
+            ctx.beginPath()
+            ctx.moveTo(0,0)
+            for(let i=0;i<n;i++) {
+                const u=i/n
+                const swell=Math.sin(u*18+phase)+.57*Math.sin(u*35-phase*.63)+.42*Math.sin(u*74+phase)
+                const spike=Math.pow(Math.max(0,Math.sin(u*45+phase*.64)),8)
+                const d=.135+.049*swell+.148*spike+.037*Math.sin(i*33.6+k)
+                const x=Math.max(px,Math.round(depth*d/px)*px)
+                ctx.lineTo(x,Math.round(u*length))
+                ctx.lineTo(x,Math.round((i+1)*length/n))
+            }
+            ctx.lineTo(0,length)
+            ctx.fillStyle='#100728'
+            ctx.fill()
+            ctx.lineWidth=px*3
+            ctx.strokeStyle='#761fcc'
+            ctx.stroke()
+            ctx.lineWidth=px
+            ctx.strokeStyle=flank?'#ce91ff':'#965be8'
+            ctx.stroke()
+            const specks=flank?(lite?24:52):(lite?14:28)
+            for(let j=0;j<specks;j++) {
+                const u=(j*.618+k*.37+flow*(.21+.05*(j%3))+3)%1
+                const x=Math.round(depth*(.18+u*(.65+.07*(j%5))))
+                const y=Math.round(length*((j*.382+k*.23)%1)+Math.sin(j+phase*.56)*unit*.014)
+                const bright=j%6===0
+                ctx.globalAlpha=power*Math.sin(u*Math.PI)*(flank ? 1 : .71)
+                ctx.fillStyle=bright?'#fff5ff':j%2?'#d2a0ff':'#ba99ff'
+                ctx.fillRect(x,y,px*(1+j%3),px)
+                if(bright) {
+                    ctx.fillRect(x,y-2*px,px,5*px)
+                    ctx.fillRect(x-2*px,y,5*px,px)
+                }
             }
             ctx.restore()
         }
         ctx.restore()
+    }
+    function drawWaveEdges(view) {
+        const w=state.berserker?.waves
+        if(w) drawAbyss(w,view.time)
     }
     function start(now,mode) {
         const p=state.player, size=SIZE*BOSS.sizeK*.82
@@ -11439,8 +11804,13 @@ const Berserker = (() => {
             if(!t.dead) bossRules(now)
             if(!b.ending) wavesStep(b,now,elapsed,mp)
         }
-        // Curva original de «Gradual tras alerta». El seguimiento mueve el centro, sin cambiar la escala.
-        if (b.phase && b.zoom>battleZoom) {
+        // Mantener la curva inicial y aplicar el pulso respecto al zoom de reposo,
+        // nunca al del cuadro anterior. Así un cambio de tamaño no acumula escala.
+        if (b.waves.introAt!==null && !b.ending) {
+            const beats=(now-b.waves.introAt)/beatMs
+            const pulse=beats<4 && !ringStill() ? firstPulse(beats) : 0
+            b.zoom=battleZoom*(1+.06*pulse)
+        } else if (!b.ending && b.phase && b.zoom>battleZoom) {
             b.zoom+=(battleZoom-b.zoom)*(1-Math.exp(-dt*2.8))
             if (b.zoom-battleZoom<.0005) b.zoom=battleZoom
         }
@@ -11456,7 +11826,7 @@ const Berserker = (() => {
         updateMatchTimer(now)
         b.events.push({type:won?'victory':'defeat',time:now-b.at,music:sound?.music?.position||0})
         state.projectiles=[]; state.gems=[]; clearInput()
-        sound?.music?.play?.(won?'dark':'menu')
+        sound?.music?.finishDuel?.(won)
         if(won) sound?.fanfare?.()
         showMapMessage(won?duelText('El coloso ha caído', 'The titan has fallen', 'O titã caiu', 'Le titan est tombé', '巨人を倒した'):duelText('El Paladín ha caído', 'The Paladin has fallen', 'O Paladino caiu', 'Le paladin est tombé', 'パラディンが倒れた'),2300)
     }
@@ -11572,7 +11942,9 @@ const Berserker = (() => {
         // Ocultar configuración ajena al duelo. El motor y recursos son los de Titan Horde.
         document.body.classList.add('berserker-site')
     }
-    return {start,step,finish,anchor,heroHud,indicator,drawWaveEdges,attack,pattern,chargeLength,chargeHalfWidth,inLane,compact,frame,metrics,setup,pace:()=>phaseSettings().pace,wind:()=>phaseSettings().wind,summary}
+    return {start,step,finish,anchor,heroHud,indicator,drawWaveEdges,attack,pattern,slidePastTitan,titanOpacity,recoil,moveRecoil,
+        chargeReach,chargeLength,chargeHalfWidth,planCharge,moveCharge,inLane,waveHalfWidth,waveEdge,waveStep,
+        compact,frame,metrics,setup,pace:()=>phaseSettings().pace,wind:()=>phaseSettings().wind,summary}
 })()
 
 // arranca cuando la persona aprieta "Conectar al servidor" (v0.28, Andres); sin esa pantalla, enseguida
