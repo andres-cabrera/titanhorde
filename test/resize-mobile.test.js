@@ -12,7 +12,8 @@ const script = new vm.Script([
     section('function cssScaleNow(', 'let foeBase ='),
     section('function setupControls()', '// Demo jugable:'),
     section('function draw() {', '    drawOutside(view)') + 'return view }',
-    'setupControls(); ({resizeCanvas, draw})',
+    section('function gameStep(ts)', '    const now = ts - state.pausedMs') + '}',
+    'setupControls(); ({resizeCanvas, draw, gameStep})',
 ].join('\n'))
 
 function screenFixture(touch = true) {
@@ -36,6 +37,8 @@ function screenFixture(touch = true) {
     })
     const document = {querySelectorAll:()=>[]}
     const context = {
+        Berserker:{anchor:p=>({x:p.x, y:p.y})}, introHold:()=>false, afkOn:()=>false,
+        requestAnimationFrame:()=>1, gameLoop(){},
         state, window, document, dom:{canvas, ultimateButton:{addEventListener(){}}},
         screens:{map:{classList:{contains:()=>state.active}}},
         Terrain:{wraps:()=>true, MAP_H:555/795}, clock:()=>1000, performance:{now:()=>1000}, clearInput(){},
@@ -125,3 +128,149 @@ test('PC conserva el redimensionamiento inmediato y el encuadre propio de cada m
     assert.equal(state.camK,1)
     assert.equal(stats.writes.length,3)
 })
+
+// Al medir por segunda vez, el rectángulo ya incluye el margen de la primera.
+function duelFixture(touch = true) {
+    const f = screenFixture(touch)
+    f.state.duelLayout = true
+    const props = new Map()
+    const insets = []
+    f.document.body = {style:{
+        getPropertyValue(key) { return props.get(key) || '' },
+        setProperty(key, value) {
+            props.set(key, value)
+            if (key === '--duel-inset') insets.push(value)
+        },
+    }}
+    const inset = () => parseFloat(props.get('--duel-inset') || '0')
+    f.canvas.parentElement.getBoundingClientRect = () => {
+        f.stats.reads++
+        return {top:70 + inset()}
+    }
+    return {...f, inset, insets}
+}
+
+test('duelo vertical a 390 px de ancho encuadra igual con barras y a pantalla completa sin borrar el canvas', () => {
+    const {window,document,canvas,resizeCanvas,resize,draw,stats,insets,state} = duelFixture()
+    window.innerHeight = 673 // 585 disponibles, justo en el límite
+    resizeCanvas()
+    assert.deepEqual([canvas.width,canvas.height],[360,585])
+    const first = draw()
+    stats.writes.length = insets.length = 0
+    document.fullscreenElement = {}
+    window.innerHeight = 837
+    resize()
+    const full = draw()
+    assert.deepEqual([full.camY,full.world],[first.camY,first.world])
+    assert.equal(state.camK,1)
+    for (let i=0; i<5; i++) { resize(); draw() }
+    assert.deepEqual(insets,['82px'])
+    window.innerHeight = 853
+    resize()
+    draw()
+    assert.deepEqual(insets,['82px','90px'])
+    assert.deepEqual(stats.writes,[])
+})
+
+test('duelo en pantalla corta respeta la altura disponible de verdad con XP y consejo visibles', () => {
+    const {window,canvas,resizeCanvas,inset} = duelFixture()
+    window.innerHeight = 837
+    resizeCanvas()
+    assert.equal(inset(),82)
+    canvas.parentElement.nextElementSibling = {
+        offsetHeight:20, nextElementSibling:{hidden:true,offsetHeight:100,nextElementSibling:{offsetHeight:18}},
+    }
+    window.innerHeight = 700
+    resizeCanvas()
+    assert.equal(inset(),0)
+    assert.equal(canvas.height,562) // 700 - 70 - (20 + 6) - (18 + 6) - 18
+    window.innerHeight = 723
+    resizeCanvas()
+    assert.equal(canvas.height,585)
+    assert.equal(inset(),0)
+})
+
+test('girar el duelo y volver al menú no acumula márgenes ni los traslada a otra partida', () => {
+    const {state,window,resizeCanvas,resize,draw,canvas,inset} = duelFixture()
+    window.innerHeight = 837
+    resizeCanvas()
+    assert.equal(inset(),82)
+    window.innerWidth = 844
+    window.innerHeight = 390
+    resize()
+    draw()
+    assert.deepEqual([canvas.width,canvas.height,inset()],[814,302,0])
+    window.innerWidth = 390
+    window.innerHeight = 837
+    resize()
+    draw()
+    assert.deepEqual([canvas.width,canvas.height,inset()],[360,585,82])
+    resize()
+    state.active = false
+    window.innerHeight = 807
+    draw()
+    state.active = true
+    resizeCanvas()
+    assert.deepEqual([canvas.height,inset()],[585,67])
+    state.duelLayout = false
+    resizeCanvas()
+    assert.deepEqual([canvas.height,inset()],[719,0])
+})
+
+test('duelo a media resolución conserva el encuadre CSS y redondea el lienzo interno una vez', () => {
+    const {state,window,resizeCanvas,draw,stats,canvas,inset} = duelFixture()
+    window.innerHeight = 837
+    state.renderK = .5
+    resizeCanvas()
+    resizeCanvas()
+    assert.deepEqual(stats.writes,[['width',180],['height',293]])
+    assert.deepEqual(canvas.style,{width:'360px',height:'585px'})
+    assert.equal(draw().cssScale,2)
+    assert.equal(inset(),82)
+    state.renderK = 1
+    resizeCanvas()
+    assert.deepEqual([canvas.width,canvas.height,inset()],[360,585,82])
+    assert.deepEqual(canvas.style,{width:'',height:''})
+})
+
+test('Android sin puntero táctil informado aplica el límite redondeado, PC vertical conserva su altura', () => {
+    const {window,document,canvas,resizeCanvas,inset} = duelFixture(false)
+    window.innerWidth = 393
+    window.innerHeight = 844
+    resizeCanvas()
+    assert.deepEqual([canvas.width,canvas.height,inset()],[363,756,0])
+    document.fullscreenElement = {}
+    resizeCanvas()
+    assert.deepEqual([canvas.width,canvas.height,inset()],[363,756,0])
+    window.TITAN_ANDROID = true
+    resizeCanvas()
+    assert.deepEqual([canvas.width,canvas.height,inset()],[363,590,83])
+})
+
+
+for (const flag of ['options','over']) {
+    test('el duelo congelado se ajusta una sola vez al girar con ' + flag, () => {
+        const {window,state,resizeCanvas,resize,gameStep,canvas,inset} = duelFixture()
+        Object.assign(state,{berserker:{zoom:.6},lastFrame:100,pausedMs:0,[flag]:true})
+        window.innerHeight = 844
+        resizeCanvas()
+        assert.equal(inset(),85)
+        window.innerWidth = 844
+        window.innerHeight = 390
+        for (let i=0; i<5; i++) resize()
+        gameStep(116)
+        gameStep(132)
+        assert.deepEqual([canvas.width,canvas.height,inset()],[814,302,0])
+        assert.equal(state.drawCount,1)
+        assert.equal(state.lastFrame - state.pausedMs,100)
+        assert.equal(state[flag],true)
+        window.innerWidth = 390
+        window.innerHeight = 844
+        resize()
+        gameStep(148)
+        gameStep(164)
+        assert.deepEqual([canvas.width,canvas.height,inset()],[360,585,85])
+        assert.equal(state.drawCount,2)
+        assert.equal(state.lastFrame - state.pausedMs,100)
+    })
+}

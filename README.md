@@ -1,6 +1,6 @@
 # Titan Horde
 
-**v0.40.6 Alpha · [Jugar BOSSFIGHT en titanhorde.com](https://titanhorde.com/)**
+**v0.40.7 Alpha · [Jugar BOSSFIGHT en titanhorde.com](https://titanhorde.com/)**
 
 Entrá en BOSSFIGHT y elegí entre **Fauces** y **La Última Campana**. Con **Jugar duelo** controlás al Paladín. Con **Ver duelo** lo controla el juego. El Paladín de nivel 60 enfrenta al Berserker en tres fases. Usá WASD para moverte, Shift para esquivar y Espacio para invocar a tu clon. Salí de las zonas rojas antes del impacto. El titán se enfurece al 66 % y al 33 % de vida.
 
@@ -8,7 +8,14 @@ El duelo empieza con los dos combatientes a vida completa. Podés rodear las bot
 
 Nueva partida, Demo y Modo AFK están en mantenimiento. El duelo usa equipo y nivel temporales. Conserva tu progreso local y no otorga XP de Master. El nivel de la corona corresponde al perfil del navegador.
 
-El tema del duelo es «Just a Little Longer…» ([Raid3](https://peritune.com/blog/2016/09/16/raid3/)) de PeriTune (Sei Mutsuki), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se extrajo el audio del video de Titan Horde sin recodificarlo, se recortó la repetición y se ajustó el volumen. Web Audio enlaza las vueltas con un fundido de 245 ms.
+El tema del duelo es «Just a Little Longer…» ([Raid3](https://peritune.com/blog/2016/09/16/raid3/)) de PeriTune (Sei Mutsuki), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se adaptaron la duración, los empalmes y el volumen para el combate y se separó el cierre de guitarra.
+
+## Cambios en la v0.40.7
+
+- Volvés al lobby desde la barra superior, las opciones o el resultado del duelo sin recargar la página. El juego conserva la pantalla completa si ya estaba activa.
+- En celulares en vertical, el mapa se centra y mantiene un encuadre más corto. Los controles se adaptan al giro incluso con el juego en pausa o al terminar el duelo.
+- Las oleadas incluyen criaturas de élite con un aura de brasas. Los rayos a distancia del Paladín tienen alcance limitado.
+- Al caer el Paladín suenan los cuatro golpes finales de guitarra. La música se reanuda al repetir el duelo o vuelve al tema del menú si salís al lobby.
 
 ## Cambios en la v0.40.6
 

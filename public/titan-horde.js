@@ -4,7 +4,7 @@
 const SPEED = 0.125 // fracción del mapa por segundo
 const SIZE = 0.05 // tamaño del campeón relativo al mapa (igual que en el servidor)
 // Cámara al estilo survivor: tu campeón siempre en el centro de la pantalla y el mundo se mueve alrededor.
-// El canvas ocupa todo el espacio libre (vertical u horizontal) y el mundo siempre es más grande que la vista.
+// El canvas se adapta al espacio disponible. En el duelo vertical se limita también el alto.
 const WORLD_MIN = 1000 // px: en un celular la arena mide unas 2,5 pantallas de ancho
 const WORLD_MAX = 2600
 /** Tamaño en px del ancho del mundo para una vista de w × h. */
@@ -80,7 +80,7 @@ const ARENA_FOE = { power: 2 } // solo para el cartel del cambio de arena (las a
 const BONUS_PCT = Math.round((ARENA_FOE.power - 1) * 100)
 // Versión del juego que se ve en el menú y, muy tenue, en la partida. Sube el número de después del punto con cada
 // PR que se publica (PR 17 = 0.17, PR 18 = 0.18…).
-const GAME_VERSION = '0.40.6'
+const GAME_VERSION = '0.40.7'
 // Se conserva la configuración de horda de la versión pública.
 const hordeC = false
 
@@ -651,7 +651,7 @@ const dom = {
 const ctx = dom.canvas.getContext('2d')
 
 // ================= ESTADO =================
-const state = {
+const newGameState = () => ({
     player: null,
     enemies: [], // por ahora la arena es solo tuya; acá van a ir los enemigos del modo roguelite
     pressed: new Set(),
@@ -677,7 +677,8 @@ const state = {
     pausedMs: 0, // tiempo total en pausa (ver clock)
     match: null, // modo Play: reloj de 20 minutos y mini jefe (ver MATCH)
     over: false, // la partida terminó: se muestra el resultado
-}
+})
+let state = newGameState()
 
 // ================= UTILIDADES =================
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max)
@@ -774,6 +775,7 @@ function warmUp() {
         else { img.onload = ok; img.onerror = ok }
     }))
     const imgs = []
+    imgs.push(ashesSheet())
     for (const el of Object.keys(AURA_COLORS)) if (el !== 'HOLY') imgs.push(ratSheet(el))
     for (const kind of Object.keys(MONSTER)) imgs.push(monsterSheet(kind))
     const sheets = new Set([TITAN_SHEET])
@@ -799,8 +801,7 @@ function warmUp() {
 }
 warmUp.keep = []
 
-// Volver al menú (v0.28, Andres): antes de recargar deja una marca de un solo uso para que la pantalla de entrada
-// (index.html) vaya directo al lobby, sin el botón "Conectar al servidor" ni la barra
+// Solo el borrado de perfil necesita recargar la página y omitir el botón de entrada.
 function markToLobby() {
     try { sessionStorage.setItem('titanhorde.toLobby', '1') } catch (_) { /* sin sessionStorage: sale el botón */ }
 }
@@ -810,12 +811,34 @@ const demoLink = () => new URLSearchParams(location.search).has('demo')
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('sfx') === 'levelup') {
     document.addEventListener('pointerup', () => { if (!document.body.classList.contains('in-game')) sound?.levelUp?.() })
 }
-// volver al menú principal: sin el ?demo=1, si no la Demo arrancaba de nuevo (v0.31: también desde Opciones)
+// Mantener el mismo documento conserva el modo de pantalla elegido en Chrome.
+// La barra, Opciones y el resultado comparten esta salida del combate.
 function goToMenu() {
-    markToLobby()
-
-    if (demoLink()) location.search = ''
-    else location.reload()
+    if (!screens.map.classList.contains('is-active')) return
+    cancelAnimationFrame(state.rafId)
+    clearInput()
+    state.angel?.el?.remove()
+    state = newGameState()
+    dom.options.hidden = true
+    dom.matchEnd.hidden = true
+    dom.sprites.replaceChildren()
+    document.body.classList.remove('is-demo', 'is-demo-play', 'duel-open')
+    document.body.style.removeProperty('--duel-inset')
+    // Cambiar de tema antes de liberar la pausa evita reanudar el duelo o el cierre de derrota.
+    sound?.music?.play?.('menu')
+    sound?.music?.intensity?.(0)
+    sound?.music?.hold?.('options', false)
+    if (demoLink()) {
+        try {
+            const url = new URL(location.href)
+            url.searchParams.delete('demo')
+            history.replaceState(history.state, '', url.href)
+        } catch (_) { /* algunos visores locales no permiten cambiar la dirección */ }
+    }
+    showScreen('mode')
+    screens.mode.scrollTop = 0
+    heroKnight.repaint()
+    $('lobby-bossfight')?.focus({ preventScroll: true })
 }
 
 function showScreen(name) {
@@ -1735,6 +1758,7 @@ function startGame(mode = 'single', ng = null, demoArt = CreatureArt.preferred) 
     document.body.classList.toggle('is-demo', demo)
     document.body.classList.toggle('is-demo-play', mode === 'demoplay' || mode === 'berserker')
     updateMapStatus()
+    state.duelLayout = berserker // la primera medición ocurre antes de Berserker.start
     enterMap()
     updateAfkBadge()
     state.mapIntro = { at: performance.now() + MAP_INTRO.delayMs, map: state.mapId } // reloj real (ver introHold)
@@ -1791,11 +1815,12 @@ function updateCombat(now, dt) {
             bladeRules(c, now)
         }
         // rayo de luz: solo con la pieza "Light bolt" (en la demo, siempre al máximo). Va al más cercano;
-        // si no hay nadie a tiro, hacia donde mirás.
+        // BOSSFIGHT necesita un blanco válido. Disparar al aire cada 500 ms
+        // tapaba la carrera y gastaba la recarga, incluso en la presentación.
         if (play && !gearLv(c, 'bolt')) continue
         if (now >= c.nextShotAt) {
             const aimed = Combat.aim(c, all, now)
-            const angle = aimed ?? (play && state.enemies.some((e) => !e.dead) ? c.face : null)
+            const angle = aimed ?? (play && !state.berserker && state.enemies.some((e) => !e.dead) ? c.face : null)
             if (angle !== null) {
                 state.projectiles.push(...boosted(c, now, [Combat.fire(armed(c, now), angle, state.nextProjectileId++, false, arenaElement())]))
                 if (c === state.player) sound?.shot(shotElementOf(c, now))
@@ -3322,7 +3347,7 @@ function contactRules(now) {
         if (killed) p.dead = true
         if (state.berserker && e.duelMinion) {
             const duel=state.berserker
-            duel.events.push({type:'bite',time:now-duel.at,number:e.duelWave,kind:e.kind,damage:dmg,killed})
+            duel.events.push({type:'bite',time:now-duel.at,number:e.duelWave,kind:e.kind,elite:e.elite,damage:dmg,killed})
         }
         if (!e.boss) sound?.bite?.() // crujido de dientes
         landHit(p, dmg, killed, e.id, e.elite ? Combat.ADVANTAGE : 1, now) // la mordida de una élite se marca como golpe fuerte
@@ -4289,11 +4314,11 @@ const HORDE = {
     ringEveryMs: 45000,
     ring: (m) => Math.round(2 + 2.6 * m),
     bigEvery: 9, // uno de cada tantos es una rata grande (RAT_TIER.big)
-    eliteEvery: 25, // y uno de cada tantos, una rata élite con el aro rojo (RAT_TIER.elite), en todos los mapas
+    eliteEvery: 25, // y uno de cada tantos, una rata élite con brasas (RAT_TIER.elite), en todos los mapas
     duringBoss: 0.5, // con el jefe en el mapa, la mitad de manadas
 }
 // Tres tipos de rata en todos los mapas: la normal; la grande, con el doble de vida y de daño; y la élite,
-// con un aro rojo debajo que late y el triple de vida y de daño. Encima de esto va la dificultad que sube con el tiempo.
+// con brasas en el suelo y el triple de vida y de daño. Encima de esto va la dificultad que sube con el tiempo.
 const RAT_TIER = {
     big: { hp: 2, dmg: 2, size: 1.35, xp: 4, speed: 0.85 },
     elite: { hp: 3, dmg: 3, size: 1.2, xp: 8, speed: 0.95 },
@@ -4386,6 +4411,35 @@ function ratSheet(element) {
     return ratSheets[element]
 }
 
+// Una sola hoja para todos los rangos élite, en la pasada de sombras.
+// La corona se ancla al suelo aun al volar. El aviso del titán va por encima.
+// Los 48 cuadros abarcan un compás de Raid3 y la semilla desfasa las brasas.
+let ashAtlas
+function ashesSheet() {
+    if (!ashAtlas && typeof Image === 'function') {
+        ashAtlas = new Image()
+        ashAtlas.src = './assets/foes/elite-ashes.webp?v=40701'
+    }
+    return ashAtlas
+}
+function drawEliteAshes(cx, feet, s, time, seed) {
+    const img = ashesSheet()
+    if (img?.complete && img.naturalWidth === 1280 && img.naturalHeight === 672) {
+        const tick = ringStill() ? 0 : time * (48 * 95 / 240000)
+        const frame = Math.floor(tick + seed * 4.8) % 48
+        const k = s * 3.12 / 160
+        ctx.drawImage(img, (frame % 8) * 160, Math.floor(frame / 8) * 112, 160, 112,
+            cx - 80 * k, feet - 71 * k, 160 * k, 112 * k)
+        return
+    }
+    // Si la hoja no llegó, conservar la señal de peligro sin depender de WebP.
+    ctx.strokeStyle = '#ff812b'
+    ctx.lineWidth = Math.max(2, .09 * s)
+    ctx.beginPath()
+    ctx.ellipse(cx, feet, .93 * s, .36 * s, 0, 0, Math.PI * 2)
+    ctx.stroke()
+}
+
 /** Enemigo de las oleadas: una rata común o, si es especial, del color de su elemento (el jefe es el Paladín Titán, con su propio dibujo). */
 class Foe {
     constructor(id, level, element, spot, tier = null, special = false) {
@@ -4406,7 +4460,7 @@ class Foe {
         this.flies = Boolean(t && t.flies)
         this.hops = Boolean(t && t.hops)
         this.big = tier === 'big'
-        this.elite = tier === 'elite' // aro rojo debajo: el triple de vida y de daño
+        this.elite = tier === 'elite' // brasas a los pies: el triple de vida y de daño en la rata
         this.size = SIZE * (t ? t.size : 1)
         const tough = toughness()
         this.pw = powerScale(state.player?.level) // nace con la escala de tu nivel (vida y mordida)
@@ -4584,19 +4638,7 @@ class Foe {
         // élite, después todos los cuerpos y al final todas las barritas de vida. El celular junta en un solo dibujo
         // las que usan la misma imagen; antes, sombra-cuerpo-barra rata por rata, no podía juntar nada.
         if (pass === 'shadow' || pass === 'all') {
-            if (angry && !this.dead) {
-                // rata élite (el triple de vida y de daño): brillo rojo detrás y aro que late
-                const glow = ctx.createRadialGradient(cx, feet - h * 0.4, 0, cx, feet - h * 0.4, s * 0.85)
-                glow.addColorStop(0, 'rgba(255, 60, 40, 0.55)')
-                glow.addColorStop(1, 'rgba(255, 60, 40, 0)')
-                ctx.fillStyle = glow
-                ctx.fillRect(cx - s, feet - s * 1.2, s * 2, s * 1.6)
-                ctx.strokeStyle = `rgba(255, 90, 60, ${0.6 + 0.4 * Math.sin(view.time / 100)})`
-                ctx.lineWidth = u * 1.5
-                ctx.beginPath()
-                ctx.ellipse(cx, feet, s * 0.6, s * 0.16, 0, 0, Math.PI * 2)
-                ctx.stroke()
-            }
+            if (angry && !this.dead) drawEliteAshes(cx, feet, s, view.time, this.seed)
             const shade = footShadow(s) // v0.33: la sombra es una imagen guardada (antes, un óvalo nuevo por rata y cuadro)
             if (fade !== 1) ctx.globalAlpha = fade
             if (shade) ctx.drawImage(shade, cx - shade.width / 2, feet - shade.height / 2)
@@ -7289,16 +7331,18 @@ function resizeCanvas() {
     state.pendingCanvasResize = false
     topLayout = null
     badgeAt = -Infinity
-    // el canvas llena todo el alto y ancho libres, sin franjas: debajo de la barra de arriba y encima de la ayuda
+    // El alto libre se mide sin el margen de centrado anterior, también al girar o cambiar de modo.
+    const style = document.body?.style
+    const previousInset = parseFloat(style?.getPropertyValue('--duel-inset')) || 0
     const wrap = dom.canvas.parentElement
     let free = window.innerHeight * 0.74
     if (wrap && wrap.getBoundingClientRect) {
         let below = 0
         for (let el = wrap.nextElementSibling; el; el = el.nextElementSibling) if (!el.hidden) below += el.offsetHeight + 6
-        free = window.innerHeight - wrap.getBoundingClientRect().top - below - 12 - 6 // 6: bordes del mapa
+        free = window.innerHeight - (wrap.getBoundingClientRect().top - previousInset) - below - 12 - 6 // 6: bordes del mapa
     }
     const rk = state.renderK || 1 // ?bench=1: prueba con menos resolución (el lienzo se estira a su tamaño de siempre)
-    const cssHeight = Math.max(200, Math.floor(free))
+    const available = Math.max(200, Math.floor(free))
     // en la compu, en ventana, el mapa llega hasta las líneas amarillas de Andres (VIEW.maxAspect): más angosto y centrado.
     const wide = Math.floor(window.innerWidth - 30)
     const touch = Boolean(window.matchMedia?.('(pointer: coarse)').matches)
@@ -7307,7 +7351,12 @@ function resizeCanvas() {
     // (outer, que no cambia con el zoom) y el modo de pantalla, nunca innerWidth/innerHeight.
     const full = Boolean(document.fullscreenElement) || Boolean(window.matchMedia?.('(display-mode: fullscreen)').matches)
         || (window.outerHeight >= (window.screen?.height ?? Infinity) - 1 && window.outerWidth >= (window.screen?.width ?? Infinity) - 1)
-    const cssWidth = Math.max(240, touch || full ? wide : Math.min(wide, Math.round(cssHeight * VIEW.maxAspect)))
+    const cssWidth = Math.max(240, touch || full ? wide : Math.min(wide, Math.round(available * VIEW.maxAspect)))
+    // La vista de referencia mide ~8:13. Limitar el lienzo real evita dibujar una franja que no se verá.
+    const portraitDuel = state.duelLayout && (touch || window.TITAN_ANDROID) && window.innerHeight > window.innerWidth
+    const cssHeight = portraitDuel ? Math.min(available, Math.round(cssWidth * 13 / 8)) : available
+    const inset = Math.floor((available - cssHeight) / 2)
+    if (inset !== previousInset) style?.setProperty('--duel-inset', inset + 'px')
     // Asignar incluso el mismo ancho o alto borra el lienzo. Aplicar solo las medidas finales que cambiaron.
     const width = Math.round(cssWidth * rk)
     const height = Math.round(cssHeight * rk)
@@ -7404,7 +7453,8 @@ function gameStep(ts) {
         }
         state.pausedMs += ts - state.lastFrame
         state.lastFrame = ts
-        if (!state.berserker || (!state.options && !state.over)) draw()
+        // La pausa y los resultados congelan el combate. Al girar, redibujar una vez para ajustar el panel.
+        if (!state.berserker || (!state.options && !state.over) || state.pendingCanvasResize) draw()
         state.rafId = requestAnimationFrame(gameLoop)
         return
     }
@@ -8419,7 +8469,7 @@ function setupControls() {
     const pointer = window.matchMedia?.('(pointer: coarse)')
     window.addEventListener('resize', () => {
         if (!screens.map.classList.contains('is-active')) return
-        if (pointer?.matches) state.pendingCanvasResize = true
+        if (pointer?.matches || (state.duelLayout && window.TITAN_ANDROID)) state.pendingCanvasResize = true
         else resizeCanvas()
     })
 }
@@ -11545,12 +11595,14 @@ const Berserker = (() => {
     // activo del duelo, sin acumular las pausas. Una vuelta de la pista nunca duplica oleadas.
     const firstWaveMs = 52800
     const beatMs = 60000 / 95
-    // Marcas de Just a Little Longer. Un ciclo ocupa 32 compases de 4 pulsos.
+    // Marcas de Just a Little Longer. Un ciclo ocupa 30 compases de 4 pulsos.
     // La primera entrada conserva el tiempo aprobado. Las dos partes del
     // teclado están a cuatro pulsos entre sí. Después siguen las oleadas mixtas.
     const cues=[firstWaveMs,62845,70423,72952]
-    const cycleMs=128*beatMs
-    for (let i=1;i<=7;i++) cues.push(cues[3]+i*12*beatMs)
+    // Seis respuestas mixtas. El último intervalo deja sitio a la nueva
+    // entrada sin amontonar dos formaciones al recortar los dos compases.
+    const cycleMs=120*beatMs
+    for (let i=1;i<=6;i++) cues.push(cues[3]+i*12*beatMs)
     const waveAt=i=>Math.floor(i/cues.length)*cycleMs+cues[i%cues.length]
     const maxAdds = 28
     // Dos frentes simétricos. Cada entrada de la formación aporta una pareja.
@@ -11564,6 +11616,12 @@ const Berserker = (() => {
         bat:   {hp:2600, pace:2.75, speed:.29},
         mimic: {hp:4400, pace:3.65, speed:.235},
         slime: {hp:3100, pace:2.20, speed:.37} // avanza a saltos
+    }
+    // Multiplicadores respecto de 0.40.6. Misma huella, mismo tiempo de
+    // llegada. Una pareja de élites por cada cuatro filas, sin sumar cuerpos.
+    const waveRanks = {
+        troop: { hp:1.15, bite:1.10 },
+        elite: { hp:3, bite:2.25 }
     }
     function waveClock(w,elapsed,position) {
         const raw = Math.round(position * 1000)
@@ -11619,7 +11677,12 @@ const Berserker = (() => {
         const cx=p.x+p.size/2, cy=p.y+p.size/2
         const vertical=sy>sx, long=vertical?sy:sx, short=vertical?sx:sy
         const spawned=[], types={}
+        const elitePairs=Math.max(1,Math.round(count/4))
         for(let i=0;i<count;i++) {
+            // Distribución simétrica, incluso con pocas vacantes. No consumir
+            // el azar compartido por el jefe, el bot y los efectos de combate.
+            const elite=Math.floor((i+1)*elitePairs/count+.5)!==Math.floor(i*elitePairs/count+.5)
+            const rank=elite ? waveRanks.elite : waveRanks.troop
             // Las mezclas cambian de orden en los compases finales.
             const kind=formation[(i+Math.max(0,w.number-3))%formation.length]
             const cfg=recruits[kind], size=SIZE*FOE_KINDS[kind].size
@@ -11637,10 +11700,11 @@ const Berserker = (() => {
                 // El primer teclado tiene una respuesta a solo cuatro pulsos.
                 // Liberar su fila antes de la siguiente formación larga.
                 mob.expireAt=now+(cue===2 ? 9900 : 14500)
-                mob.hp=mob.maxHp=cfg.hp
+                mob.elite=elite
+                mob.hp=mob.maxHp=Math.round(cfg.hp*rank.hp)
                 const dist=Math.hypot(spot.x+size/2-cx,spot.y+size/2-cy)
                 mob.speed=Math.min(cfg.speed,dist/(cfg.pace+.34*(i%3)))
-                mob.dmg=.95
+                mob.dmg=.95*rank.bite
                 mob.biteAt=now+950
                 mob.xp=0
                 spawned.push(mob)
@@ -11653,7 +11717,7 @@ const Berserker = (() => {
         w.announced=false
         w.next=waveAt(w.number)
         b.events.push({type:'horde',number:w.number,time:now-b.at,source:w.source,
-            music:w.time/1000,spawned:spawned.length,types,active:live+spawned.length})
+            music:w.time/1000,spawned:spawned.length,types,elites:spawned.filter(e=>e.elite).length,active:live+spawned.length})
         state.hudAt=null
         if(w.number===1) {
             w.introAt=now

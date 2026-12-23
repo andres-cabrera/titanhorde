@@ -924,8 +924,13 @@ body.in-game .footer {
 }
 
 body.in-game .app {
-    padding: 8px 8px 6px;
+    padding: calc(8px + var(--duel-inset, 0px)) 8px 6px;
     max-width: none;
+}
+
+/* El sonido está fuera de la barra del mapa y se desplaza con ella. */
+body.in-game #sound-button {
+    top: calc(8px + var(--duel-inset, 0px));
 }
 
 body.in-game #see-map {

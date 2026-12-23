@@ -549,7 +549,9 @@
         // Andres: "BattleField4" en lugar de Crisis en el mapa de la oscuridad. Viene ~2,7 dB más fuerte que Prairie3.
         dark: { src: './assets/music/battlefield4.mp3', vol: 0.32 },
         // Andres: Crisis cuando al caballero le queda poca vida (ver music.crisis). Viene ~1 dB más baja que Prairie3.
-        berserker: { src: './assets/music/just-a-little-longer.mp3', vol: 0.34, loop: './assets/music/just-a-little-longer.mp3?v=40401' },
+        berserker: { src: './assets/music/just-a-little-longer.mp3?v=40701', vol: 0.34, loop: './assets/music/just-a-little-longer.mp3?v=40701' },
+        // Raid3, desde 2:41,653 del original hasta que se extingue la cola de guitarra.
+        duelFinale: { src: './assets/music/just-a-little-longer-finale.mp3', vol: 0.34, once: true },
         crisis: { src: './assets/music/crisis.mp3', vol: 0.34 },
     }
     const SONG_FADE_S = 1.2
@@ -562,11 +564,11 @@
         let timer = null
         const mood = { intensity: 0 }
         let duelLevel = 1
-        const duelPeriod = 128 * 60 / 95
+        const duelPeriod = 120 * 60 / 95
         const duelStart = 1.410291667
-        // El MP3 de la beta incluye el primer pase y un pequeño margen. La
-        // primera escucha conserva la intro. Las vueltas enlazan justo antes
-        // de su primer golpe fuerte y saltan el silencio de la grabación.
+        // 30 compases a 95 pulsos. A 1:17,200 volvemos al primer riff, antes
+        // de los cuatro golpes de 1:17,653 reservados a la derrota. El mismo
+        // período gobierna las oleadas. La intro solo suena al iniciar el duelo.
         function joinDuel(buffer) {
             const sr = buffer.sampleRate
             const start = Math.round(duelStart * sr)
@@ -587,7 +589,10 @@
         const songs = {} // nombre -> { el, gain, failed, pauseAt }
         const songOf = (n) => (SONGS[n] && songs[n] && !songs[n].failed ? songs[n] : null)
         const holds = new Set()
-        const current = () => crisisOn ? 'crisis' : name
+        // La derrota queda activa incluso al terminar la coda. Al recuperar el
+        // foco o completarse una descarga tardía no debe volver a sonar el bucle.
+        let defeat = null
+        const current = () => defeat ? 'duelFinale' : crisisOn ? 'crisis' : name
         const onSong = () => Boolean(songOf(name)) || (crisisOn && Boolean(songOf('crisis')))
 
         /** Tema en loop sin cortes (con o sin intro): baja los .ogg, los decodifica y los encadena. Si falla, usa el mp3. */
@@ -595,14 +600,14 @@
             const gain = ac.createGain()
             gain.gain.value = 0
             gain.connect(musicOut)
-            const song = { gain, failed: false, pauseAt: null, bufs: null, srcs: [] }
+            const song = { gain, failed: false, pauseAt: null, bufs: null, srcs: [], once: SONGS[n].once }
             songs[n] = song
             const load = (url) => root.fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(url))))
                 .then((data) => new Promise((ok, bad) => { const p = ac.decodeAudioData(data, ok, bad); p?.catch?.(bad) }))
-            Promise.all([SONGS[n].intro ? load(SONGS[n].intro) : null, load(SONGS[n].loop)]).then((bufs) => {
+            Promise.all([SONGS[n].intro ? load(SONGS[n].intro) : null, load(SONGS[n].loop || SONGS[n].src)]).then((bufs) => {
                 if (n === 'berserker') song.region = joinDuel(bufs[1])
                 song.bufs = bufs
-                if (n === current() && timer && !holds.size) startLoopSong(song)
+                if (n === current() && timer && !holds.size) songIn()
             }).catch(() => {
                 gain.disconnect()
                 songs[n] = null
@@ -616,7 +621,7 @@
         function startLoopSong(song) {
             if (!song.bufs || song.srcs.length) return
             const [intro, loop] = song.bufs
-            const t = ac.currentTime + 0.05
+            const t = ac.currentTime + (song.once ? 0.012 : 0.05)
             const pos = Math.max(0, song.resumeAt || 0) // reanuda donde quedó (crisis), o desde el principio
             song.resumeAt = 0
             song.t0 = t - pos
@@ -631,9 +636,18 @@
             }
             const b = ac.createBufferSource()
             b.buffer = loop
-            b.loop = true
+            b.loop = !song.once
             b.connect(song.gain)
-            if (song.region) {
+            if (song.once) {
+                if (pos >= loop.duration) { defeat.done = true; return }
+                b.onended = () => {
+                    // stop() por pausa o revancha también genera ended.
+                    if (song.srcs[0] !== b || !defeat) return
+                    song.srcs = []
+                    defeat.done = true
+                }
+                b.start(t, pos)
+            } else if (song.region) {
                 const {start,end} = song.region
                 b.loopStart = start
                 b.loopEnd = end
@@ -646,16 +660,34 @@
         /** Por dónde va un tema en loop (segundos desde su principio), para reanudarlo después. */
         const loopPos = (song) => (song.srcs.length && song.t0 != null ? Math.max(0, ac.currentTime - song.t0) : 0)
 
-        function stopLoopSong(song) {
-            for (const src of song.srcs) { try { src.stop() } catch (e) { /* ya paró */ } }
+        function stopLoopSong(song, when = 0) {
+            const sources = song.srcs
             song.srcs = []
+            for (const src of sources) { try { src.stop(when) } catch (e) { /* ya paró */ } }
+        }
+
+        // Cambio de sección sin dejar el fundido de 1,2 s de los mapas sobre el
+        // primer golpe. El búfer queda listo para el siguiente intento.
+        function cutDuelSong(n) {
+            const song = songOf(n)
+            if (!song) return
+            clearTimeout(song.pauseAt)
+            const t = ac.currentTime
+            song.gain.gain.cancelScheduledValues(t)
+            song.gain.gain.setTargetAtTime(0, t, 0.006)
+            song.resumeAt = 0
+            if (song.el) {
+                song.el.pause()
+                try { song.el.currentTime = 0 } catch (_) { /* aún sin metadatos */ }
+            } else stopLoopSong(song, t + 0.036)
         }
 
         /** Prepara el archivo de un tema (una sola vez) y lo conecta al audio general, así respeta el silencio. */
         function songReady(n) {
             if (!SONGS[n]) return null
             if (songs[n]) return songOf(n)
-            if (SONGS[n].loop && ac && ac.decodeAudioData && root.fetch) return loopSongReady(n)
+            if (n === 'berserker') songReady('duelFinale')
+            if ((SONGS[n].loop || SONGS[n].once) && ac && ac.decodeAudioData && root.fetch) return loopSongReady(n)
             return elementSongReady(n)
         }
 
@@ -665,7 +697,7 @@
             try {
                 const el = new root.Audio()
                 el.src = SONGS[n].src
-                el.loop = true
+                el.loop = !SONGS[n].once
                 el.preload = 'auto'
                 const gain = ac.createGain()
                 gain.gain.value = 0
@@ -674,19 +706,22 @@
                 const song = { el, gain, failed: false, pauseAt: null }
                 songs[n] = song
                 el.addEventListener?.('error', () => { song.failed = true }) // sin archivo: vuelve el tema propio
+                if (SONGS[n].once) el.addEventListener?.('ended', () => {
+                    if (defeat && el.ended) defeat.done = true
+                })
             } catch (e) { songs[n] = { failed: true } }
             return songOf(n)
         }
 
         /** Sube el tema en archivo que toca (fundido corto). */
         function songIn(n = current()) {
-            if (holds.size) return
+            if (holds.size || defeat?.done) return
             const song = songReady(n)
             if (!song) return
             clearTimeout(song.pauseAt)
             const t = ac.currentTime
             song.gain.gain.cancelScheduledValues(t)
-            song.gain.gain.setTargetAtTime(SONGS[n].vol * (n === 'berserker' ? duelLevel : 1), t, 0.2)
+            song.gain.gain.setTargetAtTime(SONGS[n].vol * (n === 'berserker' ? duelLevel : 1), t, SONGS[n].once ? 0.006 : 0.2)
             if (song.bufs !== undefined) return startLoopSong(song) // intro + loop (si todavía baja, arranca al llegar)
             try { song.el.play()?.catch?.(() => {}) } catch (e) { /* nada */ }
         }
@@ -700,7 +735,7 @@
             song.gain.gain.cancelScheduledValues(t)
             song.gain.gain.setTargetAtTime(0, t, fade ? SONG_FADE_S / 3 : 0.02)
             song.pauseAt = setTimeout(() => {
-                if (n === (crisisOn ? 'crisis' : name) && timer) return // volvió a sonar mientras bajaba
+                if (n === current() && timer) return // volvió a sonar mientras bajaba
                 if (song.bufs !== undefined) {
                     song.resumeAt = keep ? loopPos(song) : 0
                     return stopLoopSong(song) // sin keep, la próxima vez arranca de nuevo con la intro
@@ -743,6 +778,7 @@
             song.lastAt = song.el.currentTime
         }
         function schedule() {
+            if (defeat) return
             if (current() === 'berserker') {
                 if (!holds.size && songOf(name)?.el) checkDuelElement(songOf(name))
                 return // Sin pista disponible, el duelo usa su reloj sin música de sustitución.
@@ -786,7 +822,10 @@
             stop() {
                 clearInterval(timer)
                 timer = null
-                songOut(crisisOn ? 'crisis' : name, false)
+                if (defeat) {
+                    defeat.done = true
+                    cutDuelSong('duelFinale')
+                } else songOut(current(), false)
             },
             /** Cambia de tema ('menu', 'level1', 'dark', 'boss' o 'epic'); el nuevo arranca desde el principio. */
             play(to) {
@@ -812,7 +851,10 @@
                 track = want
                 step = 0
                 if (ac) next = Math.max(next, ac.currentTime + (leaving ? 0.6 : 0.05)) // se cruza con el fundido del anterior
-                if (leaving) songOut(was)
+                if (defeat) {
+                    cutDuelSong('duelFinale')
+                    defeat = null
+                } else if (leaving) songOut(was)
                 if (timer) songIn()
             },
             intensity(k) { mood.intensity = Math.max(0, Math.min(1, k || 0)) },
@@ -821,19 +863,29 @@
             get inCrisis() { return crisisOn },
             get crisisTime() { return crisisOn ? (songOf('crisis')?.el?.currentTime || 0) : 0 },
             prepareDuel() {
-                if (ac && ac.decodeAudioData && root.fetch) songReady('berserker')
+                if (ac) songReady('berserker')
             },
             finishDuel(won) {
-                if (name !== 'berserker') return
-                duelLevel = won ? .60 : .25
+                if (name !== 'berserker' || defeat) return
+                if (!won) {
+                    defeat = { position: this.position, done: !timer }
+                    cutDuelSong(name)
+                    if (timer) songIn()
+                    return
+                }
+                duelLevel = .60
                 const song = songOf(name)
                 if (!song || !ac) return
                 const t = ac.currentTime
                 song.gain.gain.cancelScheduledValues(t)
-                song.gain.gain.setTargetAtTime(SONGS.berserker.vol * duelLevel, t, won ? .20 : .32)
+                song.gain.gain.setTargetAtTime(SONGS.berserker.vol * duelLevel, t, .20)
             },
             restartDuel() {
                 if (name !== 'berserker') return
+                if (defeat) {
+                    cutDuelSong('duelFinale')
+                    defeat = null
+                }
                 duelLevel = 1
                 const song = songOf(name)
                 if (!song) return
@@ -849,6 +901,7 @@
                 if (timer && !holds.size) songIn()
             },
             get position() {
+                if (defeat) return defeat.position
                 const song = songOf(name)
                 if (!song) return 0
                 if (song.el) return (song.elapsedLoops || 0) + (song.el.currentTime || 0)

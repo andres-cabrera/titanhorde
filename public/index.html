@@ -31,7 +31,7 @@
 
     <link rel="preload" href="./assets/fonts/press-start-2p-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./assets/ui/divine.jpg" as="image">
-    <link rel="stylesheet" href="./styles.css?v=40101" />
+    <link rel="stylesheet" href="./styles.css?v=40702" />
     <link rel="stylesheet" href="./abc.css?v=40501" />
     <link rel="stylesheet" href="./lobby.css?v=40101" />
     <script src="./i18n-ja.js?v=40101" defer></script>
@@ -41,7 +41,7 @@
     <script src="./terrain.js?v=40401" defer></script>
     <script src="./arena-art.js?v=40101" defer></script>
     <script src="./village-art.js?v=40101" defer></script>
-    <script src="./audio.js?v=40401" defer></script>
+    <script src="./audio.js?v=40701" defer></script>
     <script src="./combat.js?v=40601" defer></script>
     <script src="./bridge-body.js?v=40101" defer></script>
     <script src="./abc-sheets.js?v=40501" defer></script>
@@ -53,14 +53,14 @@
     <script src="./mastery.js?v=40101" defer></script>
     <script src="./logo-light.js?v=40101" defer></script>
     <script src="./creature-art.js?v=40101" defer></script>
-    <script src="./titan-horde.js?v=40601" defer></script>
+    <script src="./titan-horde.js?v=40703" defer></script>
     <script src="./lobby.js?v=40601" defer></script>
 </head>
 <body class="lobby-bossfight">
 
     <div id="boot-screen" class="boot-screen is-waiting" role="status" aria-live="polite">
         <div class="boot-box">
-            <div class="game-title game-logo boot-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--boot" data-version>v0.40.6 alpha</span></div>
+            <div class="game-title game-logo boot-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--boot" data-version>v0.40.7 alpha</span></div>
             <button class="boot-connect" type="button" data-boot-connect>CONNECT TO SERVER</button>
             <p class="boot-hint" data-boot-hint>Click or press Enter</p>
             <p class="boot-title"><span data-boot-title>CONNECTING TO SERVER</span><span class="boot-dots" aria-hidden="true"></span></p>
@@ -69,7 +69,7 @@
         </div>
 
         <p class="boot-footer">© 2026 Andresoft Games</p>
-        <span class="boot-version" aria-hidden="true">v0.40.6 alpha</span>
+        <span class="boot-version" aria-hidden="true">v0.40.7 alpha</span>
     </div>
     <script>
     (function () {
@@ -83,7 +83,7 @@
         boot.whenShown = function (fn) { if (boot.shown) fn(); else later.push(fn) }
         var showGame = function () { boot.shown = true; var list = later; later = []; list.forEach(function (fn) { fn() }) }
         if (!box) return
-        // Volver al menú desde el juego (v0.28, Andres): el juego deja una marca de un solo uso en sessionStorage antes
+        // Reiniciar tras borrar el perfil local deja una marca de un solo uso en sessionStorage antes
         // de recargar; con esa marca no se pide el botón ni la barra, solo se tapa un instante hasta que el juego arranca
         // y queda el lobby. Abrir o recargar la página a mano sí muestra "Conectar al servidor".
         var back = false
@@ -333,7 +333,7 @@
 
         <section id="select-mode" class="screen is-active menu-screen" aria-labelledby="title-mode">
 
-            <h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--logo" data-version>v0.40.6 alpha</span></h1>
+            <h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--logo" data-version>v0.40.7 alpha</span></h1>
 
             <p class="xmas-banner" data-xmas hidden><img class="pix-icon xmas-tree" alt="" src="./assets/ui/icono-arbol.png?v=1800003419" width="24" height="24" draggable="false"><span><small data-xmas-sub>Prueba especial por fiestas</small><strong data-xmas-title>¡Feliz Navidad!</strong></span><img class="pix-icon xmas-tree" alt="" src="./assets/ui/icono-arbol.png?v=1800003419" width="24" height="24" draggable="false"></p>
             <div class="lobby-master">
@@ -728,7 +728,7 @@
 
                 <div id="afk-badge" class="afk-badge" role="status" hidden>AFK</div>
 
-                <span class="game-version game-version--map" data-version aria-hidden="true">v0.40.6 alpha</span>
+                <span class="game-version game-version--map" data-version aria-hidden="true">v0.40.7 alpha</span>
                 <div id="touch-stick" class="touch-stick" aria-hidden="true" hidden><div class="stick-knob"></div></div>
 
                 <div class="dpad" aria-label="Controles de movimiento" data-i18n-aria="dpad.aria">

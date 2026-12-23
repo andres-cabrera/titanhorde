@@ -500,11 +500,19 @@ test('play mode: a big meadow that wraps around, plain rats and special elementa
   // ratas del pack de luizmelo (CC0): una hoja por elemento, 4 filas de cuadros de 70x24
   const foes = path.join(__dirname, '../public/assets/foes');
   const guards = [0, 1, 2].map(rank => `abyss-guard-${rank}.png`);
-  assert.deepEqual(fs.readdirSync(foes).sort(), [...guards, 'bat.png', 'bridge-titan.png', 'eclipse-bridge-titan.png', 'mimic.png', 'rat-fire.png', 'rat-lightning.png', 'rat-nature.png', 'rat-plain.png', 'rat-shadow.png', 'rat-water.png', 'slime.png']);
+  assert.deepEqual(fs.readdirSync(foes).sort(), [...guards, 'bat.png', 'bridge-titan.png', 'eclipse-bridge-titan.png', 'elite-ashes.webp', 'mimic.png', 'rat-fire.png', 'rat-lightning.png', 'rat-nature.png', 'rat-plain.png', 'rat-shadow.png', 'rat-water.png', 'slime.png']);
   const size = { 'bridge-titan.png': [1792, 2240], 'eclipse-bridge-titan.png': [1792, 2240], 'bat.png': [87 * 11, 62 * 4], 'mimic.png': [75 * 12, 50 * 4], 'slime.png': [80 * 11, 42 * 4] };
   for (const file of guards) size[file] = [16 * 112, 20 * 112];
   for (const f of fs.readdirSync(foes)) {
     const b = fs.readFileSync(path.join(foes, f));
+    if (f === 'elite-ashes.webp') {
+      assert.equal(b.toString('ascii', 0, 4), 'RIFF');
+      assert.equal(b.readUInt32LE(4) + 8, b.length);
+      assert.equal(b.toString('ascii', 8, 16), 'WEBPVP8X');
+      assert.ok(b[20] & 0x10, 'la hoja de brasas tiene transparencia');
+      assert.deepEqual([b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1], [1280, 672], f);
+      continue;
+    }
     assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], size[f] || [70 * 12, 24 * 4], f);
   }
   const cover = path.join(__dirname, '../public/assets/bestiario');
@@ -548,7 +556,7 @@ test('roll: Shift or the button, invulnerable while rolling, cooldown 10 s at le
   assert.match(CLIENT, /cooldownMs: \[10000, 4000\]/);
   assert.match(CLIENT, /roll: \{ row: 6/);
   assert.match(CLIENT, /p\.shieldUntil = Math\.max\(p\.shieldUntil \|\| 0, p\.rollUntil\)/, 'shots pass through while rolling');
-  assert.match(CLIENT, /play && state\.enemies\.some\(\(e\) => !e\.dead\) \? c\.face : null/, 'the light bolt goes where you last faced when nobody is in range');
+  assert.match(CLIENT, /const angle = aimed \?\? \(play && !state\.berserker && state\.enemies\.some\(\(e\) => !e\.dead\) \? c\.face : null\)/, 'en BOSSFIGHT el rayo necesita un objetivo a tiro');
 });
 
 test('late game powers: Heaven\'s Lightning and Radiant Blades, offered from halfway through the match, maxed in the demo', () => {
@@ -625,17 +633,17 @@ test('sound: an original epic theme and effects made with Web Audio, starting on
   assert.match(audio, /boss: \{ loop: '\.\/assets\/music\/epic-battle-loop\.ogg', src: '\.\/assets\/music\/epic-battle\.mp3'/, 'the Titan Paladin plays Epic Battle in a seamless loop, with the mp3 as a fallback');
   assert.match(audio, /\/\/ gothic: \{ intro: '\.\/assets\/music\/gothic-dark-intro\.ogg'/, 'Gothic Dark is kept for map 2 but not used yet');
   assert.doesNotMatch(audio.replace(/^\s*\/\/.*$/gm, ''), /gothic-dark/, 'Gothic Dark plays nowhere for now');
-  assert.match(audio, /b\.loop = true[\s\S]*?if \(introLeft > 0\) b\.start\(t \+ introLeft\)/, 'the loop starts right when the intro ends');
+  assert.match(audio, /b\.loop = !song\.once[\s\S]*?if \(introLeft > 0\) b\.start\(t \+ introLeft\)/, 'the loop starts right when the intro ends');
   assert.match(audio, /songOut\(name, true, true\)/, 'low HP: the current song pauses where it was (resumes after Crisis)');
   assert.match(audio, /elementSongReady\(n\) \/\/ no se pudo/, 'falls back to the mp3');
   assert.match(audio, /dark: \{ src: '\.\/assets\/music\/battlefield4\.mp3'/, 'darkness map song: BattleField4 by PeriTune');
   assert.match(audio, /crisis: \{ src: '\.\/assets\/music\/crisis\.mp3'/, 'low-HP song: Crisis by PeriTune');
-  assert.deepEqual(fs.readdirSync(path.join(__dirname, '../public/assets/music')).sort(), ['battlefield4.mp3', 'crisis.mp3', 'epic-battle-loop.ogg', 'epic-battle.mp3', 'epic.mp3', 'gothic-dark-intro.ogg', 'gothic-dark-loop.ogg', 'gothic-dark.mp3', 'just-a-little-longer.mp3', 'prairie3-loop.ogg', 'prairie3.mp3'], 'only the licensed songs');
+  assert.deepEqual(fs.readdirSync(path.join(__dirname, '../public/assets/music')).sort(), ['battlefield4.mp3', 'crisis.mp3', 'epic-battle-loop.ogg', 'epic-battle.mp3', 'epic.mp3', 'gothic-dark-intro.ogg', 'gothic-dark-loop.ogg', 'gothic-dark.mp3', 'just-a-little-longer-finale.mp3', 'just-a-little-longer.mp3', 'prairie3-loop.ogg', 'prairie3.mp3'], 'only the licensed songs');
   // efectos: level-up (Universfield, Pixabay), los del 400 Sounds Pack (CC0) y los propios de scripts/build-sfx.py
   const sfxFiles = ['ascension.mp3', 'bite.mp3', 'clone-death.mp3', 'curse.mp3', 'dash.mp3', 'death-bat.mp3', 'death-boss.mp3', 'death-mimic.mp3', 'death-rat-1.mp3', 'death-rat-2.mp3', 'death-rat-3.mp3', 'death-rat-big-1.mp3', 'death-rat-big-2.mp3', 'death-slime.mp3', 'gem-soft.mp3', 'gem.mp3', 'harsh-thud.mp3', 'hit-1.mp3', 'hit-2.mp3', 'hit-3.mp3', 'level-up-sting.mp3', 'level-up.mp3', 'roll.mp3', 'sword-clash-1.mp3', 'sword-clash-2.mp3', 'sword-light.mp3', 'sword-slice.mp3', 'sword-unsheath.mp3', 'titan-charge.mp3', 'titan-cry.mp3', 'titan-slash.mp3', 'titan-voice.mp3', 'titan-warning.mp3', 'titan-wave.mp3', 'ult-spin.mp3', 'ultimate.mp3', 'weapon-equip.mp3', 'weapon-upgrade.mp3'];
-  const songFiles = ['battlefield4.mp3', 'crisis.mp3', 'epic-battle-loop.ogg', 'epic-battle.mp3', 'epic.mp3', 'gothic-dark-intro.ogg', 'gothic-dark-loop.ogg', 'gothic-dark.mp3', 'just-a-little-longer.mp3', 'prairie3-loop.ogg', 'prairie3.mp3', ...sfxFiles];
+  const songFiles = ['battlefield4.mp3', 'crisis.mp3', 'epic-battle-loop.ogg', 'epic-battle.mp3', 'epic.mp3', 'gothic-dark-intro.ogg', 'gothic-dark-loop.ogg', 'gothic-dark.mp3', 'just-a-little-longer-finale.mp3', 'just-a-little-longer.mp3', 'prairie3-loop.ogg', 'prairie3.mp3', ...sfxFiles];
   assert.deepEqual(fs.readdirSync(path.join(__dirname, '../public/assets/sfx')).sort(), sfxFiles, 'only the licensed or self-made sound effects');
-  for (const [, file] of audio.matchAll(/'[^']*?([\w-]+\.(?:mp3|ogg|wav|m4a))'/g)) assert.ok(songFiles.includes(file), `no other audio files (${file})`);
+  for (const [, file] of audio.matchAll(/'[^']*?([\w-]+\.(?:mp3|ogg|wav|m4a))(?:\?v=\d+)?'/g)) assert.ok(songFiles.includes(file), `no other audio files (${file})`);
   for (const fx of ['swing', 'slash', 'blade', 'thunder', 'squeak', 'bite', 'chitter', 'ratHiss']) assert.match(audio, new RegExp(`\\b${fx}\\([^)]*\\) \\{`), `sound effect: ${fx}`);
   assert.match(CLIENT, /sound\?\.slash\?\.\(Boolean\(e\.boss\)\)/, 'the sword sounds when it lands (steel on steel against the Titan)');
   assert.match(CLIENT, /function hordeNoise/, 'the horde squeaks now and then');
@@ -668,7 +676,8 @@ test('sound: an original epic theme and effects made with Web Audio, starting on
   assert.match(audio, /const BPM = 152/, 'the menu theme is faster');
   assert.match(audio, /createWaveShaper/, 'distorted guitar');
   assert.match(audio, /const TRACKS = \{ menu: MENU_TRACK, level1: LEVEL1_TRACK, dark: LEVEL1_TRACK, boss: BOSS_TRACK, berserker: BOSS_TRACK, epic: MATCH_TRACK \}/);
-  assert.match(audio, /berserker: \{ src: '\.\/assets\/music\/just-a-little-longer\.mp3'/);
+  assert.match(audio, /berserker: \{ src: '\.\/assets\/music\/just-a-little-longer\.mp3\?v=\d+'/);
+  assert.match(audio, /duelFinale: \{ src: '\.\/assets\/music\/just-a-little-longer-finale\.mp3', vol: [\d.]+, once: true \}/);
   assert.match(CLIENT, /music\?\.play\?\.\('berserker'\)/);
   assert.match(audio, /const BPM = 144/, 'an original level 1 theme');
   assert.match(CLIENT, /sound\?\.music\?\.play\?\.\(themeOf\(demo \? DEMO\.map : LEVEL_1\.map\) === 'SHADOW' \? 'dark' : 'level1'\)/, 'the match switches to the map theme');
@@ -1405,11 +1414,11 @@ test('cartel de entrada del mapa: Praderas, Mapa 1', () => {
   assert.match(CLIENT, /drawMapIntro\(\)/);
 });
 
-test('v0.40.6 se identifica en el inicio, el menú y los datos del mapa', () => {
+test('v0.40.7 se identifica en el inicio, el menú y los datos del mapa', () => {
   const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(CLIENT, /const GAME_VERSION = '0\.40\.6'/);
+  assert.match(CLIENT, /const GAME_VERSION = '0\.40\.7'/);
   assert.equal((HTML.match(/data-version/g) || []).length, 3, 'entry logo, menu and map');
-  assert.match(HTML, /<\/span><span class="game-version game-version--boot" data-version>v0\.40\.6 alpha<\/span><\/div>/, 'v0.29 (Andres): the entry screen logo shows the version too');
+  assert.match(HTML, /<\/span><span class="game-version game-version--boot" data-version>v0\.40\.7 alpha<\/span><\/div>/, 'v0.29 (Andres): the entry screen logo shows the version too');
 });
 
 test('inventario: master level desbloquea armaduras, espadas, escudos y las Wings of Paladin, con bonos chicos y tope', () => {
@@ -1512,7 +1521,7 @@ test('en la compu el mapa no pasa de la proporción de 1920x1080 en pantalla com
   assert.match(CLIENT, /count: \(\) => 3,/);
   assert.match(CLIENT, /power: \(lv\) => 0\.2 \+ 0\.025 \* lv,/);
   assert.doesNotMatch(CLIENT, /window\.innerHeight >= screen\.height/);
-  assert.match(CLIENT, /touch \|\| full \? wide : Math\.min\(wide, Math\.round\(cssHeight \* VIEW\.maxAspect\)\)/);
+  assert.match(CLIENT, /touch \|\| full \? wide : Math\.min\(wide, Math\.round\(available \* VIEW\.maxAspect\)\)/);
   // ventana 1890x830 queda en 1544x830 (las líneas de Andres); en pantalla completa no hay tope
   assert.equal(Math.min(1890, Math.round(830 * 1.86)), 1544);
 });
@@ -2440,13 +2449,16 @@ test('v0.28: la pantalla de entrada espera el botón "Conectar al servidor" ante
   assert.match(js, /if \(window\.TitanBoot\) window\.TitanBoot\.start\(init\)\nelse init\(\)\n$/, 'el juego arranca recién al conectar');
   assert.match(audio, /if \(root\.TitanBoot && !root\.TitanBoot\.connected\) return/, 'el sonido espera al botón');
   assert.match(css, /\.boot-screen\.is-waiting \.boot-bar/, 'antes del botón no se ve la barra');
-  assert.match(js, /const GAME_VERSION = '0\.40\.6'/);
+  assert.match(js, /const GAME_VERSION = '0\.40\.7'/);
 });
 
 test('v0.28: volver al menú principal va directo al lobby, sin el botón de conectar', () => {
     const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8')
     assert.match(CLIENT, /function markToLobby\(\)[\s\S]{0,200}sessionStorage\.setItem\('titanhorde\.toLobby', '1'\)/)
-    assert.match(CLIENT, /function goToMenu\(\) \{\n\s+markToLobby\(\)\n\s+if \(demoLink\(\)\) location\.search = ''\n\s+else location\.reload\(\)/)
+    const exit = CLIENT.slice(CLIENT.indexOf('function goToMenu()'), CLIENT.indexOf('function showScreen(name)'))
+    assert.match(exit, /showScreen\('mode'\)/)
+    assert.doesNotMatch(exit, /markToLobby\(|location\.(?:reload|replace|assign)\(|location\.search\s*=|(?:exit|request)Fullscreen/i)
+    assert.match(CLIENT, /\$\('options-leave'\)\?\.addEventListener\('click', \(\) => dom\.leaveButton\.click\(\)\)/)
     assert.match(CLIENT, /menuButton\?\.addEventListener\('click', goToMenu\)/)
     assert.match(CLIENT, /leaveButton\.addEventListener\('click', goToMenu\)/)
     // la marca se usa una sola vez: abrir o recargar a mano sigue pidiendo el botón
@@ -2664,7 +2676,7 @@ test('v0.32 (Andres, Google Play): Press Start 2P servida desde el sitio y sin c
 
 test('v0.33 (Andres, celular): ritmo parejo, calidad por escalones y menos trabajo por cuadro', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
-  assert.match(js, /const GAME_VERSION = '0\.40\.6'/);
+  assert.match(js, /const GAME_VERSION = '0\.40\.7'/);
   assert.match(js, /const QUALITY = \{ sampleMs: 700, minFrames: 8, slowMs: 19\.5, verySlowK: 1\.8, strikes: 2,\s+capStrikes: 3, capThresholdMs: 32\.5, capMs: 1000 \/ 60, lowCapMs: 1000 \/ 30, slackMs: 3,\s+goodK: 1\.08, goodMs: 8000, probeMs: 8000, trialMs: 4000, maxWaitMs: 60000, graceMs: 2500 \}/);
   // la calidad también vuelve a subir (con espera que se duplica si la prueba falla) y no mide el arranque de la partida
   assert.match(js, /if \(level > floor && good >= wait\[level\]\) up\(now\)/);

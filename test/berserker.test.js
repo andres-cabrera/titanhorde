@@ -587,7 +587,7 @@ test('la pista real vuelve al comienzo al reintentar durante el fundido sin rebo
  assert.doesNotThrow(()=>music.restartDuel())
  ctx.Sound.unlock()
  music.play('berserker')
- const track=tracks.find(t=>t.src.endsWith('/just-a-little-longer.mp3'))
+ const track=tracks.find(t=>t.src.split('?')[0].endsWith('/just-a-little-longer.mp3'))
  assert.ok(track)
  assert.equal(track.currentTime,0)
  track.currentTime=64
@@ -1301,7 +1301,7 @@ test('el segundo pase musical recupera los cuatro acentos sin repetir el zoom',(
  const b=state.berserker
  advance(1350,1.35)
  let expected=0
- for(const ms of [52800,62845,70423,72952,...Array.from({length:7},(_,i)=>72952+(i+1)*12*60000/95),...[52800,62845,70423,72952].map(x=>x+128*60000/95)]) {
+ for(const ms of [52800,62845,70423,72952,...Array.from({length:6},(_,i)=>72952+(i+1)*12*60000/95),...[52800,62845,70423,72952].map(x=>x+120*60000/95)]) {
   const cue=Math.ceil(ms)
   advance(cue-1,(cue-1)/1000)
   assert.equal(b.waves.number,expected)
@@ -1309,7 +1309,7 @@ test('el segundo pase musical recupera los cuatro acentos sin repetir el zoom',(
   assert.equal(b.waves.number,++expected)
   assert.ok(mobs().length>0)
   for(const e of mobs())e.dead=true
-  if(expected>11)assert.equal(b.zoom,.6)
+  if(expected>10)assert.equal(b.zoom,.6)
  }
 })
 
@@ -1343,8 +1343,8 @@ test('Web Audio enlaza el compás, conserva el reloj con dos pausas y restaura l
  assert.ok(src.loop)
  assert.equal(src.offset,0)
  assert.equal(src.loopStart,1.41)
- assert.equal(src.loopEnd,82.252)
- assert.equal(channel[82251],channel[1409])
+ assert.equal(src.loopEnd,77.199)
+ assert.equal(channel[77198],channel[1409])
  const gain=src.g.gain, full=gain.target
  assert.ok(full>0)
  ac.currentTime=src.at+135
@@ -1356,13 +1356,15 @@ test('Web Audio enlaza el compás, conserva el reloj con dos pausas y restaura l
  assert.ok(src.stopped)
  music.hold('options',false)
  const resumed=sources.at(-1)
- assert.ok(Math.abs(resumed.offset-(135-80.842))<.0001)
+ assert.ok(Math.abs(resumed.offset-(135-75.789))<.0001)
  ac.currentTime=resumed.at+1
  assert.equal(music.position,136)
  music.crisis(true)
  assert.equal(music.inCrisis,false)
  music.finishDuel(false)
- assert.equal(gain.target,full*.25)
+ assert.equal(gain.target,0)
+ assert.ok(resumed.stopped)
+ music.restartDuel()
  music.finishDuel(true)
  assert.equal(gain.target,full*.60)
  music.restartDuel()
@@ -1420,4 +1422,65 @@ test('al terminar el aviso del tajo no reaparece una esquiva de la onda anterior
  step(4500)
  assert.equal(hits().length,0)
  assert.ok(!titan.evadeUntil)
+})
+
+test('el reloj de las oleadas coincide con el empalme de treinta compases a 95 ppm',()=>{
+ const audio=fs.readFileSync('public/audio.js','utf8')
+ const {duelStart,duelPeriod}=vm.runInNewContext(audio.slice(audio.indexOf('const duelPeriod ='),audio.indexOf('function joinDuel('))+';({duelStart,duelPeriod})')
+ const {cues,cycleMs}=vm.runInNewContext(code.slice(code.indexOf('const firstWaveMs'),code.indexOf('const maxAdds'))+';({cues,cycleMs})')
+ assert.ok(Math.abs(duelPeriod*1000-cycleMs)<1e-9)
+ assert.ok(duelStart+duelPeriod < 77.653)
+ assert.equal(cues.length,10)
+ assert.deepEqual(Array.from(cues.slice(0,4)),[52800,62845,70423,72952])
+ assert.ok(cues.at(-1)+9800<cues[0]+cycleMs)
+})
+
+test('élites en los dos flancos, con más vida y mordida pero la misma huella, velocidad y margen de entrada',()=>{
+ const hp={bat:2600,slime:3100,mimic:4400}
+ for(const manual of [true,false])for(const wide of [true,false]){
+  const f=invasionFixture()
+  f.api.start(0,manual?'berserker':'berserker-auto')
+  Object.assign(f.dom.canvas,{width:wide?844:384,height:wide?390:767})
+  f.advance(1300,0)
+  for(const [time,total,elites] of [[52800,18,4],[62845,16,4],[70423,22,6],[72952,24,6]]){
+   f.advance(time,0)
+   const m=f.mobs(), b=f.state.berserker, axis=wide?'x':'y'
+   assert.equal(m.length,total)
+   assert.equal(b.events.at(-1).elites,elites)
+   for (const sign of [-1,1])assert.equal(m.filter(e=>e.elite&&sign*(e[axis]-1)>0).length,elites/2)
+   for(const e of m){
+    assert.equal(e.size,.05*f.s.FOE_KINDS[e.kind].size)
+    assert.equal(e.maxHp,Math.round(hp[e.kind]*(e.elite?3:1.15)))
+    assert.equal(e.hp,e.maxHp)
+    assert.equal(e.dmg,.95*(e.elite?2.25:1.10))
+    assert.equal(e.biteAt,time+950)
+    assert.equal(e.xp,0)
+    assert.ok(e.speed<=({bat:.29,slime:.37,mimic:.235})[e.kind])
+    e.dead=true
+   }
+  }
+ }
+})
+
+test('brasas con una sola imagen por élite, ancladas al piso, quietas si se reduce el movimiento',()=>{
+ const part=src.slice(src.indexOf('let ashAtlas'),src.indexOf('class Foe {'))
+ const frames=[]
+ let still=false,images=0
+ const ctx={drawImage(...args){frames.push(args)}}
+ const draw=vm.runInNewContext(part+';drawEliteAshes',{ctx,ringStill:()=>still,Image:class{
+  constructor(){images++;Object.assign(this,{naturalWidth:1280,naturalHeight:672,complete:true})}
+ }})
+ for(let i=0;i<48;i++)draw(384,321,40,(i+.1)*240000/95/48,0)
+ assert.equal(images,1)
+ assert.equal(frames.length,48)
+ assert.equal(new Set(frames.map(a=>a[1]+','+a[2])).size,48)
+ for(const [,x,y,w,h,l,t,width,height] of frames){
+   assert.ok(x>=0&&y>=0&&x+w<=1280&&y+h<=672)
+   assert.equal(l+width/2,384)
+   assert.equal(t+71*height/112,321)
+ }
+ still=true
+ draw(384,321,40,0,2.8)
+ draw(384,321,40,15000,2.8)
+ assert.deepEqual(frames.at(-2),frames.at(-1))
 })
