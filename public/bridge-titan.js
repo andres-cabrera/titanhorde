@@ -199,6 +199,7 @@ const BridgeTitan = (() => {
         g.restore()
     }
     function draw(ctx, b, now, cx, feet, h, fade, moving) {
+        if(!b.copy && b.abcModel && b.abcModel!=='eclipse' && typeof ABCArt!=='undefined' && ABCArt.draw(ctx,b,now,cx,feet,pixelSize(h,b),fade,b.bodyMoving ?? moving))return true
         const art = b.copy ? guardSheet(b.rank) : invaderSheet(b.eclipse)
         if (!art || !art.complete || !art.naturalWidth) return false
         const {cell, flip} = pose(b, now, b.bodyMoving ?? moving)

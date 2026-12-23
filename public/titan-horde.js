@@ -80,7 +80,7 @@ const ARENA_FOE = { power: 2 } // solo para el cartel del cambio de arena (las a
 const BONUS_PCT = Math.round((ARENA_FOE.power - 1) * 100)
 // Versión del juego que se ve en el menú y, muy tenue, en la partida. Sube el número de después del punto con cada
 // PR que se publica (PR 17 = 0.17, PR 18 = 0.18…).
-const GAME_VERSION = '0.40.4'
+const GAME_VERSION = '0.40.5'
 // Se conserva la configuración de horda de la versión pública.
 const hordeC = false
 
@@ -1646,6 +1646,7 @@ function startGame(mode = 'single', ng = null, demoArt = CreatureArt.preferred) 
     const berserker = mode === 'berserker' || mode === 'berserker-auto'
     if (!berserker) return
     const demo = berserker || mode === 'demo' || mode === 'demoplay'
+    if (typeof ABCArt !== 'undefined' && !ABCArt.ready()) return
     const afk = mode === 'afk' // una Nueva partida normal que juega tu caballero solo (ver AFK)
     // New Game+: la vuelta que diga el botón; desde el menú, la más alta desbloqueada (bloqueada: no arranca)
     if (mode === 'ngplus' && (!ngUnlocked() || !ENABLE_FULL_MODE) && !ng) return
@@ -11741,6 +11742,7 @@ const Berserker = (() => {
         let spot=Terrain.nearestSpot(p.x+.14,p.y-.30,size)
         const titan=new Boss(spot,now,{id:'berserker',scale:.82,hpK:36,speedK:.65,dmgK:2.30,invader:true,reachK:1})
         titan.label='BERSERKER'; titan.team='foes'; titan.eclipse=true; titan.bornAt=now
+        titan.abcModel=typeof ABCArt==='undefined'?'eclipse':ABCArt.current(); titan.abcPhase=1
         // El titán empieza solo y sus ataques siempre se anuncian en rojo.
         state.enemies=[titan]
         p.nextUltimateAt=now; p.ultimate=1
@@ -11784,7 +11786,7 @@ const Berserker = (() => {
         if(!b.phase && elapsed<alertDelayMs) waveClock(b.waves,elapsed,mp)
         if(!b.phase && elapsed>=alertDelayMs) {
             b.cue='tiempo'
-            b.phase=1
+            b.phase=1; t.abcPhase=1; t.abcCryAt=now
             b.events.push({type:'reveal',time:elapsed,music:mp,source:b.cue,lateMs:null})
             t.shieldUntil=now+900; t.busyUntil=now+1000; t.nextAttackAt=now+1600; t.nextWaveAt=now+2100
             state.bossIntro={name:'BERSERKER',title:duelText('Un duelo contra el titán', 'A duel with the titan', 'Um duelo contra o titã', 'Un duel contre le titan', '巨人との戦い')}; state.bossIntroAt=now
@@ -11794,7 +11796,7 @@ const Berserker = (() => {
         if (b.phase) {
             const target=t.hp/t.maxHp<=.33?3:t.hp/t.maxHp<=.66?2:1
             if(target>b.phase){
-                b.phase=target; b.sequence=0; t.enraged=true
+                b.phase=target; b.sequence=0; t.enraged=true; t.abcPhase=target; t.abcCryAt=now
                 b.events.push({type:'phase',phase:target,time:elapsed,music:mp})
                 state.quake={at:now,ms:600,px:5}; sound?.titan?.('cry'); showMapMessage(phaseSettings().title,2400)
                 // la aceleración se aplica al siguiente aviso, sin acortar un ataque ya avisado.

@@ -32,6 +32,7 @@
     <link rel="preload" href="./assets/fonts/press-start-2p-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./assets/ui/divine.jpg" as="image">
     <link rel="stylesheet" href="./styles.css?v=40101" />
+    <link rel="stylesheet" href="./abc.css?v=40501" />
     <link rel="stylesheet" href="./lobby.css?v=40101" />
     <script src="./i18n-ja.js?v=40101" defer></script>
     <script src="./i18n-pt.js?v=40101" defer></script>
@@ -43,19 +44,23 @@
     <script src="./audio.js?v=40401" defer></script>
     <script src="./combat.js?v=40101" defer></script>
     <script src="./bridge-body.js?v=40101" defer></script>
-    <script src="./bridge-titan.js?v=40101" defer></script>
+    <script src="./abc-sheets.js?v=40501" defer></script>
+    <script src="./abc-rig.js?v=40501" defer></script>
+    <script src="./abc-art.js?v=40501" defer></script>
+    <script src="./abc-viewer.js?v=40501" defer></script>
+    <script src="./bridge-titan.js?v=40501" defer></script>
     <script src="./ascension.js?v=40101" defer></script>
     <script src="./mastery.js?v=40101" defer></script>
     <script src="./logo-light.js?v=40101" defer></script>
     <script src="./creature-art.js?v=40101" defer></script>
-    <script src="./titan-horde.js?v=40401" defer></script>
+    <script src="./titan-horde.js?v=40501" defer></script>
     <script src="./lobby.js?v=40401" defer></script>
 </head>
 <body class="lobby-bossfight">
 
     <div id="boot-screen" class="boot-screen is-waiting" role="status" aria-live="polite">
         <div class="boot-box">
-            <div class="game-title game-logo boot-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--boot" data-version>v0.40.4 alpha</span></div>
+            <div class="game-title game-logo boot-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--boot" data-version>v0.40.5 alpha</span></div>
             <button class="boot-connect" type="button" data-boot-connect>CONNECT TO SERVER</button>
             <p class="boot-hint" data-boot-hint>Click or press Enter</p>
             <p class="boot-title"><span data-boot-title>CONNECTING TO SERVER</span><span class="boot-dots" aria-hidden="true"></span></p>
@@ -64,7 +69,7 @@
         </div>
 
         <p class="boot-footer">© 2026 Andresoft Games</p>
-        <span class="boot-version" aria-hidden="true">v0.40.4 alpha</span>
+        <span class="boot-version" aria-hidden="true">v0.40.5 alpha</span>
     </div>
     <script>
     (function () {
@@ -328,7 +333,7 @@
 
         <section id="select-mode" class="screen is-active menu-screen" aria-labelledby="title-mode">
 
-            <h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--logo" data-version>v0.40.4 alpha</span></h1>
+            <h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="./assets/ui/logo-ala-izq.png?v=1800003419" width="222" height="286" alt="" draggable="false"><img class="logo-word logo-titan" src="./assets/ui/logo-titan.png?v=1800003419" width="450" height="89" alt="" draggable="false"><img class="logo-word logo-horde" src="./assets/ui/logo-horde.png?v=1800003419" width="455" height="95" alt="" draggable="false"><img class="logo-wing logo-wing--right" src="./assets/ui/logo-ala-der.png?v=1800003419" width="212" height="283" alt="" draggable="false"></span><span class="game-version game-version--logo" data-version>v0.40.5 alpha</span></h1>
 
             <p class="xmas-banner" data-xmas hidden><img class="pix-icon xmas-tree" alt="" src="./assets/ui/icono-arbol.png?v=1800003419" width="24" height="24" draggable="false"><span><small data-xmas-sub>Prueba especial por fiestas</small><strong data-xmas-title>¡Feliz Navidad!</strong></span><img class="pix-icon xmas-tree" alt="" src="./assets/ui/icono-arbol.png?v=1800003419" width="24" height="24" draggable="false"></p>
             <div class="lobby-master">
@@ -350,6 +355,29 @@
             <div class="bers-config">
                 <h2>Berserker · Oleadas</h2>
                 <p>Paladín Full Build · Tres fases · <strong>Muy difícil</strong></p>
+                <fieldset id="abc-select">
+                    <legend>Elegí tu rival</legend>
+                    <div class="abc-grid">
+                        <label>
+                            <input type="radio" name="abc-model" value="b" checked>
+                            <span class="abc-card">
+                                <img class="abc-sprite" src="./assets/berserker/b-portrait.png?v=40501" alt="" width="224" height="224" decoding="async" draggable="false">
+                                <span class="abc-name"><strong>Fauces</strong></span>
+                            </span>
+                        </label>
+                        <label>
+                            <input type="radio" name="abc-model" value="c">
+                            <span class="abc-card">
+                                <img class="abc-sprite" src="./assets/berserker/c-portrait.png?v=40501" alt="" width="336" height="336" decoding="async" draggable="false">
+                                <span class="abc-name"><strong>La Última Campana</strong></span>
+                            </span>
+                        </label>
+                    </div>
+                    <div class="abc-summary">
+                        <div id="abc-status" role="status" aria-live="polite">Fauces</div>
+                        <button id="abc-open" type="button" aria-haspopup="dialog">Ver animaciones</button>
+                    </div>
+                </fieldset>
                 <div class="bers-actions">
                     <button class="btn btn-primary bers-play" data-mode="berserker" type="button" title="Control manual">
                         <img class="pix-icon" src="./assets/ui/icono-espadas.png?v=1800003419" alt="" width="32" height="32" draggable="false">
@@ -700,7 +728,7 @@
 
                 <div id="afk-badge" class="afk-badge" role="status" hidden>AFK</div>
 
-                <span class="game-version game-version--map" data-version aria-hidden="true">v0.40.4 alpha</span>
+                <span class="game-version game-version--map" data-version aria-hidden="true">v0.40.5 alpha</span>
                 <div id="touch-stick" class="touch-stick" aria-hidden="true" hidden><div class="stick-knob"></div></div>
 
                 <div class="dpad" aria-label="Controles de movimiento" data-i18n-aria="dpad.aria">
@@ -735,6 +763,32 @@
         <h2 id="maintenance-title">Modo en mantenimiento</h2>
         <p id="maintenance-message">Este modo está en mantenimiento mientras probamos BOSSFIGHT. Podés desafiar al Berserker desde el lobby.</p>
         <button class="btn btn-primary" id="maintenance-close" type="button" autofocus>Entendido</button>
+    </dialog>
+    <dialog id="abc-viewer" aria-labelledby="abc-name">
+        <div class="abc-heading">
+            <div><small>BERSERKER</small><h2 id="abc-name">Fauces</h2></div>
+            <button type="button" id="abc-close" aria-label="Cerrar vista de animaciones" autofocus>×</button>
+        </div>
+        <div class="abc-theater">
+            <canvas id="abc-stage" width="456" height="456" aria-label="Animación del Titán seleccionado"></canvas>
+            <button type="button" id="abc-prev" aria-label="Modelo anterior">‹</button>
+            <button type="button" id="abc-next" aria-label="Modelo siguiente">›</button>
+            <span role="status" id="abc-info"></span>
+        </div>
+        <div class="abc-controls">
+            <label>Fase<select id="abc-phase"><option value="1">I · Desafío</option><option value="2">II · Furia</option><option value="3">III · Berserker</option></select></label>
+            <label>Movimiento<select id="abc-motion">
+                <option value="idle" selected>Reposo</option><option value="walk">Marcha</option><option value="cry">Grito</option>
+                <option value="charge">Embestida</option><option value="slash">Tajo</option><option value="wave">Onda circular</option><option value="death">Muerte</option>
+            </select></label>
+            <label>Vista<select id="abc-view">
+                <option value="2">Frente</option><option value="1">Frente ↘</option><option value="0">Derecha</option><option value="7">Espalda ↗</option>
+                <option value="6">Espalda</option><option value="5">Espalda ↖</option><option value="4">Izquierda</option><option value="3">Frente ↙</option>
+            </select></label>
+            <button id="abc-pause" type="button">Pausar</button>
+            <button id="abc-speed" type="button" aria-pressed="false">Cámara lenta</button>
+            <button id="abc-end" type="button">Volver al duelo</button>
+        </div>
     </dialog>
 </body>
 </html>

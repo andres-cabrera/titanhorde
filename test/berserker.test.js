@@ -36,7 +36,11 @@ test('el menú ofrece primero el duelo manual y no incluye controles de cámara'
  const audio=fs.readFileSync('public/audio.js','utf8')
  assert.doesNotMatch(html+lobby+code+audio,/wave-rehearsal|00:48|seekDuel|rehearsal/i)
  const card=html.slice(html.indexOf('<div class="bers-config">'),html.indexOf('<div class="modes">',html.indexOf('<div class="bers-config">')))
- assert.doesNotMatch(card,/<select|<input/)
+ assert.doesNotMatch(card,/<select/)
+ assert.deepEqual(card.match(/<input[^>]+>/g),[
+  '<input type="radio" name="abc-model" value="b" checked>',
+  '<input type="radio" name="abc-model" value="c">'
+ ])
  assert.doesNotMatch(html+src,/bers-camera|bers-zoom/)
  assert.deepEqual([...card.matchAll(/data-mode="([^"]+)"/g)].map(m=>m[1]),['berserker','berserker-auto'])
  assert.match(card,/btn-primary bers-play" data-mode="berserker"[^]*Jugar duelo/)

@@ -1,14 +1,19 @@
 # Titan Horde
 
-**v0.40.4 Alpha · [Jugar BOSSFIGHT en titanhorde.com](https://titanhorde.com/)**
+**v0.40.5 Alpha · [Jugar BOSSFIGHT en titanhorde.com](https://titanhorde.com/)**
 
-Elegí BOSSFIGHT y luego Jugar duelo o Ver duelo. El Paladín de nivel 60 enfrenta al Berserker en tres fases. Usá WASD para moverte, Shift para esquivar y Espacio para invocar a tu clon. Salí de las zonas rojas antes del impacto. El titán se enfurece al 66 % y al 33 % de vida.
+Entrá en BOSSFIGHT y elegí entre **Fauces** y **La Última Campana**. Con **Jugar duelo** controlás al Paladín. Con **Ver duelo** lo controla el juego. El Paladín de nivel 60 enfrenta al Berserker en tres fases. Usá WASD para moverte, Shift para esquivar y Espacio para invocar a tu clon. Salí de las zonas rojas antes del impacto. El titán se enfurece al 66 % y al 33 % de vida.
 
 El duelo empieza con los dos combatientes a vida completa. Podés rodear las botas del Titán, pasar por detrás o atravesarlo con Shift. Los golpes apartan a las criaturas y la explosión del clon puede hacer retroceder al jefe. Cuando el Titán suelta una onda, el anillo rojo se expande desde el punto de lanzamiento.
 
 Nueva partida, Demo y Modo AFK están en mantenimiento. El duelo usa equipo y nivel temporales. Conserva tu progreso local y no otorga XP de Master. El nivel de la corona corresponde al perfil del navegador.
 
 El tema del duelo es «Just a Little Longer…» ([Raid3](https://peritune.com/blog/2016/09/16/raid3/)) de PeriTune (Sei Mutsuki), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se extrajo el audio del video de Titan Horde sin recodificarlo, se recortó la repetición y se ajustó el volumen. Web Audio enlaza las vueltas con un fundido de 245 ms.
+
+## Cambios en la v0.40.5
+
+- Fauces inicia la selección con su aro del Abismo. La Última Campana conserva su péndulo. Ambos comparten la dificultad, las colisiones, los avisos y las oleadas del Berserker.
+- **Ver animaciones** permite revisar las tres fases, pausar los movimientos y cambiar de Titán antes del duelo.
 
 ## Cambios en la v0.40.4
 
