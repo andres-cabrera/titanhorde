@@ -1,5 +1,7 @@
 // Titanes del puente. Cinco vistas, las otras tres se reflejan en horizontal.
 const BridgeTitan = (() => {
+    const wiki = typeof document !== 'undefined' && document.currentScript?.dataset?.wiki
+    const root = wiki ? '../' : './'
     const query = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null
     const classic = query?.get('titans') === 'classic'
     // La partida solo necesita la hoja del Eclipse. El comparador puede
@@ -10,13 +12,13 @@ const BridgeTitan = (() => {
         const key = eclipse ? 1 : 0
         if (!invaders[key]) {
             const img = new Image()
-            img.src = eclipse ? './assets/foes/eclipse-bridge-titan.png?v=1' : './assets/foes/bridge-titan.png?v=1800001900'
+            img.src = eclipse ? root+'assets/foes/eclipse-bridge-titan.png?v=1' : root+'assets/foes/bridge-titan.png?v=1800001900'
             invaders[key] = img
         }
         return invaders[key]
     }
     const bestiary = query?.has('bestiario')
-    const sheet = invaderSheet(!(bestiary && query.get('titan') === 'actual'))
+    const sheet = wiki ? null : invaderSheet(!(bestiary && query.get('titan') === 'actual'))
     // Los tres guerreros usan la misma disposición de celdas. En partida cada
     // hoja se pide con el aviso de su encuentro, nunca en la pantalla de inicio.
     const guards = []
@@ -24,7 +26,7 @@ const BridgeTitan = (() => {
         if (!Number.isInteger(rank) || rank < 0 || rank > 2 || typeof Image === 'undefined') return null
         if (!guards[rank]) {
             const img = new Image()
-            img.src = './assets/foes/abyss-guard-' + rank + '.png?v=1'
+            img.src = root+'assets/foes/abyss-guard-' + rank + '.png?v=1'
             guards[rank] = img
         }
         return guards[rank]

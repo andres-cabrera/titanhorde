@@ -232,3 +232,22 @@ dialog::backdrop{background:#07040ccd;backdrop-filter:blur(4px)}
 #memory-of-the-waters{border-left:2px solid var(--gold);padding:6px 18px;margin:22px 0 30px;background:linear-gradient(95deg,#13667833,transparent)}
 #memory-of-the-waters h3{color:var(--ivory);margin:10px 0 0}
 #memory-of-the-waters p{margin:6px 0;color:#b9e6ec}
+
+#motion{position:absolute;z-index:2;right:12px;top:10px;font-size:13px;color:#ffdfaf;background:#160f1cd9;border:1px solid #946347;border-radius:5px;padding:8px 12px;cursor:pointer}
+.art video{display:block;width:100%;height:100%;object-fit:cover;opacity:0}
+.art video.ready{opacity:1;transition:opacity .45s}
+.art:after{content:"";position:absolute;inset:0;background:linear-gradient(#0d091252,transparent 19%,transparent 84%,#120f19)}
+body:not(.sparksOn) #sparks i{animation-play-state:paused}
+.sprite{position:relative}
+.sprite canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sprite.live{background-image:none!important;translate:none!important}
+.duelCard{width:100%;cursor:pointer}
+.duelPose{display:grid;width:100%;max-width:224px;aspect-ratio:1}
+.duelPose>*{grid-area:1/1;width:100%;height:auto;min-width:0;image-rendering:pixelated}
+.duelPose.live img{visibility:hidden}
+.paused .card:hover .sprite{transform:none}
+@media(prefers-reduced-motion:reduce){.art video.ready{transition:none}}
+
+@keyframes wikiLight{from{opacity:.14}to{opacity:.65}}
+#nigromante:before,.card.compare:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center 35%,#ac68ef42,transparent 65%);opacity:0;z-index:-1}
+body:not(.paused):not(:has(dialog[open])) :is(#nigromante,.card.compare).lit:before{animation:wikiLight 2.8s ease-in-out infinite alternate}

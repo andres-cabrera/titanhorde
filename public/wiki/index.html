@@ -11,9 +11,14 @@
   <meta property="og:image" content="https://titanhorde.com/wiki/portada-paladin.jpg">
   <link rel="icon" href="../assets/ui/icono-yelmo.png">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/arvo-700-latin.woff2">
-  <link rel="stylesheet" href="./wiki.css?v=6">
+  <link rel="stylesheet" href="./wiki.css?v=8">
   <script src="./es.js?v=7" defer></script>
-  <script src="./wiki.js?v=7" defer></script>
+  <script src="../creature-art.js?v=8" defer></script>
+  <script src="../bridge-titan.js?v=8" data-wiki="1" defer></script>
+  <script src="../abc-sheets.js?v=8" defer></script>
+  <script src="../abc-rig.js?v=8" defer></script>
+  <script src="./motion.js?v=8" defer></script>
+  <script src="./wiki.js?v=8" defer></script>
 </head>
 <body id="inicio">
   <header><div class="wrap bar">
@@ -37,7 +42,8 @@
   </div></header>
   <main>
     <section id="historia">
-      <div class="bg" aria-hidden="true"><div class="art"></div><div id="sparks"></div></div>
+      <button type="button" id="motion" hidden></button>
+      <div class="bg" aria-hidden="true"><div class="art"><video muted loop playsinline preload="none"></video></div><div id="sparks"></div></div>
       <div class="wrap hero">
         <div class="kicker" data-t="eyebrow">Crónicas de Titan Horde</div>
         <h1 data-t="title">El Primer Titán</h1>

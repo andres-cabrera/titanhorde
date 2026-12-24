@@ -77,6 +77,7 @@
     search.placeholder=t.search
     search.setAttribute('aria-label',t.search)
     entry.querySelector('.close').setAttribute('aria-label',t.back)
+    let motion
     let filter=0
     const buttons=t.filters.map((s,i)=>{
       const b=make('button','',s)
@@ -99,12 +100,14 @@
     Object.assign(lineup.style,{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:'13px',maxWidth:'730px'})
     const variants=[['Fauces',ring,'b'],['La Última Campana',bell,'c']]
     for(const [name,feature,id] of variants){
-      const card=make('div','card'),img=make('img')
+      const card=make('button','card duelCard'),img=make('img'),wrap=make('span','duelPose')
+      card.type='button'
+      wrap.append(img)
       img.alt=''
       img.loading='lazy'
       img.src='../assets/berserker/'+id+'-portrait.png?v=40501'
       Object.assign(img.style,{width:'100%',maxWidth:'224px',aspectRatio:'1',objectFit:'contain',imageRendering:'pixelated'})
-      card.append(img,make('strong','',name),make('small','',feature))
+      card.append(wrap,make('strong','',name),make('small','',feature))
       lineup.append(card)
     }
     duel.append(make('div','kicker','BOSSFIGHT · v0.40.7 Alpha'),make('h3','','Berserker'),make('p','',guide),lineup,make('p','by',archive))
@@ -134,6 +137,7 @@
         a.append(icon,make('span','',t.lineup))
         $('cards').append(a)
       }
+      motion?.refresh()
     }
     $('reset').onclick=()=>{search.value='';filter=0;results();search.focus()}
     search.oninput=results
@@ -152,6 +156,7 @@
       $('inspect').href=creature?compareCreature(keys[i],'escala',keys[i]):viewer({a:keys[i],b:i===9?'king':'bridge',arm:5},keys[i])
       $('inspect').textContent=creature?t.compareStyles:t.inspect
       entry.showModal()
+      motion?.detail(i)
     }
     window.addEventListener('hashchange',showEntry)
     entry.onclose=()=>{
@@ -196,13 +201,7 @@
       return b
     })
     armor[0].click()
-    let timer
-    new IntersectionObserver(([item])=>{
-      clearInterval(timer)
-      if(item.isIntersecting&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-        timer=setInterval(()=>{frame=(frame+1)%8;paint()},120)
-      }
-    }).observe($('hero'))
+    if(typeof wikiMotion==='function'&&'IntersectionObserver' in window)motion=wikiMotion(lang,entry,n=>{frame=n;paint()})
     // En el orden de la lista oficial de Andresoft Games. Cada tema enlaza también a la obra de PeriTune.
     const playlist=new URL($('playlist').href).searchParams.get('list')
     const songs=[
