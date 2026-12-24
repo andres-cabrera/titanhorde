@@ -3,7 +3,7 @@ window.codexText = {
   characters:'Personnages', playable:'Disponible', necro:'Nécromancien', soon:'Bientôt disponible', summon:'Relève les morts pour qu’ils combattent à ses côtés.',
   official:'Officiel', retro:'Rétro', styles:'Par défaut, la horde reprend le style officiel de la pochette. Pour retrouver le pixel art d’origine, choisis Rétro dans Options → Style des créatures.',
   demoCover:'Démo officielle', demoRetro:'Démo rétro', compareStyles:'Comparer les styles', discarded:'Écarté',
-  waters:'Le monde croyait que tout était fini. Mais les eaux se souviennent encore.', count:'13 morceaux', playlist:'Playlist officielle sur YouTube', listen:'Écouter sur YouTube',
+  waters:'Le monde croyait que tout était fini. Mais les eaux se souviennent encore.', count:'{n} morceaux', playlist:'Playlist officielle sur YouTube', listen:'Écouter sur YouTube',
   eyebrow:'Chroniques de Titan Horde', title:'Le Premier Titan',
   lead:'C’est le plus ancien Titan dont les chroniques gardent la trace. Sa présence attire les humains comme les animaux. Les rats sont particulièrement sensibles à son appel.',
   more:'Lire la suite', less:'Fermer la chronique',

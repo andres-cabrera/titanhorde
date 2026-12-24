@@ -3,7 +3,7 @@ window.codexText = {
   characters:'Personajes', playable:'Disponible', necro:'Nigromante', soon:'Próximamente', summon:'Levanta a los muertos para que peleen por él.',
   official:'Oficial', retro:'Retro', styles:'La horda usa por defecto el estilo oficial inspirado en la portada. Para volver al pixel art original, elegí Retro en Opciones → Estilo de criaturas.',
   demoCover:'Demo oficial', demoRetro:'Demo Retro', compareStyles:'Comparar estilos', discarded:'Descartado',
-  waters:'El mundo creyó que todo había terminado. Pero las aguas todavía recuerdan.', count:'13 canciones', playlist:'Playlist oficial en YouTube', listen:'Escuchar en YouTube',
+  waters:'El mundo creyó que todo había terminado. Pero las aguas todavía recuerdan.', count:'{n} canciones', playlist:'Playlist oficial en YouTube', listen:'Escuchar en YouTube',
   eyebrow:'Crónicas de Titan Horde', title:'El Primer Titán',
   lead:'Es la entidad titánica más antigua de la que hay registro. Su presencia atrae a las personas y a los animales. Las ratas son especialmente sensibles a su llamado.',
   more:'Seguir leyendo', less:'Cerrar la crónica',
