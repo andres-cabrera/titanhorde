@@ -3,11 +3,11 @@ window.codexText = {
   characters:'Personagens', playable:'Disponível', necro:'Necromante', soon:'Em breve', summon:'Ressuscita os mortos para lutar ao seu lado.',
   official:'Oficial', retro:'Retrô', styles:'Por padrão, a horda usa o estilo oficial inspirado na capa. Para voltar à pixel art original, escolha Retrô em Opções → Estilo das criaturas.',
   demoCover:'Demo oficial', demoRetro:'Demo Retrô', compareStyles:'Comparar estilos', discarded:'Descartado',
-  night:"A última luz se apaga nas Pradarias. Após a crise, cai a noite e chega a hora de nos despedirmos dos caminhos conhecidos.", waters:"O castelo se lembrou do nosso rosto. As águas guardam lembranças ainda mais profundas.", count:'{n} faixas', playlist:'Playlist oficial no YouTube', listen:'Ouvir no YouTube',
+  night:"Quando a última luz se apaga nas Pradarias, o vento ainda se lembra dos caminhos que percorremos.", waters:"O castelo se lembrou do nosso rosto. As águas guardam lembranças ainda mais profundas.", count:'{n} faixas', playlist:'Playlist oficial no YouTube', listen:'Ouvir no YouTube',
   eyebrow:'Crônicas de Titan Horde', title:'O Primeiro Titã',
   lead:'O Primeiro Titã é o mais antigo de que se tem registro. Sua presença atrai pessoas e animais. Os ratos são especialmente sensíveis ao seu chamado.',
   more:'Continuar lendo', less:'Fechar crônica',
-  chronicle:['O chamado pode hipnotizar quem o ouve. Sob sua influência, até o sofrimento parece mais fácil de entender. Quem se aproxima do Primeiro Titã sente paz.','Ainda assim, essa mesma entidade quer pôr fim ao mundo. Ninguém sabe por quê.',"Sua verdadeira forma e seu paradeiro continuam sendo um mistério. Conhecemos apenas os vestígios de seu poder."],
+  chronicle:['O chamado pode hipnotizar quem o ouve. Sob sua influência, até o sofrimento parece mais fácil de entender. Os relatos de quem sentiu sua influência falam de uma paz inexplicável.','Ainda assim, essa mesma entidade quer pôr fim ao mundo. Ninguém sabe por quê.',"Sua verdadeira forma e seu paradeiro continuam sendo um mistério. Conhecemos apenas os vestígios de seu poder."],
   question:'Por que uma criatura capaz de transmitir tanta paz quer que tudo acabe?',
   lineup:'Ver os quatro', compare:'Comparar modelos', search:'Buscar criatura', filters:['Todos','Horda','Reflexos','Titãs'], none:'Nenhuma criatura com esse nome.', reset:'Limpar busca', inspect:'Ver em escala', back:'Fechar ficha',
   entries:[

@@ -247,7 +247,7 @@
   if(lang==='es')start()
   else{
     const pack=make('script')
-    pack.src='./'+lang+'.js?v=9'
+    pack.src='./'+lang+'.js?v=10'
     pack.onload=start
     pack.onerror=()=>{lang='es';start()}
     document.head.append(pack)

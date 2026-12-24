@@ -3,11 +3,11 @@ window.codexText = {
   characters:'Personnages', playable:'Disponible', necro:'Nécromancien', soon:'Bientôt disponible', summon:'Relève les morts pour qu’ils combattent à ses côtés.',
   official:'Officiel', retro:'Rétro', styles:'Par défaut, la horde reprend le style officiel de la pochette. Pour retrouver le pixel art d’origine, choisis Rétro dans Options → Style des créatures.',
   demoCover:'Démo officielle', demoRetro:'Démo rétro', compareStyles:'Comparer les styles', discarded:'Écarté',
-  night:"La dernière lumière décline sur les Prairies. Après la crise, la nuit tombe et vient le moment de dire adieu aux chemins familiers.", waters:"Le château a reconnu notre visage. Les eaux gardent des souvenirs encore plus profonds.", count:'{n} morceaux', playlist:'Playlist officielle sur YouTube', listen:'Écouter sur YouTube',
+  night:"Quand la dernière lumière s’éteint sur les Prairies, le vent se souvient encore des chemins que nous avons parcourus.", waters:"Le château a reconnu notre visage. Les eaux gardent des souvenirs encore plus profonds.", count:'{n} morceaux', playlist:'Playlist officielle sur YouTube', listen:'Écouter sur YouTube',
   eyebrow:'Chroniques de Titan Horde', title:'Le Premier Titan',
   lead:'C’est le plus ancien Titan dont les chroniques gardent la trace. Sa présence attire les humains comme les animaux. Les rats sont particulièrement sensibles à son appel.',
   more:'Lire la suite', less:'Fermer la chronique',
-  chronicle:['Son appel peut aller jusqu’à hypnotiser ceux qui l’entendent. Sous son emprise, même la souffrance semble plus facile à comprendre. Ceux qui s’approchent du Premier Titan se sentent en paix.','Ce même Titan cherche à mettre fin au monde. On ignore encore pourquoi.',"Sa véritable apparence et le lieu où il se trouve demeurent mystérieux. Seules les traces de son pouvoir nous sont connues."],
+  chronicle:['Son appel peut aller jusqu’à hypnotiser ceux qui l’entendent. Sous son emprise, même la souffrance semble plus facile à comprendre. Les récits de ceux qui ont ressenti son influence évoquent une paix inexplicable.','Ce même Titan cherche à mettre fin au monde. On ignore encore pourquoi.',"Sa véritable apparence et le lieu où il se trouve demeurent mystérieux. Seules les traces de son pouvoir nous sont connues."],
   question:'Pourquoi une créature capable d’inspirer une telle sérénité veut-elle que tout prenne fin ?',
   lineup:'Voir les quatre', compare:'Comparer les modèles', search:'Chercher une créature', filters:['Tous','Horde','Reflets','Titans'], none:'Aucune créature ne porte ce nom.', reset:'Effacer la recherche', inspect:'Voir à l’échelle', back:'Fermer la fiche',
   entries:[
