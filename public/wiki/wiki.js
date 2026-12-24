@@ -85,6 +85,31 @@
       return b
     })
     const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
+    const [ring,bell,guide,archive]={
+      es:['Aro del Abismo','Péndulo','En BOSSFIGHT, elegí un diseño del Berserker. En Jugar duelo controlás al Paladín de nivel 60. En Ver duelo juega solo. Ambos diseños comparten ataques, avisos y dificultad. El titán se enfurece al 66 % y al 33 % de vida.','Archivo de diseño · Eclipse fue el modelo original. Sol Partido fue otra propuesta. Ninguno está en el selector de esta versión.'],
+      en:['Abyss ring','Pendulum','Choose a Berserker design in BOSSFIGHT. Play the duel as a level 60 Paladin or watch it play out automatically. Both designs share attacks, warnings and difficulty. The titan enrages at 66% and 33% health.','Design archive · Eclipse was the original model. Sol Partido was another concept. Neither is selectable in this version.'],
+      pt:['Aro do Abismo','Pêndulo','Escolha um visual do Berserker em BOSSFIGHT. Controle o Paladino de nível 60 ou assista ao duelo automático. Os ataques, os avisos e a dificuldade são iguais. O titã entra em fúria com 66% e 33% de vida.','Arquivo de design · Eclipse foi o modelo original. Sol Partido foi outra proposta. Nenhum dos dois está disponível nesta versão.'],
+      fr:['Anneau des Abysses','Pendule','Dans BOSSFIGHT, choisissez une apparence du Berserker. Incarnez le Paladin de niveau 60 ou regardez le duel automatique. Les attaques, les avertissements et la difficulté restent identiques. Le titan entre en rage à 66 % et à 33 % de vie.','Archives · Eclipse était le modèle original. Sol Partido était une autre proposition. Aucun des deux ne figure dans la sélection de cette version.'],
+      ja:['深淵の輪','振り子','BOSSFIGHTでバーサーカーの姿を選び、レベル60のパラディンを操作するか、自動戦闘を観戦できます。どちらも攻撃、予兆、難易度は同じです。巨人は残りHPが66%と33%になると激怒します。','デザイン資料 · 初期モデルはEclipseで、別案にはSol Partidoがありました。このバージョンではどちらも選択できません。']
+    }[lang]
+    const duel=make('article','chapter')
+    duel.id='berserker'
+    duel.style.marginTop='2rem'
+    const lineup=make('div')
+    Object.assign(lineup.style,{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:'13px',maxWidth:'730px'})
+    const variants=[['Fauces',ring,'b'],['La Última Campana',bell,'c']]
+    for(const [name,feature,id] of variants){
+      const card=make('div','card'),img=make('img')
+      img.alt=''
+      img.loading='lazy'
+      img.src='../assets/berserker/'+id+'-portrait.png?v=40501'
+      Object.assign(img.style,{width:'100%',maxWidth:'224px',aspectRatio:'1',objectFit:'contain',imageRendering:'pixelated'})
+      card.append(img,make('strong','',name),make('small','',feature))
+      lineup.append(card)
+    }
+    duel.append(make('div','kicker','BOSSFIGHT · v0.40.7 Alpha'),make('h3','','Berserker'),make('p','',guide),lineup,make('p','by',archive))
+    $('bestiario').append(duel)
+    const duelTerms=norm('BOSSFIGHT Berserker Eclipse Sol Partido '+variants.map(([name])=>name).join(' '))
     function results(){
       const needle=norm(search.value)
       $('cards').replaceChildren()
@@ -99,7 +124,8 @@
         card.append(sprite(i),label)
         $('cards').append(card)
       })
-      $('empty').hidden=!!$('cards').childElementCount
+      duel.hidden=(filter!==0&&filter!==3)||!duelTerms.includes(needle)
+      $('empty').hidden=!duel.hidden||!!$('cards').childElementCount
       if(!needle&&!filter){
         const a=make('a','card compare')
         a.href=viewer({vista:'cuatro'})
