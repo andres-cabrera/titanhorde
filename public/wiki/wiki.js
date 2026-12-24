@@ -218,15 +218,16 @@
       ['This Castle Looks Familiar (I Remember Now)','3:43','PQWo2KbbdIk','Havoc','2018/08/01/havoc/'],
       ['The Abyss','2:41','_H5hx-iLGtg','BattleField4','2019/02/15/battlefield4/'],
       ['So This Is How It Ends','3:13','_oxwfsInNoQ','Demise','2018/11/06/demise/'],
+      ['Memory of the Waters','4:11',null,'BattleField3','2017/05/14/battlefield3/'],
     ]
     songs.forEach(([title,duration,id,original,source],i)=>{
-      const track=make('li'),watch=make('a','watch'),credit=make('a','source',t.original+' · '+original)
-      watch.href='https://www.youtube.com/watch?'+new URLSearchParams({v:id,list:playlist,index:i+1})
-      watch.setAttribute('aria-label',t.listen+' · '+(i+1)+'. '+title)
+      const track=make('li'),watch=make(id?'a':'div','watch'),credit=make('a','source',t.original+' · '+original)
+      if(id)watch.href='https://www.youtube.com/watch?'+new URLSearchParams({v:id,list:playlist,index:i+1})
+      if(id)watch.setAttribute('aria-label',t.listen+' · '+(i+1)+'. '+title)
       watch.append(make('span','track-no',String(i+1).padStart(2,'0')),make('strong','',title),make('span','time',duration))
       credit.href='https://peritune.com/blog/'+source
       credit.setAttribute('aria-label',t.original+' · '+original+' — PeriTune')
-      for(const a of [watch,credit]){a.rel='noopener noreferrer';a.target='_blank'}
+      for(const a of (id?[watch,credit]:[credit])){a.rel='noopener noreferrer';a.target='_blank'}
       track.append(watch,credit)
       document.querySelector('.tracks').append(track)
     })
@@ -237,7 +238,7 @@
   if(lang==='es')start()
   else{
     const pack=make('script')
-    pack.src='./'+lang+'.js?v=5'
+    pack.src='./'+lang+'.js?v=6'
     pack.onload=start
     pack.onerror=()=>{lang='es';start()}
     document.head.append(pack)

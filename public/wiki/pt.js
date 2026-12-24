@@ -3,7 +3,7 @@ window.codexText = {
   characters:'Personagens', playable:'Disponível', necro:'Necromante', soon:'Em breve', summon:'Ressuscita os mortos para lutar ao seu lado.',
   official:'Oficial', retro:'Retrô', styles:'Por padrão, a horda usa o estilo oficial inspirado na capa. Para voltar à pixel art original, escolha Retrô em Opções → Estilo das criaturas.',
   demoCover:'Demo oficial', demoRetro:'Demo Retrô', compareStyles:'Comparar estilos', discarded:'Descartado',
-  count:'12 faixas', playlist:'Playlist oficial no YouTube', listen:'Ouvir no YouTube',
+  waters:'O mundo achou que tudo tinha acabado. Mas as águas ainda se lembram.', count:'13 faixas', playlist:'Playlist oficial no YouTube', listen:'Ouvir no YouTube',
   eyebrow:'Crônicas de Titan Horde', title:'O Primeiro Titã',
   lead:'O Primeiro Titã é o mais antigo de que se tem registro. Sua presença atrai pessoas e animais. Os ratos são especialmente sensíveis ao seu chamado.',
   more:'Continuar lendo', less:'Fechar crônica',

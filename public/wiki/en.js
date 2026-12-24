@@ -3,7 +3,7 @@ window.codexText = {
   characters:'Characters', playable:'Available', necro:'Necromancer', soon:'Coming soon', summon:'Raises the dead to fight for him.',
   official:'Official', retro:'Retro', styles:'The horde uses the official cover art style by default. For the original pixel art, choose Retro under Options → Creature style.',
   demoCover:'Official demo', demoRetro:'Retro demo', compareStyles:'Compare styles', discarded:'Shelved',
-  count:'12 tracks', playlist:'Official YouTube playlist', listen:'Listen on YouTube',
+  waters:'The world thought it was over. But the waters still remember.', count:'13 tracks', playlist:'Official YouTube playlist', listen:'Listen on YouTube',
   eyebrow:'Chronicles of Titan Horde', title:'The First Titan',
   lead:'The First Titan is the oldest of its kind on record. Its presence draws people and animals alike. Rats are especially sensitive to its call.',
   more:'Read on', less:'Close chronicle',
