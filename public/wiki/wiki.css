@@ -251,3 +251,7 @@ body:not(.sparksOn) #sparks i{animation-play-state:paused}
 @keyframes wikiLight{from{opacity:.14}to{opacity:.65}}
 #nigromante:before,.card.compare:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center 35%,#ac68ef42,transparent 65%);opacity:0;z-index:-1}
 body:not(.paused):not(:has(dialog[open])) :is(#nigromante,.card.compare).lit:before{animation:wikiLight 2.8s ease-in-out infinite alternate}
+
+#meadows-at-night{border-left:2px solid var(--gold);padding:6px 18px;margin:22px 0;background:linear-gradient(95deg,#9e642e35,#49335333,transparent)}
+#meadows-at-night h3{color:var(--ivory);margin:10px 0 0}
+#meadows-at-night p{margin:6px 0;color:#efd8bc}

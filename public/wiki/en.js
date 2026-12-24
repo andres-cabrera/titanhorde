@@ -3,11 +3,11 @@ window.codexText = {
   characters:'Characters', playable:'Available', necro:'Necromancer', soon:'Coming soon', summon:'Raises the dead to fight for him.',
   official:'Official', retro:'Retro', styles:'The horde uses the official cover art style by default. For the original pixel art, choose Retro under Options → Creature style.',
   demoCover:'Official demo', demoRetro:'Retro demo', compareStyles:'Compare styles', discarded:'Shelved',
-  waters:'The world thought it was over. But the waters still remember.', count:'{n} tracks', playlist:'Official YouTube playlist', listen:'Listen on YouTube',
+  night:"The last light fades over the Meadows. After the crisis, night falls and it is time to bid farewell to familiar paths.", waters:"The castle remembered our face. The waters hold memories that run even deeper.", count:'{n} tracks', playlist:'Official YouTube playlist', listen:'Listen on YouTube',
   eyebrow:'Chronicles of Titan Horde', title:'The First Titan',
   lead:'The First Titan is the oldest of its kind on record. Its presence draws people and animals alike. Rats are especially sensitive to its call.',
   more:'Read on', less:'Close chronicle',
-  chronicle:['The call can entrance those who hear it. Under its spell, even suffering seems easier to understand. Those who draw near the First Titan feel at peace.','Yet this very being seeks to end the world. No one knows why.'],
+  chronicle:['The call can entrance those who hear it. Under its spell, even suffering seems easier to understand. Those who draw near the First Titan feel at peace.','Yet this very being seeks to end the world. No one knows why.',"Its true form and whereabouts remain a mystery. We know only the traces of its power."],
   question:'Why would a creature that brings such peace want it all to end?',
   lineup:'Show all four', compare:'Compare models', search:'Search creatures', filters:['All','Horde','Reflections','Titans'], none:'No creatures match that name.', reset:'Clear search', inspect:'View to scale', back:'Close entry',
   entries:[

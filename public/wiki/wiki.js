@@ -209,16 +209,16 @@
       ['Where We Used to Run','2:39','JVfNcDig3CY','Prairie3','2018/01/26/prairie3/'],
       ['Here They Come','3:18','l0Mv6ExhTDQ','EpicBattle','2020/08/28/epicbattle/'],
       ['We Are in Troubles (Crisis)','2:57','S6m287HYTog','Crisis','2015/09/04/crisis/'],
+      ['Where We Used to Run at Night','2:27','VxeXeADZAUE','Prairie4','2019/03/01/prairie4/'],
       ['Where the Sand Never Sleeps','3:40','4e7C5rkM3mk','Raid_Ethnic','2019/06/12/raid_ethnic/'],
       ['Another Journey, Just You and Me','2:20','ivo8BwOHN0I','BattleField','2016/01/06/battlefield/'],
       ['We Die Tomorrow!','3:07','rP47QbwbVDM','Raid_FolkMetal','2019/08/26/raid_folkmetal/'],
       ['Just a Little Longer…','2:51','1z2xMf3F_jo','Raid3','2016/09/16/raid3/'],
       ['This Castle Looks Familiar…','2:48','z-rDbOpTiPA','Gothic_Dark','2017/01/16/gothic_dark/'],
       ['This Castle Looks Familiar (I Remember Now)','3:43','PQWo2KbbdIk','Havoc','2018/08/01/havoc/'],
+      ['Memory of the Waters','4:12','XN-w3vV1pmU','BattleField3','2017/05/14/battlefield3/'],
       ['The Abyss','2:41','_H5hx-iLGtg','BattleField4','2019/02/15/battlefield4/'],
       ['So This Is How It Ends','3:13','_oxwfsInNoQ','Demise','2018/11/06/demise/'],
-      ['Memory of the Waters','4:12','XN-w3vV1pmU','BattleField3','2017/05/14/battlefield3/'],
-      ['Where We Used to Run at Night','2:27','VxeXeADZAUE','Prairie4','2019/03/01/prairie4/'],
     ]
     const tracks=document.querySelector('.tracks')
     tracks.style.setProperty('--track-rows',Math.ceil(songs.length/2))
@@ -247,7 +247,7 @@
   if(lang==='es')start()
   else{
     const pack=make('script')
-    pack.src='./'+lang+'.js?v=7'
+    pack.src='./'+lang+'.js?v=9'
     pack.onload=start
     pack.onerror=()=>{lang='es';start()}
     document.head.append(pack)

@@ -3,11 +3,11 @@ window.codexText = {
   characters:'Personajes', playable:'Disponible', necro:'Nigromante', soon:'Próximamente', summon:'Levanta a los muertos para que peleen por él.',
   official:'Oficial', retro:'Retro', styles:'La horda usa por defecto el estilo oficial inspirado en la portada. Para volver al pixel art original, elegí Retro en Opciones → Estilo de criaturas.',
   demoCover:'Demo oficial', demoRetro:'Demo Retro', compareStyles:'Comparar estilos', discarded:'Descartado',
-  waters:'El mundo creyó que todo había terminado. Pero las aguas todavía recuerdan.', count:'{n} canciones', playlist:'Playlist oficial en YouTube', listen:'Escuchar en YouTube',
+  night:"La última luz se apaga en Praderas. Tras la crisis, cae la noche y llega el momento de despedirse de los caminos conocidos.", waters:"El castillo recordó nuestro rostro. Las aguas guardan recuerdos aún más profundos.", count:'{n} canciones', playlist:'Playlist oficial en YouTube', listen:'Escuchar en YouTube',
   eyebrow:'Crónicas de Titan Horde', title:'El Primer Titán',
   lead:'Es la entidad titánica más antigua de la que hay registro. Su presencia atrae a las personas y a los animales. Las ratas son especialmente sensibles a su llamado.',
   more:'Seguir leyendo', less:'Cerrar la crónica',
-  chronicle:['El llamado puede llegar a hipnotizar a quien lo escucha. Bajo su influencia, hasta el sufrimiento parece más fácil de entender. Quienes se acercan al Primer Titán sienten paz.','Esa misma entidad busca poner fin al mundo. Aún se desconoce el motivo.'],
+  chronicle:['El llamado puede llegar a hipnotizar a quien lo escucha. Bajo su influencia, hasta el sufrimiento parece más fácil de entender. Quienes se acercan al Primer Titán sienten paz.','Esa misma entidad busca poner fin al mundo. Aún se desconoce el motivo.',"Su verdadero aspecto y su paradero permanecen envueltos en misterio. Hasta donde alcanza nuestra memoria, solo conocemos las huellas de su poder."],
   question:'¿Por qué una criatura capaz de transmitir tanta calma quiere que todo termine?',
   lineup:'Ver los cuatro', compare:'Comparar modelos', search:'Buscar criatura', filters:['Todos','Horda','Reflejos','Titanes'], none:'No hay criaturas con ese nombre.', reset:'Limpiar búsqueda', inspect:'Ver a escala', back:'Cerrar ficha',
   entries:[
