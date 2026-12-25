@@ -13,17 +13,12 @@ const CAMERA_ZOOM = 0.85
 // Menú: por ahora solo Nueva partida (la prueba), Demo automática y AFK. Estos modos quedan en el código,
 // apagados y fuera del menú; nada llega a ellos. Para volver a mostrarlos, true.
 const ENABLE_FULL_MODE = false // modo completo (sin el final de la prueba) y New Game+, que es parte del juego completo
-const ENABLE_DEMO_PLAY = false // demo jugable (se abría con 10 toques)
 // el mapa sigue siendo apenas más grande que la pantalla aunque la cámara se aleje
 // El piso (1,02 pantallas) es solo para las arenas con bordes, así el mapa llena la pantalla. Los mapas que dan
 // la vuelta (pradera y oscuridad, que usan todos los modos) no tienen bordes: ahí el zoom se aplica entero.
-// En los mapas que dan la vuelta el zoom sale del alto de la vista (VIEW.byH), no del ancho: antes, en una ventana
-// ancha y baja (1920 con las pestañas del navegador) mandaba el ancho y se acercaba. Andres: que se vea como en
-// pantalla completa a 1920 × 1080, que queda igual que antes. Con la vista más ancha se ve más mapa a los costados,
-// y las ratas nacen más lejos en la misma proporción (spawnK), así siguen saliendo fuera de la pantalla.
-const VIEW = { byH: 2.23, refHalfW: 0.52, maxAspect: 1.86, windowK: 0.87 } // en ventana: hasta las líneas amarillas de Andres (1453x780, 1,86)
-// free (la compu): sin WORLD_MIN/WORLD_MAX, el mundo es siempre proporcional a la vista. Andres: con el zoom de Chrome
-// al 25% la vista crecía en px pero el mundo se frenaba en WORLD_MAX y se veía media arena: eso era ventaja.
+// PC: rectángulo lógico fijo. La ventana solo elige su escala de presentación.
+// El zoom del juego (por ejemplo al entrar el Berserker) sigue en coordenadas del mundo.
+const VIEW = { byH: 2.23, refHalfW: 0.52, pcWidth: 1600, pcHeight: 800 }
 const worldScale = (w, h, wrap = Terrain.wraps(), camK = 1, free = false) => {
     if (wrap) {
         const z = Math.max(Math.min(w, h) * VIEW.byH * camK, (h / Terrain.MAP_H) * 1.15)
@@ -80,7 +75,7 @@ const ARENA_FOE = { power: 2 } // solo para el cartel del cambio de arena (las a
 const BONUS_PCT = Math.round((ARENA_FOE.power - 1) * 100)
 // Versión del juego que se ve en el menú y, muy tenue, en la partida. Sube el número de después del punto con cada
 // PR que se publica (PR 17 = 0.17, PR 18 = 0.18…).
-const GAME_VERSION = '0.40.7'
+const GAME_VERSION = '0.40.8'
 // Se conserva la configuración de horda de la versión pública.
 const hordeC = false
 
@@ -714,7 +709,7 @@ function getArenaFrames(mapId = state.mapId) {
     if (!arenaFrames) {
         arenaFrames = arenaFramesCache[key] = []
         for (let phase = 0; phase < ARENA_FRAMES; phase++) {
-            const art = ArenaArt.render(Terrain.MAPS[mapId].grid, phase, themeOf(mapId), { lights, abyss: mapId === 'DARK' && abyssFloor, wrap: Terrain.wraps(mapId) })
+            const art = ArenaArt.render(Terrain.MAPS[mapId].grid, phase, themeOf(mapId), { lights, duel: mapId === 'DARK' && Terrain.duelFloorActive(), abyss: mapId === 'DARK' && abyssFloor, wrap: Terrain.wraps(mapId) })
             const canvas = document.createElement('canvas')
             canvas.width = art.width
             canvas.height = art.height
@@ -740,7 +735,7 @@ const arenaPrep = (() => {
         if (!Terrain.MAPS[mapId] || typeof Worker !== 'function' || typeof ImageData !== 'function') return Promise.resolve()
         pending[key] = new Promise((done) => {
             let w = null
-            try { w = new Worker('./arena-worker.js?v=3811') } catch (e) { done(); return }
+            try { w = new Worker('./arena-worker.js?v=40809') } catch (e) { done(); return }
             const frames = []
             let got = 0
             const finish = () => { try { w.terminate() } catch (e) { /* nada */ } delete pending[key]; done() }
@@ -757,7 +752,7 @@ const arenaPrep = (() => {
                 }
             }
             w.onerror = finish
-            w.postMessage({ grid: Terrain.MAPS[mapId].grid, theme: themeOf(mapId), lights, abyss: mapId === 'DARK' && abyssFloor, wrap: Terrain.wraps(mapId), frames: ARENA_FRAMES })
+            w.postMessage({ grid: Terrain.MAPS[mapId].grid, theme: themeOf(mapId), lights, duel: mapId === 'DARK' && Terrain.duelFloorActive(), abyss: mapId === 'DARK' && abyssFloor, wrap: Terrain.wraps(mapId), frames: ARENA_FRAMES })
         })
         return pending[key]
     }
@@ -778,7 +773,8 @@ function warmUp() {
     imgs.push(ashesSheet())
     for (const el of Object.keys(AURA_COLORS)) if (el !== 'HOLY') imgs.push(ratSheet(el))
     for (const kind of Object.keys(MONSTER)) imgs.push(monsterSheet(kind))
-    const sheets = new Set([TITAN_SHEET])
+    // La primera mejora ya encuentra la ilustración en memoria.
+    const sheets = new Set([TITAN_SHEET, './assets/ui/gear.jpg'])
     for (let st = 0; st <= 5; st++) sheets.add(sheetOf(st))
     if (typeof Image === 'function') for (const src of sheets) {
         const img = new Image()
@@ -787,17 +783,35 @@ function warmUp() {
         warmUp.keep.push(img) // que el navegador no la suelte
     }
     // Si el navegador no admite workers, generamos el piso antes de empezar a medir.
-    // En esta versión solo se precarga BOSSFIGHT. Elegir el piso antes del
-    // primer render para que ningún cuadro use la grilla del Abismo común.
+    // El worker recibe una copia de la grilla al arrancar. Nunca dejar la
+    // grilla temporal seleccionada mientras esperamos una promesa.
     Terrain.setDuelFloor(true)
-    const art = arenaPrep('DARK').then(()=>getArenaFrames('DARK'))
+    const withFloor = (duel, task) => {
+        const original = Terrain.duelFloorActive()
+        try { Terrain.setDuelFloor(duel); return task('DARK') }
+        finally { Terrain.setDuelFloor(original) }
+    }
+    const art = Promise.all([true, false].map(duel =>
+        withFloor(duel, arenaPrep).then(() => withFloor(duel, getArenaFrames))))
+    const lobby = Promise.resolve().then(()=>menuBackground.prepareMeadow()).catch(()=>{})
+    const wings = Promise.resolve().then(()=>prepareDuelWings()).catch(()=>{})
+    // El duelo omite el cartel de mapa que normalmente precalienta la navegación.
+    // Preparar solo las dos máscaras de los primeros segundos y restaurar el mapa
+    // en la misma tarea, sin dar oportunidad a un render con el mapa equivocado.
+    const previousMap = Terrain.currentMap()
+    try {
+        Terrain.setMap('DARK')
+        navPass(SIZE)
+        navPass(SIZE*BOSS.sizeK*.82)
+    } finally { Terrain.setMap(previousMap) }
     if (typeof BridgeTitan !== 'undefined' && BridgeTitan.sheet) imgs.push(BridgeTitan.sheet)
     const creatures = CreatureArt.fromURL(location.search) === 'cover' ? CreatureArt.prepare().catch(() => {}) : null
     const pics = Promise.all(imgs.map(wait)).then(() => {
         // La armadura clásica sin alas queda como respaldo si falta una hoja.
         try { titanSheet() } catch (e) { /* se arma al aparecer */ }
     })
-    return Promise.all([art, pics, creatures]).catch(() => {})
+    return Promise.all([art.catch(()=>{}), pics, creatures, lobby, wings])
+        .then(prepareDuelSurface).catch(() => {})
 }
 warmUp.keep = []
 
@@ -822,7 +836,7 @@ function goToMenu() {
     dom.options.hidden = true
     dom.matchEnd.hidden = true
     dom.sprites.replaceChildren()
-    document.body.classList.remove('is-demo', 'is-demo-play', 'duel-open')
+    document.body.classList.remove('is-demo', 'is-demo-play', 'duel-open', 'abyss-open', 'abyss-demo')
     document.body.style.removeProperty('--duel-inset')
     // Cambiar de tema antes de liberar la pausa evita reanudar el duelo o el cierre de derrota.
     sound?.music?.play?.('menu')
@@ -1061,6 +1075,47 @@ let WING_COLORS = WING_PALETTES.paladin // las alas son las del paladín (Wings 
 let WING_FILL = WING_COLORS.fill
 const wingCache = new Map()
 
+// v0.40.8b: las 24 poses del Paladín Full Build comparten una imagen, sin
+// rasterizar plumas ni crear un lienzo por pose mientras se juega. Conservar
+// los recortes y orígenes individuales evita cambios de redondeo con el zoom.
+// qa/0408b/build-wings.cjs genera el PNG y comprueba estos datos contra wingSprite.
+const DUEL_WINGS = {
+    size: 1.7, columns: 4, cellW: 137, cellH: 92,
+    frames: [
+        [-65,-73,131,87], [-65,-74,131,88], [-64,-75,129,89], [-63,-76,127,90],
+        [-63,-77,127,91], [-63,-78,127,92], [-62,-78,125,92], [-63,-78,127,92],
+        [-63,-77,127,91], [-63,-76,127,90], [-64,-75,129,89], [-65,-74,131,88],
+        [-65,-73,131,87], [-66,-72,133,86], [-66,-70,133,84], [-67,-69,135,83],
+        [-67,-69,135,83], [-68,-68,137,82], [-68,-68,137,82], [-68,-68,137,82],
+        [-67,-69,135,83], [-67,-69,135,83], [-66,-70,133,84], [-66,-72,133,86],
+    ],
+}
+let duelWingsReady
+function prepareDuelWings() {
+    if (duelWingsReady) return duelWingsReady
+    duelWingsReady = (async () => {
+        const { size, columns, cellW, cellH, frames } = DUEL_WINGS
+        if (typeof Image !== 'function' || size !== lookWingsMax() || frames.length !== WING_STEPS) return false
+        const sheet = new Image()
+        sheet.decoding = 'async'
+        await new Promise((resolve, reject) => {
+            sheet.onload = resolve
+            sheet.onerror = reject
+            sheet.src = './assets/lobby/wings.png?v=408b'
+            if (sheet.complete && sheet.naturalWidth) resolve()
+        })
+        if (typeof sheet.decode === 'function') await sheet.decode()
+        if (sheet.naturalWidth !== columns * cellW || sheet.naturalHeight !== Math.ceil(frames.length / columns) * cellH) return false
+        frames.forEach(([ox, oy, w, h], step) => {
+            const sx = (step % columns) * cellW
+            const sy = Math.floor(step / columns) * cellH
+            wingCache.set(`${size.toFixed(2)}|${step}`, { canvas: sheet, sx, sy, ox, oy, w, h })
+        })
+        return true
+    })().catch(() => false) // Sin atlas, drawWings conserva la generación progresiva anterior.
+    return duelWingsReady
+}
+
 function wingSprite(size, step) {
     const key = `${size.toFixed(2)}|${step}`
     if (wingCache.has(key)) return wingCache.get(key)
@@ -1185,7 +1240,7 @@ function wingSprite(size, step) {
         canvas.height = h
         canvas.getContext('2d')?.putImageData?.(new ImageData(data, w, h), 0, 0)
     }
-    const sprite = { canvas, ox, oy, w, h, data }
+    const sprite = { canvas, sx: 0, sy: 0, ox, oy, w, h, data }
     wingCache.set(key, sprite)
     return sprite
 }
@@ -1273,10 +1328,12 @@ function drawWings(c, cx, sy, d, size, t, dir = 2) {
         c.save()
         c.translate(cx - hx * d * 0.07, sy) // hacia la espalda
         c.scale(1 - WING_SIDE_NARROW * Math.abs(hx), 1) // de perfil, un poco más angostas
-        c.drawImage(sprite.canvas, Math.round(sprite.ox * px), Math.round(sprite.oy * px), Math.round(sprite.w * px), Math.round(sprite.h * px))
+        c.drawImage(sprite.canvas, sprite.sx, sprite.sy, sprite.w, sprite.h,
+            Math.round(sprite.ox * px), Math.round(sprite.oy * px), Math.round(sprite.w * px), Math.round(sprite.h * px))
         c.restore()
     } else {
-        c.drawImage(sprite.canvas, Math.round(cx + sprite.ox * px), Math.round(sy + sprite.oy * px), Math.round(sprite.w * px), Math.round(sprite.h * px))
+        c.drawImage(sprite.canvas, sprite.sx, sprite.sy, sprite.w, sprite.h,
+            Math.round(cx + sprite.ox * px), Math.round(sy + sprite.oy * px), Math.round(sprite.w * px), Math.round(sprite.h * px))
     }
     c.imageSmoothingEnabled = smooth
 }
@@ -1284,6 +1341,7 @@ function drawWings(c, cx, sy, d, size, t, dir = 2) {
 /** Alas delante del cuerpo (de espaldas): van en un canvas chico dentro del sprite del DOM, entre el caballero y su cartel. */
 function drawWingsFront(owner, before, k, cx, sy, d, size, t, dir, { alpha = 1, blend = '' } = {}) {
     let el = owner.wingEl
+    if (!el && (!size || !wingsInFront(dir))) return false
     if (!el) {
         el = owner.wingEl = document.createElement('canvas')
         el.className = 'map-wings'
@@ -1328,6 +1386,74 @@ function drawWingsFront(owner, before, k, cx, sy, d, size, t, dir, { alpha = 1, 
 const XP = { kill: 2 }
 const levelFromXp = (xp) => Combat.clampLevel(1 + Math.floor(xp / XP.kill))
 
+// Elementos sin estado de partida ni referencias a los personajes anteriores.
+function makeChampionSprite(sheet, duelHero) {
+    const el = document.createElement('div')
+    el.className = 'map-sprite'
+    const img = document.createElement('div')
+    img.className = 'map-knight'
+    img.style.backgroundImage = `url(${sheet})`
+    const tag = document.createElement('div')
+    tag.className = duelHero ? 'map-tag bers-hero' : 'map-tag'
+    const label = document.createElement('span')
+    label.className = 'tag-label'
+    // Andres: que se distingan las tres barras y que la vida se lea en números.
+    // Vida: la más alta, verde, con "actual/máxima" encima. Debajo, en una fila y más finitas,
+    // 🌀 rodada (dorada, a la izquierda) y ⚡ ultimate (violeta, celeste brillante cuando está lista, a la derecha).
+    const bar = document.createElement('div')
+    bar.className = 'hp-bar'
+    const hpText = document.createElement('span')
+    hpText.className = 'hp-text'
+    bar.append(document.createElement('div'), hpText)
+    const skills = document.createElement('div')
+    skills.className = 'skill-bars'
+    const skill = (cls, icon) => {
+        const el = document.createElement('div')
+        el.className = `skill-bar ${cls}`
+        const ic = document.createElement('span')
+        ic.className = 'skill-icon'
+        ic.textContent = icon
+        const track = document.createElement('div')
+        track.className = 'skill-track'
+        track.appendChild(document.createElement('div'))
+        el.append(ic, track)
+        return el
+    }
+    skills.append(skill('roll-bar', '🌀'), skill('ult-bar', '⚡')) // Andres: rodada a la izquierda, ultimate a la derecha
+    tag.append(label, bar, skills)
+    el.append(img, tag)
+    return el
+}
+let primedHero = null
+function prepareDuelSurface() {
+    // Solo durante la carga inicial, con el mapa oculto. No iniciar música,
+    // consumir números aleatorios ni ejecutar reglas o mediciones del duelo.
+    if (!(globalThis.TH_APK || globalThis.TITAN_ANDROID) || state.player || state.berserker) return
+    const sheet = sheetOf(lookStage(DEMO.maxLevel))
+    primedHero = {sheet, el:makeChampionSprite(sheet,true)}
+    const w = dom.canvas.width, h = dom.canvas.height
+    if (!ctx || !w || !h) return
+    ctx.save()
+    try {
+        const x=w/2, y=h/2, d=52
+        const floor=getArenaFrames('DARK')
+        for (const tile of floor) ctx.drawImage(tile,0,0,Math.min(w,160),Math.min(h,100))
+        drawHeroRing(x,y+24,36,16)
+        drawWings(ctx,x,y,d,lookWingsMax(),0,2)
+        if (typeof Ascension!=='undefined' && Ascension.enabled)
+            Ascension.draw(ctx,x,y,d,16,15,{dir:2},false)
+        drawEnergyAura(x,y,d,1,AURA_COLORS[KNIGHT.element],0,0)
+        ctx.font=PIXEL_FONT(10)
+        const title='BERSERKER · '+duelText('PRESAGIO','OMEN','PRESSÁGIO','PRÉSAGE','開戦')
+        ctx.strokeText(title,4,18)
+        ctx.fillText(title,4,18)
+        // Primer uso de la fuente y del formato regional de daño.
+        damageBitmap({damage:1234,excellent:true},{top:'#fff',bottom:'#ffba64'},16)
+    } finally {
+        ctx.restore()
+        ctx.clearRect(0,0,w,h)
+    }
+}
 class Champion {
     constructor(name, { id = null, label = name, x, y, level = 1 } = {}) {
         if (x === undefined || y === undefined) ({ x, y } = Terrain.randomSpot(SIZE))
@@ -1496,42 +1622,12 @@ class Champion {
         }
 
         // caballero animado (hoja de sprites) y nombre, en el DOM encima del canvas
-        const duelHero = state.berserker && this === state.player
+        const duelHero = (state.berserker || state.abyssReport) && this === state.player
         if (!this.el) {
-            this.el = document.createElement('div')
-            this.el.className = 'map-sprite'
-            const img = document.createElement('div')
-            img.className = 'map-knight'
-            img.style.backgroundImage = `url(${this.sheet})`
-            const tag = document.createElement('div')
-            tag.className = duelHero ? 'map-tag bers-hero' : 'map-tag'
-            const label = document.createElement('span')
-            label.className = 'tag-label'
-            // Andres: que se distingan las tres barras y que la vida se lea en números.
-            // Vida: la más alta, verde, con "actual/máxima" encima. Debajo, en una fila y más finitas,
-            // 🌀 rodada (dorada, a la izquierda) y ⚡ ultimate (violeta, celeste brillante cuando está lista, a la derecha).
-            const bar = document.createElement('div')
-            bar.className = 'hp-bar'
-            const hpText = document.createElement('span')
-            hpText.className = 'hp-text'
-            bar.append(document.createElement('div'), hpText)
-            const skills = document.createElement('div')
-            skills.className = 'skill-bars'
-            const skill = (cls, icon) => {
-                const el = document.createElement('div')
-                el.className = `skill-bar ${cls}`
-                const ic = document.createElement('span')
-                ic.className = 'skill-icon'
-                ic.textContent = icon
-                const track = document.createElement('div')
-                track.className = 'skill-track'
-                track.appendChild(document.createElement('div'))
-                el.append(ic, track)
-                return el
-            }
-            skills.append(skill('roll-bar', '🌀'), skill('ult-bar', '⚡')) // Andres: rodada a la izquierda, ultimate a la derecha
-            tag.append(label, bar, skills)
-            this.el.append(img, tag)
+            if (duelHero && primedHero?.sheet === this.sheet) {
+                this.el = primedHero.el
+                primedHero = null
+            } else this.el = makeChampionSprite(this.sheet, duelHero)
         }
         if (!this.el.isConnected) dom.sprites.appendChild(this.el)
         this.el._frame = view.frame // v0.33: propiedad de JS (un atributo obligaba a recalcular estilos en cada cuadro)
@@ -1664,21 +1760,25 @@ function footShadow(s) {
 
 // ================= 2. PARTIDA =================
 // Por ahora tu caballero está solo en la arena: el juego va a pasar a estilo roguelite (enemigos, mapas y mejoras)
-function startGame(mode = 'single', ng = null, demoArt = CreatureArt.preferred) {
-    // Mantenimiento temporal. Ninguna otra ruta puede iniciar una sesión de juego.
+function startGame(mode, ng = null, demoArt = CreatureArt.preferred) {
+    // Solo Praderas en partida normal, los dos duelos y los dos modos de la demo.
     const berserker = mode === 'berserker' || mode === 'berserker-auto'
-    if (!berserker) return
-    const demo = berserker || mode === 'demo' || mode === 'demoplay'
-    if (typeof ABCArt !== 'undefined' && !ABCArt.ready()) return
+    const abyss = mode === 'demo' || mode === 'demoplay'
+    const meadow = mode === 'single'
+    if ((!berserker && !abyss && !meadow) || globalThis.PhoneView?.blocked) return
+    if (meadow && ng != null && ng !== 0) return
+    const demo = berserker || abyss
+    if (berserker && typeof ABCArt !== 'undefined' && !ABCArt.ready()) return
+    globalThis.DuelReport?.endLobby?.()
     const afk = mode === 'afk' // una Nueva partida normal que juega tu caballero solo (ver AFK)
     // New Game+: la vuelta que diga el botón; desde el menú, la más alta desbloqueada (bloqueada: no arranca)
     if (mode === 'ngplus' && (!ngUnlocked() || !ENABLE_FULL_MODE) && !ng) return
-    if ((mode === 'full' && !ENABLE_FULL_MODE) || (mode === 'demoplay' && !ENABLE_DEMO_PLAY)) return // apagados por ahora
+    if (mode === 'full' && !ENABLE_FULL_MODE) return
     sound?.music?.crisis?.(false)
     // música: el tema del mapa (pradera: Prairie3; oscuridad, o sea la demo: Crisis), en la demo a toda intensidad
     if (!berserker) sound?.music?.play?.(themeOf(demo ? DEMO.map : LEVEL_1.map) === 'SHADOW' ? 'dark' : 'level1')
     sound?.music?.intensity?.(demo ? 1 : 0)
-    quality.grace() // v0.33: los primeros segundos de la partida no cuentan para la calidad
+    quality.begin(berserker ? 'duel' : abyss ? 'abyss' : 'meadow')
     sound?.unsheath?.() // arranca la partida: desenvainás la espada
     // Demo: la oscuridad grande (luce más para mostrar). New Game: la pradera grande. Las dos dan la vuelta.
     Terrain.setDuelFloor(berserker)
@@ -1691,6 +1791,21 @@ function startGame(mode = 'single', ng = null, demoArt = CreatureArt.preferred) 
     Object.assign(state.player, Terrain.nearestSpot(Terrain.width() / 2 - SIZE / 2, Terrain.height() / 2 - SIZE / 2, SIZE)) // en el medio del mapa
     state.enemies = []
     state.demo = demo ? { art: demoArt, manual: mode === 'demoplay' || mode === 'berserker', startAt: clock(), bot: { nextAt: 0, pickAt: 0, ultAt: 0, clumsyAt: clock() + DEMO.bot.clumsyAt[0] + Math.random() * (DEMO.bot.clumsyAt[1] - DEMO.bot.clumsyAt[0]), clumsy: 0 }, god: { lv: 0, nextAt: 0, at: -Infinity } } : null
+    state.abyssReport = abyss ? {
+        mode: 'demo', manual: state.demo.manual, art: demoArt, samples: [], events: [], screenStats: {}, kills: 0,
+        peakAlive: 0, peakTitans: 0, painted: 0, peakPainted: 0, last: 0, elapsed: 0, invasionCount: 0
+    } : null
+    state.stageReport = meadow ? {
+        mode:'stage', samples:[], events:[], last:0, elapsed:0, kills:0, rank:0, level:1, revives:0
+    } : null
+    document.body.classList.toggle('abyss-demo', !!state.abyssReport)
+    if (state.abyssReport || state.stageReport) {
+        for (const id of ['bers-hud', 'bers-results']) {
+            const el = document.getElementById(id)
+            if (el) { el.hidden = true; el.textContent = '' }
+        }
+        fpsMeter.set(fpsMeter.on, false)
+    }
     state.player.team = 'hero'
     state.afk = afk ? { nextAt: 0, pickAt: 0, ultAt: 0, rank: afkRankOf(afkRankChoice).id } : null
     clearInput()
@@ -1719,7 +1834,7 @@ function startGame(mode = 'single', ng = null, demoArt = CreatureArt.preferred) 
     state.hurtFlashAt = null
     state.bossIntroAt = null
     state.bossIntro = null // nombre y título de la entrada en grande (si no, los del Titán del mapa 1)
-    state.invasion = demo && !berserker && mode !== 'demoplay' ? { nextAt: clock() + DEMO.invasion.firstMs, warnAt: null, active: false, spawned: 0, titans: [], n: 0 } : null
+    state.invasion = abyss ? { nextAt: clock() + DEMO.invasion.firstMs, warnAt: null, active: false, spawned: 0, titans: [], n: 0 } : null
 
 
     state.loot = []
@@ -1736,8 +1851,7 @@ function startGame(mode = 'single', ng = null, demoArt = CreatureArt.preferred) 
         state.player.hp = state.player.maxHp
     }
     state.waves = { n: 0, spawned: 0, nextAt: now + (demo ? 300 : 800), foodAt: demo ? Infinity : now + FOOD.firstMs }
-    const previewRank = demo ? Number(new URLSearchParams(location.search).get('shadow')) : 0
-    state.shadowPreview = !berserker && [1,2,3].includes(previewRank) ? { rank: previewRank-1, at: now } : null
+    state.shadowPreview = null
     state.match = demo ? null : { at: now, boss: false, rank: 0 }
     fitGearHp(state.player) // vida con la escala de poder de su nivel
     state.player.hp = state.player.maxHp
@@ -1754,11 +1868,11 @@ function startGame(mode = 'single', ng = null, demoArt = CreatureArt.preferred) 
         c.nextShotAt = now + Math.random() * Combat.SHOT_EVERY_MS // no disparan todos a la vez
         c.nextUltimateAt = now + Combat.ULTIMATE_COOLDOWN_MS // la barrita arranca en cero
     }
-    dom.mapTitle.textContent = berserker ? 'BERSERKER' : demo ? 'Demo' : 'Arena'
+    dom.mapTitle.textContent = berserker ? 'BERSERKER' : demo ? 'DEMO · ABYSS' : duelText('Praderas','Meadows','Pradarias','Prairies','草原')
     document.body.classList.toggle('is-demo', demo)
     document.body.classList.toggle('is-demo-play', mode === 'demoplay' || mode === 'berserker')
     updateMapStatus()
-    state.duelLayout = berserker // la primera medición ocurre antes de Berserker.start
+    state.duelLayout = berserker || abyss // la primera medición ocurre antes de Berserker.start
     enterMap()
     updateAfkBadge()
     state.mapIntro = { at: performance.now() + MAP_INTRO.delayMs, map: state.mapId } // reloj real (ver introHold)
@@ -2704,10 +2818,10 @@ function drawBlades(view) {
 // con lo que se ve en pantalla, las ratas en rojo, el jefe en violeta, la comida en amarillo, las piezas Excellent
 // en celeste y vos en blanco.
 const MINIMAP = { css: 240, maxFrac: 0.34, maxH: 0.4, margin: 8, bigFrac: 0.72, bigAlpha: 0.72 } // 240 px de ancho (Andres: más grande), sin pasar del 34% de la pantalla (celulares)
-let minimapArt = null // { mapId, canvas }
+let minimapArt = null // Mismo mapa lógico, distintas grillas en DEMO y BOSSFIGHT.
 function minimapBase(mapId) {
-    if (minimapArt && minimapArt.mapId === mapId) return minimapArt.canvas
     const grid = Terrain.MAPS[mapId].grid
+    if (minimapArt && minimapArt.mapId === mapId && minimapArt.grid === grid) return minimapArt.canvas
     const c = document.createElement('canvas')
     c.width = grid[0].length
     c.height = grid.length
@@ -2716,7 +2830,7 @@ function minimapBase(mapId) {
     const img = g.createImageData(c.width, c.height)
     if (!img || !img.data) return null
     // colores del mapa: pasto y árboles en la pradera, piso violeta y vacío en la oscuridad
-    const [floor, block] = themeOf(mapId) === 'SHADOW' ? [[49, 39, 65], [12, 8, 22]] : [[46, 77, 59], [11, 26, 23]]
+    const [floor, block] = mapId === 'DARK' && Terrain.duelFloorActive() ? [[40, 68, 78], [5, 14, 25]] : themeOf(mapId) === 'SHADOW' ? [[49, 39, 65], [12, 8, 22]] : [[46, 77, 59], [11, 26, 23]]
     for (let r = 0; r < c.height; r++)
         for (let k = 0; k < c.width; k++) {
             const col = grid[r][k] === '.' ? block : floor
@@ -2734,13 +2848,13 @@ function minimapBase(mapId) {
     g.fillStyle = '#ffe3c012'
     for (let x=1; x<8; x++) g.fillRect(Math.round(x*c.width/8),0,1,c.height)
     for (let y=1; y<6; y++) g.fillRect(0,Math.round(y*c.height/6),c.width,1)
-    minimapArt = { mapId, canvas: c }
+    minimapArt = { mapId, grid, canvas: c }
     return c
 }
 
 function drawMinimap(view) {
     state.minimapBox = null
-    if (state.berserker && Berserker.compact()) return setMinimapVar(0)
+    if (state.berserker && !state.camFree && Berserker.compact()) return setMinimapVar(0)
     if (!Terrain.wraps() || (!state.match && !state.demo)) return setMinimapVar(0)
     const base = minimapBase(state.mapId)
     if (!base) return setMinimapVar(0)
@@ -2797,10 +2911,13 @@ function paintMinimap(view, base, x0, y0, mw, mh, k, dotK, alpha) {
     const p = state.player
     const pcx = mx(p.x + p.size / 2)
     const pcy = my(p.y + p.size / 2)
+    // En duelo el encuadre se desplaza hacia el titán. La flecha sigue sobre el Paladín.
+    const boxX = mx((view.camX + dom.canvas.width / 2) / view.world)
+    const boxY = my((view.camY + dom.canvas.height / 2) / view.world)
     ctx.strokeStyle = '#ffe2a89c'
     ctx.fillStyle = '#ffdc9915'
     for (const dx of [-mw, 0, mw]) for (const dy of [-mh, 0, mh]) {
-        const x=pcx-vw/2+dx, y=pcy-vh/2+dy
+        const x=boxX-vw/2+dx, y=boxY-vh/2+dy
         if (x>x0+mw || x+vw<x0 || y>y0+mh || y+vh<y0) continue
         ctx.fillRect(x,y,vw,vh)
         ctx.strokeRect(x,y,vw,vh)
@@ -3462,10 +3579,11 @@ function openGodPick() {
         dom.gearCards.appendChild(btn)
     })
     ascensionTitle(L('God level', 'Nivel Dios', '神レベル') + ' ' + roman(g.lv), demoAuto())
+    if (!demoAuto()) dom.gearPick.querySelector('.ascension-hint').textContent =
+        duelText('Elegí una mejora visual','Choose a visual upgrade','Escolha uma melhoria visual','Choisis un effet visuel','エフェクトを選択')
     dom.gearPick.classList.add('is-god')
     dom.gearPick.hidden = false
-    unrollPick()
-    if (!demoAuto()) dom.gearCards.firstChild?.focus?.()
+    if (!demoAuto()) dom.gearCards.firstChild?.focus?.({preventScroll:true})
 }
 
 /** Elige una mejora de Nivel Dios (solo visual por ahora) y sigue la partida. */
@@ -3757,12 +3875,12 @@ function drawShadowKnight(view) {
     drawWingsFront(sh, null, k, cx, feet - lift - s * vs * 1.35 * 0.43 + d * 0.04, d, lookWings(p.level), t / 1000, sh.dir, { alpha: 0.6 * alpha, blend: 'screen' })
 }
 
-/** Demo automática: cuando el caballero cae, un momento después la derrota (sin cofre) y luego vuelve a empezar sola. */
+/** ABYSS: el mismo objetivo en ambos modos. El resultado queda hasta repetir o salir. */
 function demoDeathRules(now) {
     const d = state.demo
     const p = state.player
     if (state.berserker || !d || state.over) return
-    if (!d.manual && !p?.dead && now - d.startAt >= DEMO.matchMs) return demoDefeat(true) // llegó vivo a 15:00
+    if (!p?.dead && now - d.startAt >= DEMO.matchMs) return demoDefeat(true) // llegó vivo a 15:00
     if (!p?.dead) return
     if (!d.lostAt) { d.lostAt = now + DEMO.death.showAfterMs; d.diedAt = now; return }
     if (now >= d.lostAt) demoDefeat()
@@ -3772,17 +3890,20 @@ function demoDefeat(survived = false) {
     const d = state.demo
     state.bigMap = false
     state.over = true
-    d.restartAt = performance.now() + DEMO.death.restartMs // reloj real: la partida queda quieta
+    d.restartAt = state.abyssReport ? null : performance.now() + DEMO.death.restartMs // reloj real: la partida queda quieta
     dom.endTitle.textContent = survived ? L('The paladin held out!', '¡El paladín aguantó!', '聖騎士は最後まで耐えた！') : L('The paladin fell', 'El paladín cayó')
     const t = fmtTime(survived ? DEMO.matchMs : d.diedAt - d.startAt)
     const lasted = Object.assign(document.createElement('p'), { textContent: survived ? L(messageKey`He survived the full ${t} against the horde`, `Aguantó los ${t} enteros contra la horda`, `群れを相手に${t}すべて耐えた`) : L(messageKey`He held out ${t} against the horde`, `Aguantó ${t} contra la horda`, `群れを相手に${t}耐えた`) })
     d.countEl = document.createElement('p')
+    if (state.abyssReport) d.countEl.textContent = 'ABYSS · ' + state.kills + ' ' + duelText('bajas','kills','abates','éliminations','撃破')
     dom.endText.replaceChildren(lasted, d.countEl)
     demoCountdown(performance.now())
     if (dom.revive) dom.revive.hidden = true // en la demo no hay cofre
     dom.againButton.disabled = false
     dom.againButton.dataset.revive = ''
-    dom.againButton.textContent = L('Watch again', 'Ver de nuevo')
+    dom.againButton.textContent = d.manual
+        ? duelText('Volver a jugar','Play again','Jogar de novo','Rejouer','もう一度遊ぶ')
+        : L('Watch again', 'Ver de nuevo')
     dom.matchEnd.hidden = false
 }
 
@@ -4253,7 +4374,7 @@ function updateAfkBadge() {
     const el = typeof document !== 'undefined' ? document.getElementById('afk-badge') : null
     if (!el) return
     const demo = Boolean(state.demo)
-    el.hidden = !(afkOn() || demo)
+    el.hidden = !(afkOn() || demo) || !!state.abyssReport?.manual
     el.classList.toggle('afk-badge--demo', demo)
     if (demo) {
         const big = document.createElement('strong')
@@ -4508,6 +4629,7 @@ class Foe {
         const cy = this.y + this.size / 2
         let vx = 0
         let vy = 0
+        let pursuitK = 1
         if (now < (this.lungeUntil || 0)) {
             vx = Math.cos(this.lungeAngle) * BOSS.lungeSpeedK
             vy = Math.sin(this.lungeAngle) * BOSS.lungeSpeedK
@@ -4521,6 +4643,8 @@ class Foe {
             const dy = p.y + p.size / 2 - cy
             const dist = Math.hypot(dx, dy) || 1
             if (dist > touchDist(this, p) * 0.85) {
+                // La furia solo acelera la marcha hacia el Paladín, incluidos los rodeos.
+                if (state.berserker?.titan === this) pursuitK = this.pursuitK ?? 1
                 vx = dx / dist
                 vy = dy / dist
                 // un pozo o un arbusto en el medio: lo rodea siguiendo el mapa de distancias (antes se quedaba en el borde)
@@ -4551,7 +4675,7 @@ class Foe {
         const k = state.berserker && this.boss && now < (this.lungeUntil || 0) ? BOSS.lungeSpeedK : Math.min(1, len)
         // el slime avanza a saltos: rápido en el salto y casi quieto al caer
         const hop = this.hops ? Math.max(0.15, Math.sin(now / 170 + this.seed) * 1.6) : 1
-        const speed = (this.speed || FOE.speed) * hop
+        const speed = (this.speed || FOE.speed) * hop * pursuitK
         const sx = (vx / len) * k * speed * dt
         const sy = (vy / len) * k * speed * dt
         const nx = clampX(this.x + sx, this.size)
@@ -4585,11 +4709,17 @@ class Foe {
         const px = Math.round(this.x * view.world - view.camX)
         const py = Math.round(this.y * view.world - view.camY)
         if (px < -s * 2 || py < -s * 2 || px > dom.canvas.width + s * 2 || py > dom.canvas.height + s * 2) return
-        const u = Math.max(2, Math.round(s / 12)) // tamaño de un "píxel"
         const cx = px + Math.round(s / 2)
         const feet = py + Math.round(s * 0.95)
+        // En Praderas, la rata común llega a un cuarto de la altura del Paladín.
+        // El centro y los pies siguen anclados a la caja física. Solo se escalan
+        // el dibujo, la sombra y la barra en ambas hojas (Oficial y Retro).
+        const smallRat = this.kind === 'rat' && !this.big && !this.elite && !this.special &&
+            !this.boss && state.match && state.mapId === LEVEL_1.map
+        const visual = smallRat ? s * 0.52 : s
+        const u = Math.max(2, Math.round(visual / 12))
         const rgb = AURA_COLORS[this.element]
-        return this.drawRat(view, s, cx, feet, u, rgb) // el jefe tiene su propio dibujo (Boss.draw)
+        return this.drawRat(view, visual, cx, feet, u, rgb) // el jefe tiene su propio dibujo (Boss.draw)
     }
 
     /** Rata: corre hacia vos, muerde cuando está pegada, se sacude al recibir un golpe y cae al morir. */
@@ -4652,6 +4782,7 @@ class Foe {
             if (pass === 'shadow') return
         }
         if (pass === 'bar') return this.drawRatBar(view, s, cx, feet, u, h, angry)
+        if (state.abyssReport && pass === 'body') state.abyssReport.painted++
         if (pass === 'body' && foeBase && img && img.complete && img.naturalWidth) {
             // Posición absoluta por cuerpo. Mantener dx/dy en el espacio del sprite
             // evita cambiar el muestreo de píxeles en las hojas retro al escalar.
@@ -4811,6 +4942,7 @@ class Boss extends Foe {
         let fade = this.dead ? clamp(1 - (now - this.diedAt - BOSS.dieMs * 0.55) / (BOSS.dieMs * 0.45), 0, 1) : clamp((now - this.bornAt) / 700, 0, 1)
         if (!this.dead && state.berserker?.titan===this) fade*=Berserker.titanOpacity(this,state.player)
         if (fade <= 0) return
+        if (state.abyssReport) state.abyssReport.painted++
         const rage = this.enraged ? 1 : 0
         const pulse = 0.5 + 0.5 * Math.sin(now / 220)
         if (!this.dead && !state.berserker) this.drawTelegraph(view, cx, feet)
@@ -4874,7 +5006,9 @@ class Boss extends Foe {
         const world = view.world
         const ccy = Math.round((this.y + this.size / 2) * world - view.camY)
         ctx.save()
-        if (a) {
+        if (a && state.berserker && globalThis.AvisosDuelo) {
+            globalThis.AvisosDuelo.ground(ctx,this,state.player,view,Berserker)
+        } else if (a) {
             const k = clamp(1 - (a.at - now) / a.windMs, 0, 1)
             if (a.kind === 'slash') {
                 const sector = state.berserker && Berserker.slashSector(this, state.player, a.angle)
@@ -4946,14 +5080,19 @@ class Boss extends Foe {
         if (wv && now - wv.at < BOSS.wave.growMs) {
             const t = (now - wv.at) / BOSS.wave.growMs
             const r = t * BOSS.wave.r * (this.reachK || 1) * world
-            ctx.strokeStyle = state.berserker ? `rgba(255, 70, 45, ${0.85 * (1 - t * 0.6)})` : `rgba(150, 70, 255, ${0.85 * (1 - t * 0.6)})`
-            ctx.lineWidth = (state.berserker ? 2 * Berserker.waveHalfWidth(this, state.player) : BOSS.wave.band * (this.reachK || 1)) * world
-            ctx.beginPath()
-            ctx.arc(wv.x * world - view.camX, wv.y * world - view.camY, r, 0, Math.PI * 2)
-            ctx.stroke()
-            ctx.strokeStyle = `rgba(255, 220, 255, ${0.6 * (1 - t)})`
-            ctx.lineWidth = Math.max(2, world * 0.003)
-            ctx.stroke()
+            if (state.berserker && globalThis.AvisosDuelo) {
+                globalThis.AvisosDuelo.front(ctx,wv.x*world-view.camX,wv.y*world-view.camY,
+                    r,Berserker.waveHalfWidth(this,state.player)*world,t)
+            } else {
+                ctx.strokeStyle = state.berserker ? `rgba(255, 70, 45, ${0.85 * (1 - t * 0.6)})` : `rgba(150, 70, 255, ${0.85 * (1 - t * 0.6)})`
+                ctx.lineWidth = (state.berserker ? 2 * Berserker.waveHalfWidth(this, state.player) : BOSS.wave.band * (this.reachK || 1)) * world
+                ctx.beginPath()
+                ctx.arc(wv.x * world - view.camX, wv.y * world - view.camY, r, 0, Math.PI * 2)
+                ctx.stroke()
+                ctx.strokeStyle = `rgba(255, 220, 255, ${0.6 * (1 - t)})`
+                ctx.lineWidth = Math.max(2, world * 0.003)
+                ctx.stroke()
+            }
         }
         ctx.restore()
     }
@@ -5735,7 +5874,11 @@ function drawBossBar() {
     ctx.fillStyle = 'rgba(255,255,255,.18)'
     ctx.fillRect(x, y, Math.round(w * ratio), Math.max(2, Math.round(h * 0.3)))
     ctx.fillStyle = 'rgba(255,255,255,.7)'
-    if (state.berserker) { for (const mark of [.33,.66]) ctx.fillRect(Math.round(x+w*mark)-1,y-2,2,h+4) } else if (!inv) ctx.fillRect(Math.round(x + w * BOSS.rageAt) - 1, y - 2, 2, h + 4) // la mitad: ahí se enfurece
+    if (state.berserker) {
+        for (const mark of [.33,.66]) ctx.fillRect(Math.round(x+w*mark)-1,y-2,2,h+4)
+        ctx.fillStyle = '#ffda6a'
+        ctx.fillRect(Math.round(x+w*Berserker.furyAt)-1,y-2,2,h+4)
+    } else if (!inv) ctx.fillRect(Math.round(x + w * BOSS.rageAt) - 1, y - 2, 2, h + 4)
     ctx.font = PIXEL_FONT(Math.round(label * 0.78))
     ctx.textAlign = 'center'
     ctx.textBaseline = 'bottom'
@@ -5762,7 +5905,12 @@ function drawBossBar() {
             } else if (now < b.evadeUntil) {
                 ctx.fillStyle='#82e7ff'
                 say(duelText('¡ESQUIVA!','DODGED!','ESQUIVA!','ESQUIVE !','回避！'),width/2,y-5)
-            } else say('BERSERKER · '+(phase ? phaseLabel+phase+' · '+Math.max(b.hp>0 ? 1 : 0,Math.ceil(ratio*100-1e-8))+' %' : duelText('PRESAGIO','OMEN','PRESSÁGIO','PRÉSAGE','開戦')),width/2,y-5)
+            } else {
+                const fury=phase===3 && ratio<=Berserker.furyAt
+                if(fury) ctx.fillStyle='#ffda6a'
+                const name=fury ? Berserker.furyTitle() : 'BERSERKER'
+                say(name+' · '+(phase ? phaseLabel+phase+' · '+Math.max(b.hp>0 ? 1 : 0,Math.ceil(ratio*100-1e-8))+' %' : duelText('PRESAGIO','OMEN','PRESSÁGIO','PRÉSAGE','開戦')),width/2,y-5)
+            }
         } else say(`${BOSS.icon} ${BOSS.name.toUpperCase()}${rage}`,width/2,y-5)
     }
     ctx.restore()
@@ -5806,7 +5954,7 @@ function updateMatchTimer(now) {
     if (Math.abs(now - (state.hudAt ?? -1e9)) < HUD_EVERY_MS) return
     state.hudAt = now
     // Andres v0.27: la Demo también muestra el reloj (15:00, ver DEMO.matchMs), las ratas y el DPS/XP
-    const d = !m && state.demo && (!state.demo.manual || state.berserker) ? state.demo : null
+    const d = !m ? state.demo : null
     if (dom.matchHud) dom.matchHud.hidden = !m && !state.demo
     const t = m ? Math.max(0, now - m.at) : d ? Math.max(0, now - d.startAt) : 0
     const ng = state.ng ? ` · NG+${state.ng > 1 ? state.ng : ''}` : ''
@@ -6029,13 +6177,13 @@ function endTrial(now) {
     const lines = [
         L(messageKey`${BOSS.icon} You beat the ${m.finalName || BOSS.name} at ${fmtTime(m.bossDoneAt || now - m.at)} · Lv ${p.level} · ${state.kills} enemies defeated`, `${BOSS.icon} Venciste al ${m.finalName || BOSS.name} a los ${fmtTime(m.bossDoneAt || now - m.at)} · Lv ${p.level} · ${state.kills} enemigos derrotados`, `${BOSS.icon} ${fmtTime(m.bossDoneAt || now - m.at)}で${m.finalName || BOSS.name}を撃破 · Lv ${p.level} · 敵${state.kills}体撃破`),
         masterLine(),
-        L("You reached the end of the trial. The full game is in development and not for sale yet.", 'Llegaste al final de la prueba. El juego completo está en desarrollo y todavía no está a la venta.'),
+        duelText('Stage 1 · Praderas completado', 'Stage 1 · Meadows cleared', 'Fase 1 · Pradarias concluída', 'Niveau 1 · Prairies terminé', 'ステージ1・草原クリア'),
     ]
     dom.endText.replaceChildren(...lines.map((t) => Object.assign(document.createElement('p'), { textContent: t })))
     if (dom.revive) dom.revive.hidden = true
     dom.againButton.disabled = false
     dom.againButton.dataset.revive = ''
-    dom.againButton.textContent = L('Play the trial again', 'Jugar la prueba de nuevo')
+    dom.againButton.textContent = duelText('Volver a jugar', 'Play again', 'Jogar de novo', 'Rejouer', 'もう一度プレイ')
     dom.againButton.dataset.ng = '0'
     dom.matchEnd.hidden = false
     sound?.fanfare()
@@ -6291,10 +6439,11 @@ function navPass(size) {
     const b = Terrain.bounds()
     const map = Terrain.currentMap()
     const sk = Math.ceil(size / 0.01)
+    const grid = Terrain.MAPS[map].grid
     const hit = navCache.last.get(sk)
-    if (hit && hit.map === map && hit.x0 === b.x0 && hit.y0 === b.y0 && hit.x1 === b.x1 && hit.y1 === b.y1) return hit.res
+    if (hit && hit.map === map && hit.grid === grid && hit.x0 === b.x0 && hit.y0 === b.y0 && hit.x1 === b.x1 && hit.y1 === b.y1) return hit.res
     const g = navGrid()
-    const key = `${map}|${navKey(size)}|${b.x0},${b.y0},${b.x1},${b.y1}`
+    const key = `${map}${map === 'DARK' && Terrain.duelFloorActive() ? '+duel' : ''}|${navKey(size)}|${b.x0},${b.y0},${b.x1},${b.y1}`
     let pass = navCache.pass.get(key)
     if (!pass) {
         pass = new Uint8Array(g.rows * g.cols)
@@ -6309,7 +6458,7 @@ function navPass(size) {
         navCache.pass.set(key, pass)
     }
     const res = { g, pass }
-    navCache.last.set(sk, { map, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, res })
+    navCache.last.set(sk, { map, grid, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, res })
     return res
 }
 const navMod = (v, n) => ((v % n) + n) % n
@@ -6336,7 +6485,7 @@ const NAV_WARM_SIZES = [0.05, 0.06, 0.07, 0.08, 0.09, 0.1]
 function navWarm() {
     try {
         const map = Terrain.currentMap()
-        if (navCache.warmMap !== map) { navCache.warmMap = map; navCache.warmI = 0 }
+        if (navCache.warmGrid !== Terrain.MAPS[map].grid) { navCache.warmGrid = Terrain.MAPS[map].grid; navCache.warmI = 0 }
         if (navCache.warmI < NAV_WARM_SIZES.length) navPass(NAV_WARM_SIZES[navCache.warmI++])
     } catch (e) { /* sin mapa todavía */ }
 }
@@ -6673,7 +6822,7 @@ function demoHorde(now, w, crowd) {
     updateMatchTimer(now) // contador de ratas eliminadas
 }
 
-// ================= INVASIÓN DE TITANES (solo en la Demo automática) =================
+// ================= INVASIÓN DE TITANES (ABYSS manual y automática) =================
 /** Aviso, llegada de a uno y final de la invasión (ver DEMO.invasion). */
 function invasionRules(now) {
     const inv = state.invasion
@@ -7021,9 +7170,8 @@ function openGearPick() {
     const p = state.player
     if (!state.picks || !p || !dom.gearPick) return
     clearInput()
-    state.choice = rollGearChoices()
-    dom.gearCards.textContent = ''
-    state.choice.forEach((opt, i) => {
+    const choice = state.choice = rollGearChoices()
+    const cards = choice.map((opt, i) => {
         const slot = GEAR_SLOTS[opt.slot]
         const lv = gearLv(p, opt.slot) + 1
         const btn = document.createElement('button')
@@ -7035,24 +7183,24 @@ function openGearPick() {
             + `<span class="gear-icon">${slot.icon}</span>`
             + `<span class="gear-name">${slot.label} ${lv > 1 ? `Lv ${lv}` : ''}</span>`
             + `<span class="gear-note">${slot.text(gearValue(p, opt.slot, lv), lv)}${lv > 1 ? L(' (upgrade)', ' (mejora)') : L(' (new)', ' (nueva)')}</span>`
-        btn.addEventListener('click', () => { if (!afkOn()) pickGear(i) }) // en AFK elige el caballero
-        dom.gearCards.appendChild(btn)
+        btn.addEventListener('click', () => { if (state.choice === choice && !afkOn()) pickGear(i) })
+        return btn
     })
+    dom.gearCards.replaceChildren(...cards)
     ascensionTitle(L('Level', 'Nivel', 'レベル') + ' ' + p.level, afkOn(), state.picks)
     dom.gearPick.hidden = false
-    unrollPick()
-    dom.gearCards.firstChild?.focus?.()
-}
-
-// v0.30 (Andres: animación más fluida): al abrir, las varillas del pergamino salen desde el medio; el CSS necesita
-// saber la mitad del alto del papel para arrancarlas juntas
-function unrollPick() {
-    const box = dom.gearPick?.querySelector('.gear-pick-box')
-    if (box) box.style.setProperty('--half', `${Math.round(box.offsetHeight / 2)}px`)
+    // El panel ya no necesita medir el viejo pergamino. Dejar el foco
+    // para el siguiente cuadro evita recalcularlo en mitad del combate.
+    if (!afkOn()) requestAnimationFrame(() => {
+        if (state.choice !== choice || state.options || dom.gearPick.hidden ||
+            dom.gearCards.contains?.(document.activeElement)) return
+        cards[0]?.focus?.({preventScroll:true})
+    })
 }
 
 function closeGearPick() {
     state.choice = null
+    if (dom.gearPulse && !dom.gearPulse.hidden) dom.gearPulse.hidden = true
     if (dom.gearPick) { dom.gearPick.hidden = true; dom.gearPick.style.removeProperty('--blood'); dom.gearPick.classList.remove('is-god') }
 }
 
@@ -7066,7 +7214,8 @@ function pickGear(i) {
     fitGearHp(p)
     state.picks = Math.max(0, state.picks - 1)
     sound?.upgrade?.()
-    closeGearPick()
+    // En una cadena solo cambia el contenido, sin cerrar el panel ni reanudar el combate.
+    if (!state.picks) closeGearPick()
     updateGearBar()
     const slot = GEAR_SLOTS[opt.slot]
     const lv = p.gear[opt.slot]
@@ -7186,7 +7335,7 @@ function drawFood(view) {
 /** Pone una arena sin animación (al empezar una partida). */
 function setArena(mapId) {
     state.mapId = Terrain.setMap(mapId)
-    if (dom.canvas?.width) state.world = worldScale(dom.canvas.width, dom.canvas.height, undefined, state.camK || 1, Boolean(state.camFree)) // misma cámara en todos los mapas y modos
+    if (dom.canvas?.width) state.world = worldScale(dom.canvas.width, state.duelFramingHeight || dom.canvas.height, undefined, state.camK || 1, Boolean(state.camFree)) // misma cámara en todos los mapas y modos
     state.mapTransition = null
     paintFrame(false)
 }
@@ -7195,7 +7344,7 @@ function setArena(mapId) {
 function paintFrame(flash) {
     const wrap = document.querySelector('.map-wrap')
     if (!wrap) return
-    wrap.dataset.arena = themeOf(state.mapId)
+    wrap.dataset.arena = state.mapId === 'DARK' && Terrain.duelFloorActive() ? 'COURT' : themeOf(state.mapId)
     menuBackground.refresh() // el fondo de la página pasa a ser el mapa de la partida
     wrap.classList.remove('frame-warn')
     delete wrap.dataset.next
@@ -7213,7 +7362,7 @@ function changeMap(mapId, now, champs) {
     if (!Terrain.MAPS[mapId] || mapId === state.mapId) return
     const from = state.mapId
     state.mapId = Terrain.setMap(mapId)
-    if (dom.canvas?.width) state.world = worldScale(dom.canvas.width, dom.canvas.height, undefined, state.camK || 1, Boolean(state.camFree)) // misma cámara en todos los mapas y modos
+    if (dom.canvas?.width) state.world = worldScale(dom.canvas.width, state.duelFramingHeight || dom.canvas.height, undefined, state.camK || 1, Boolean(state.camFree)) // misma cámara en todos los mapas y modos
     state.mapTransition = { from, to: mapId, at: now }
     paintFrame(true)
     for (const c of champs) {
@@ -7291,7 +7440,7 @@ function castUltimate(c, now) {
  *  rueda solo, y también si tocás 🌀, igual que ⚡ tira la ultimate (Andres: que esté el botón). */
 function roll(now = clock()) {
     const p = state.player
-    if (!p || p.dead || !inArena() || state.choice || state.options || introHold()) return
+    if (!p || p.dead || !inArena() || state.choice || state.options || state.over || introHold()) return
     if (now < (p.nextRollAt || 0) || hexed(p, 'WATER', now)) return // congelado: no rueda
     if (hasDash(p)) {
         if (!lightningDash(p, p.face ?? Math.PI / 2, now)) return
@@ -7322,12 +7471,14 @@ function updateRollButton(now) {
 function useUltimate() {
     const p = state.player
     const now = clock()
-    if (!p || state.choice || state.options || introHold() || !Combat.canUltimate(p, now)) return
+    if (!p || state.choice || state.options || state.over || introHold() || !Combat.canUltimate(p, now)) return
     castUltimate(p, now)
 }
 
 // ================= 3. MAPA =================
 function resizeCanvas() {
+    if (globalThis.PhoneView?.blocked) return
+    if (state.choice) state.choice.drawn = false
     state.pendingCanvasResize = false
     topLayout = null
     badgeAt = -Infinity
@@ -7342,38 +7493,37 @@ function resizeCanvas() {
         free = window.innerHeight - (wrap.getBoundingClientRect().top - previousInset) - below - 12 - 6 // 6: bordes del mapa
     }
     const rk = state.renderK || 1 // ?bench=1: prueba con menos resolución (el lienzo se estira a su tamaño de siempre)
-    const available = Math.max(200, Math.floor(free))
-    // en la compu, en ventana, el mapa llega hasta las líneas amarillas de Andres (VIEW.maxAspect): más angosto y centrado.
-    const wide = Math.floor(window.innerWidth - 30)
     const touch = Boolean(window.matchMedia?.('(pointer: coarse)').matches)
-    // en pantalla completa (F11 o el botón) queda como estaba: ahí a Andres le gusta el mapa a lo ancho.
-    // Con el zoom del navegador (67%) innerHeight crece en px y parecía pantalla completa: se mira el tamaño de la ventana
-    // (outer, que no cambia con el zoom) y el modo de pantalla, nunca innerWidth/innerHeight.
-    const full = Boolean(document.fullscreenElement) || Boolean(window.matchMedia?.('(display-mode: fullscreen)').matches)
-        || (window.outerHeight >= (window.screen?.height ?? Infinity) - 1 && window.outerWidth >= (window.screen?.width ?? Infinity) - 1)
-    const cssWidth = Math.max(240, touch || full ? wide : Math.min(wide, Math.round(available * VIEW.maxAspect)))
-    // La vista de referencia mide ~8:13. Limitar el lienzo real evita dibujar una franja que no se verá.
-    const portraitDuel = state.duelLayout && (touch || window.TITAN_ANDROID) && window.innerHeight > window.innerWidth
-    const cssHeight = portraitDuel ? Math.min(available, Math.round(cssWidth * 13 / 8)) : available
+    const pc = !window.TITAN_ANDROID && !globalThis.PhoneView?.isPhone?.(window)
+        && (!touch || /Windows|CrOS|X11/.test(window.navigator?.userAgent || ''))
+    // El marco usa 4 px a cada lado dentro de un máximo de 100vw - 24px.
+    const available = Math.max(pc ? 1 : 200, Math.floor(free))
+    const fitted = Math.max(1,Math.min(available,Math.floor((window.innerWidth-32)*VIEW.pcHeight/VIEW.pcWidth)))
+    const cssWidth = pc ? Math.round(fitted*VIEW.pcWidth/VIEW.pcHeight) : Math.max(240, Math.floor(window.innerWidth-30))
+    // En teléfonos verticales ampliamos solo el recorte visible (8:13 → 7:12).
+    // El alcance de cámara y la formación de la horda conservan sus medidas anteriores.
+    const portraitDuel = !pc && state.duelLayout && window.innerHeight > window.innerWidth
+    const baseHeight = portraitDuel ? Math.min(available, Math.round(cssWidth * 13 / 8)) : available
+    const phoneDuel = portraitDuel && (globalThis.PhoneView?.isPhone?.(window) ?? window.innerWidth < 600)
+    const cssHeight = pc ? fitted : phoneDuel ? Math.min(available, Math.round(cssWidth * 12 / 7)) : baseHeight
+    state.duelFramingHeight = cssHeight > baseHeight ? Math.round(baseHeight * rk) : 0
     const inset = Math.floor((available - cssHeight) / 2)
     if (inset !== previousInset) style?.setProperty('--duel-inset', inset + 'px')
     // Asignar incluso el mismo ancho o alto borra el lienzo. Aplicar solo las medidas finales que cambiaron.
-    const width = Math.round(cssWidth * rk)
-    const height = Math.round(cssHeight * rk)
-    const styleWidth = rk === 1 ? '' : `${cssWidth}px`
-    const styleHeight = rk === 1 ? '' : `${cssHeight}px`
+    const width = Math.round((pc ? VIEW.pcWidth : cssWidth) * rk)
+    const height = Math.round((pc ? VIEW.pcHeight : cssHeight) * rk)
+    const styleWidth = !pc && rk === 1 ? '' : `${cssWidth}px`
+    const styleHeight = !pc && rk === 1 ? '' : `${cssHeight}px`
     const canvas = dom.canvas
     if (canvas.style.width !== styleWidth) canvas.style.width = styleWidth
     if (canvas.style.height !== styleHeight) canvas.style.height = styleHeight
     if (canvas.width !== width) canvas.width = width
     if (canvas.height !== height) canvas.height = height
-    // Andres: en ventana la cámara un poco más lejos, como la veía con el zoom de Chrome al 67% (VIEW.windowK);
-    // pantalla completa y celulares quedan igual
-    state.cssAt = null // v0.33: la escala de la página se vuelve a medir en el próximo cuadro
-    state.camK = touch || full ? 1 : VIEW.windowK
-    // en la compu se ve lo mismo del mapa con cualquier zoom del navegador (nadie gana viendo más alejando el zoom)
-    state.camFree = !touch
-    state.world = worldScale(dom.canvas.width, dom.canvas.height, undefined, state.camK || 1, Boolean(state.camFree))
+    state.cssAt = null
+    state.cssScale = cssWidth / width
+    state.camK = 1
+    state.camFree = pc
+    state.world = worldScale(dom.canvas.width, state.duelFramingHeight || dom.canvas.height, undefined, state.camK || 1, Boolean(state.camFree))
 }
 
 // Un aviso (eliminación, subida de nivel) se muestra unos segundos y luego vuelve el estado normal
@@ -7383,6 +7533,7 @@ function showMapMessage(text, ms = 3000) {
 }
 
 function arenaStatus() {
+    if (state.berserker) return duelText('Atrio del Titán', 'Titan Court', 'Átrio do Titã', 'Parvis du Titan', '巨人の広場')
     const { icon, label } = ARENAS[state.mapId]
     return L(messageKey`${icon} ${label} arena`, `${icon} Arena: ${label}`, `${icon} ${label}のアリーナ`)
 }
@@ -7411,6 +7562,68 @@ function resumeMap() {
 }
 
 
+// Medición exclusiva de la DEMO de ABYSS. Usar el reloj del juego para
+// situar las invasiones y los intervalos reales de rAF para medir los tirones.
+function recordAbyss(b, ts, cpu) {
+    const inv = state.invasion
+    const now = ts - state.pausedMs
+    const phase = inv.active ? 2 : inv.warnAt != null ? 1 : now < inv.pressureUntil ? 3 : 0
+    let alive = 0, titans = 0
+    for (const e of state.enemies) {
+        if (!e.foe || e.dead) continue
+        alive++
+        if (e.invader) titans++
+    }
+    b.peakAlive = Math.max(b.peakAlive, alive)
+    b.peakTitans = Math.max(b.peakTitans, titans)
+    b.peakPainted = Math.max(b.peakPainted, b.painted)
+    b.kills = state.kills
+    b.art = state.demo.art
+    if (inv.n > b.invasionCount) {
+        b.invasionCount = inv.n
+        b.events.push({type:'invasion', number:inv.n, time:now - state.demo.startAt})
+    }
+    if (b.firstCpu == null) { b.firstCpu = cpu; b.firstQuality = quality.level }
+    const previous = b.last, ms = ts - previous
+    b.last = ts
+    if (previous && ms > 0) {
+        b.elapsed += ms
+        if (!b.peakJS || ms > b.peakJS.ms) b.peakJS = {ms, before:b.prevCpu, after:cpu}
+        if (b.samples.length < 60000) b.samples.push({
+            ms, cpu, phase, alive, titans, painted:b.painted, at:b.elapsed, wave:inv.n,
+            quality:quality.level, cap:quality.cap, update:b.updateMs, draw:b.drawMs
+        })
+        else b.truncated = true
+    }
+    b.prevCpu = cpu
+}
+
+// Praderas usa su propio reloj y agrupa los cuadros por encuentro. No registra
+// nombres ni entradas del jugador. No se mezclan las pausas ni los cofres.
+function recordMeadow(b, ts, cpu) {
+    const match = state.match
+    b.kills = state.kills
+    b.level = state.player.level
+    b.revives = match.revives || 0
+    if (b.firstCpu == null) { b.firstCpu = cpu; b.firstQuality = quality.level }
+    if (match.rank !== b.rank) {
+        b.rank = match.rank
+        b.events.push({type:'reflection', number:b.rank, time:ts-state.pausedMs-match.at})
+    }
+    const ms = ts-b.last
+    if (b.last && ms > 0) {
+        b.elapsed += ms
+        if (!b.peakJS || ms > b.peakJS.ms) b.peakJS = {ms, before:b.prevCpu, after:cpu}
+        if (b.samples.length < 60000) b.samples.push({
+            ms, cpu, phase:b.rank, at:b.elapsed, quality:quality.level,
+            cap:quality.cap, update:b.updateMs, draw:b.drawMs
+        })
+        else b.truncated = true
+    }
+    b.last = ts
+    b.prevCpu = cpu
+}
+
 function gameLoop(ts) {
     // v0.33: en el celular, como mucho 60 cuadros por segundo (o 30 si no da), parejos (ver QUALITY)
     if (quality.skip(ts)) {
@@ -7422,17 +7635,36 @@ function gameLoop(ts) {
         try { gameStep(ts) } finally { BENCH.frame(ts, performance.now() - t0) }
         return
     }
-    const duelStart = state.berserker ? performance.now() : 0
+    const abyss = state.abyssReport
+    const stage = state.stageReport
+    const run = abyss || stage
+    const profile = state.berserker || run
+    const duelStart = profile ? performance.now() : 0
+    if (profile) {
+        profile.updateMs = 0
+        profile.drawMs = 0
+    }
+    const measuring = run && !state.options && !state.over && !state.choice && !state.player.dead &&
+        !document.hidden && !globalThis.PhoneView?.blocked && !introHold()
+    if (abyss) {
+        abyss.painted = 0
+        abyss.measuring = measuring
+    }
+    if (run && !measuring) run.last = 0
     const duelActive = state.berserker && !state.over && !state.options && !document.hidden && !introHold()
     if (state.berserker && !duelActive) state.berserker.last=0
     gameStep(ts)
-    if (duelActive && !state.over) Berserker.frame(ts, performance.now() - duelStart)
+    if (duelActive && !state.over && !state.berserker.ending) Berserker.frame(ts, performance.now() - duelStart)
+    if (measuring && abyss && abyss === state.abyssReport) recordAbyss(abyss, ts, performance.now() - duelStart)
+    if (measuring && stage && stage === state.stageReport) recordMeadow(stage, ts, performance.now() - duelStart)
 
 }
 function gameStep(ts) {
+    const profile = state.berserker || state.abyssReport || state.stageReport
     // eligiendo una pieza: la partida queda quieta (el reloj del juego no avanza) y solo se redibuja
     // cartel del mapa al empezar: igual, quieta hasta que termina (introHold)
     if (state.choice || state.options || state.over || introHold() || ts < (state.hitstopUntil || 0)) {
+        globalThis.ControlesPC?.pause(state)
         // El combate queda quieto, pero el pulso sigue a la pista durante la elección.
         if (state.choice && !state.options && !state.over && !document.hidden) {
             lowHpRules(state.lastFrame - state.pausedMs, ts)
@@ -7453,8 +7685,13 @@ function gameStep(ts) {
         }
         state.pausedMs += ts - state.lastFrame
         state.lastFrame = ts
-        // La pausa y los resultados congelan el combate. Al girar, redibujar una vez para ajustar el panel.
-        if (!state.berserker || (!state.options && !state.over) || state.pendingCanvasResize) draw()
+        // Basta un fotograma de la arena mientras se elige equipo. Al cambiar
+        // el tamaño hay que recomponer el fondo aunque el combate esté quieto.
+        if (state.pendingCanvasResize || (!state.choice?.drawn && (!profile || (!state.options && !state.over)))) {
+            const beforeDraw = profile ? performance.now() : 0
+            draw()
+            if (profile) profile.drawMs = performance.now() - beforeDraw
+        }
         state.rafId = requestAnimationFrame(gameLoop)
         return
     }
@@ -7462,7 +7699,7 @@ function gameStep(ts) {
     quality.frame(ts - state.lastFrame, ts) // v0.31: en el celular, si va lento, baja los brillos (ver QUALITY)
     const dt = Math.min((ts - state.lastFrame) / 1000, 0.05)
     state.lastFrame = ts
-    const t0 = PERF.on ? performance.now() : 0
+    const t0 = (PERF.on || profile) ? performance.now() : 0
 
     const p = state.player
     if (state.match?.winAt) {
@@ -7476,6 +7713,7 @@ function gameStep(ts) {
     // Demo automática (Andres): juega con la IA del AFK Experto, pero se va poniendo torpe y cae a los pocos minutos
     if (state.demo && !state.demo.manual && (!state.berserker || (state.berserker.phase && !state.berserker.ending))) afkThink(now, state.demo.bot, state.berserker ? {...afkCfg('expert'), ultNear:1, ultLateMs:120, roll:.96} : demoBotCfg(now))
     {
+        const pad=globalThis.ControlesPC?.play(!p.dead && !afkOn() && (!state.demo || state.demo.manual) && !state.berserker?.ending)
         let dx = (state.pressed.has('right') ? 1 : 0) - (state.pressed.has('left') ? 1 : 0)
         let dy = (state.pressed.has('down') ? 1 : 0) - (state.pressed.has('up') ? 1 : 0)
         let push = 1 // cuánto empujás el joystick táctil (1 con el teclado)
@@ -7483,9 +7721,16 @@ function gameStep(ts) {
             dx = state.stick.x
             dy = state.stick.y
             push = state.stick.push
+        } else if (!dx && !dy && (pad?.x || pad?.y)) {
+            dx=pad.x
+            dy=pad.y
+            push=Math.min(1,Math.hypot(dx,dy))
         }
         const len = Math.hypot(dx, dy) || 1
         if (dx || dy) p.face = Math.atan2(dy, dx) // recuerda hacia dónde miraste por última vez
+        // Leer primero el rumbo para que dirección y A en el mismo cuadro salgan hacia el lado correcto.
+        if (pad?.slide) roll(now)
+        if (pad?.skill) useUltimate()
         const speed = SPEED * (1 + gearBonus(p, 'boots')) * flightSpeedK(p) * hexSpeed(p, now) * push
         p.vx = (dx / len) * speed
         p.vy = (dy / len) * speed
@@ -7524,7 +7769,13 @@ function gameStep(ts) {
     demoGodRules(now)
     if (PERF.on) PERF.add('update', performance.now() - t0)
 
+    // Medir solo el trabajo síncrono. El navegador puede rasterizar más tarde.
+    const beforeDraw = profile ? performance.now() : 0
     draw()
+    if (profile) {
+        profile.updateMs = beforeDraw - t0
+        profile.drawMs = performance.now() - beforeDraw
+    }
     updateMapStatus()
     updateUltimateButton(now)
     updateXpBar()
@@ -7672,7 +7923,41 @@ function lowHpRules(now, pulseTime = now) {
     lo.pulseTime = pulseTime
     if (lo.on) heartCycle(lo, pulseTime, hp, music.crisisTime || 0)
     else { lo.at = null; lo.rise = 0; lo.tint = 0 }
-    if (state.choice && !lo.on) dom.gearPick.style.removeProperty('--blood')
+    if (state.choice && !state.choice.god) updateGearPulse(lo)
+    else if (state.choice && !lo.on) dom.gearPick.style.removeProperty('--blood')
+}
+
+// La alerta de las cartas y la del mapa siguen el mismo latido, incluso
+// cuando el reloj del combate está detenido.
+function lowHpPulse(lo) {
+    const d = lo.depth ?? 0, rise = lo.tint || 0
+    const elapsed = lo.pulseTime - (lo.at ?? lo.pulseTime)
+    const wave = t => t < 0 ? 0 : Math.min(1, t / 58) * Math.exp(-Math.max(0,t-58) / 148)
+    const beat = ringStill() ? 0.35 : wave(elapsed) + 0.68 * wave(elapsed - (lo.echo ?? 200))
+    const pressure = (1 - rise) * (0.56 * d) + rise * (0.78 + 0.22 * d)
+    const edge = Math.max(LOW_HP.clear, 0.79 - 0.44 * pressure - 0.095 * beat)
+    return {beat, pressure, edge}
+}
+function updateGearPulse(lo) {
+    if (!lo.on) {
+        if (dom.gearPulse && !dom.gearPulse.hidden) dom.gearPulse.hidden = true
+        return
+    }
+    if (!dom.gearPulse) {
+        const layer = dom.gearPulse = document.createElement('div')
+        layer.className = 'gear-pulse'
+        layer.setAttribute('aria-hidden', 'true')
+        dom.gearPick.appendChild(layer)
+    }
+    const layer = dom.gearPulse
+    if (layer.hidden) layer.hidden = false
+    const {beat, pressure, edge} = lowHpPulse(lo)
+    // El degradado solo cambia con la gravedad de la alerta. Para cada
+    // latido el navegador puede componer la misma textura a otra escala.
+    const inner = Math.max(LOW_HP.clear, 0.79 - 0.44 * pressure - 0.095)
+    layer.style.setProperty('--clear', Math.round(65 * inner) + '%')
+    layer.style.opacity = (0.28 + 0.42 * pressure + 0.18 * beat).toFixed(3)
+    layer.style.transform = 'scale(' + Math.max(1, edge / inner).toFixed(3) + ')'
 }
 /** Bordes rojos con poca vida: más adentro cuanto menos vida, latiendo (quieto con "reducir movimiento"). */
 function drawLowHp({ time }) {
@@ -7681,7 +7966,6 @@ function drawLowHp({ time }) {
     const flash = time - (state.hurtFlashAt ?? -1e9)
     if (!p || (!lo?.on && flash > LOW_HP.flashMs)) return
     const { width, height } = dom.canvas
-    const still = ringStill()
     // se dibuja en un óvalo del tamaño de la pantalla (radio 1 = el borde de arriba y los de los costados), así el rojo
     // entra parejo desde los cuatro bordes también en pantallas anchas
     ctx.save()
@@ -7697,14 +7981,9 @@ function drawLowHp({ time }) {
         ctx.fillRect(-1.5, -1.5, 3, 3)
     }
     if (lo?.on) {
-        const d = lo.depth ?? 0
         const rise = lo.tint || 0
-        const elapsed = lo.pulseTime - (lo.at ?? lo.pulseTime)
-        const wave = t => t < 0 ? 0 : Math.min(1, t / 58) * Math.exp(-Math.max(0,t-58) / 148)
-        const beat = still ? 0.35 : wave(elapsed) + 0.68 * wave(elapsed - (lo.echo ?? 200))
-        const pressure = (1 - rise) * (0.56 * d) + rise * (0.78 + 0.22 * d)
-        const edge = Math.max(LOW_HP.clear, 0.79 - 0.44 * pressure - 0.095 * beat)
-        if (state.choice) {
+        const {beat, pressure, edge} = lowHpPulse(lo)
+        if (state.choice?.god) {
             dom.gearPick.style.setProperty('--blood', (0.28 + 0.42 * pressure + 0.18 * beat).toFixed(3))
             dom.gearPick.style.setProperty('--clear', Math.round(65 * edge) + '%')
         }
@@ -8117,7 +8396,11 @@ function drawArenaFrame(mapId, view) {
     const fw = Math.ceil(W), fh = Math.ceil(H)
     for (let y = y0; y < dom.canvas.height; y += H) for (let x = x0; x < dom.canvas.width; x += W) {
         const tx=Math.round(x),ty=Math.round(y)
-        if(!state.berserker) { ctx.drawImage(frame,tx,ty,fw,fh); continue }
+        if(!state.berserker) {
+            ctx.drawImage(frame,tx,ty,fw,fh)
+            if (mapId === 'MEADOW') globalThis.Praderas16?.draw(ctx,frame,tx,ty,fw,fh,view.time)
+            continue
+        }
         // El fondo se repite. En el alejamiento solo se rasteriza la porción visible de cada mosaico.
         const left=Math.max(0,tx), top=Math.max(0,ty)
         const w=Math.min(dom.canvas.width,tx+fw)-left,h=Math.min(dom.canvas.height,ty+fh)-top
@@ -8256,7 +8539,7 @@ function draw() {
     state.drawCount = (state.drawCount || 0) + 1 // el contador de FPS cuenta estos (ver fpsMeter)
     const { width, height } = dom.canvas
     const p = state.player
-    const world = (state.world || worldScale(width, height, undefined, state.camK || 1, Boolean(state.camFree))) * (state.berserker?.zoom || 1)
+    const world = (state.world || worldScale(width, state.duelFramingHeight || height, undefined, state.camK || 1, Boolean(state.camFree))) * (state.berserker?.zoom || 1)
     // tu campeón queda siempre en el centro, también en los bordes: afuera de la arena se ve el vacío
     // temblor chiquito cuando cae un rayo del cielo
     const shook = clock() - (state.shakeAt ?? -1e9)
@@ -8273,22 +8556,30 @@ function draw() {
         frame: ++state.frame,
         cssScale: cssScaleNow(width, performance.now()), // v0.33: medida al cambiar el tamaño y cada 1 s (leerla en cada cuadro obligaba a acomodar la página)
     }
+    const measureDraw = state.berserker || (state.abyssReport?.measuring && state.abyssReport)
+    const first = measureDraw && measureDraw.firstCpu == null && !measureDraw.firstDraw
+    const startDraw = first ? performance.now() : 0
     drawOutside(view)
     drawArena(view)
     drawArenaEdge(view)
+    const arenaEnd = first ? performance.now() : 0
     Terrain.MAPS[state.mapId].bridges.forEach((b) => drawBridge(b, view))
     drawFood(view)
     drawGems(view)
     drawLoot(view)
     if (state.berserker) Berserker.drawWaveEdges(view)
+    const startFoes = first ? performance.now() : 0
     drawFoes(view)
+    const endFoes = first ? performance.now() : 0
     // El cuerpo enorme del titán no puede ocultar el área de daño.
     if (state.berserker && !state.berserker.ending) {
         const t=state.berserker.titan
         t.drawTelegraph(view,Math.round((t.x+t.size/2)*world-view.camX),Math.round((t.y+t.size*.95)*world-view.camY))
     }
     drawBlades(view)
+    const startHero = first ? performance.now() : 0
     p.draw('#ffd34d', view)
+    const endHero = first ? performance.now() : 0
     drawProjectiles(view)
     drawStrikes(view)
     drawShadowKnight(view)
@@ -8300,7 +8591,15 @@ function draw() {
     drawBlind(view)
     drawDamageNumbers(view)
 
-    if (state.berserker) Berserker.indicator(view)
+    if (state.berserker) {
+        Berserker.indicator(view)
+        const t=state.berserker.titan
+        if (!state.berserker.ending && t.attack && globalThis.AvisosDuelo) {
+            const h=SIZE*world*SPRITE_ZOOM*SHEET.hK*t.drawK
+            const rise=typeof BridgeTitan==='undefined' ? SHEET.feet*h : BridgeTitan.pixelSize(h,t)*112
+            globalThis.AvisosDuelo.signal(ctx,t,p,view,rise)
+        }
+    }
     drawLowHp(view) // debajo del minimapa, los carteles y los textos de arriba
     drawMinimap(view)
     placeTopBadge(view.time)
@@ -8309,9 +8608,15 @@ function draw() {
     drawBossIntro()
     drawHurtNumbers(view)
     drawMapIntro()
+    if (state.choice && !state.choice.god) state.choice.drawn = true
     // quita del DOM a los campeones que ya no están en el mapa
     for (const el of [...dom.sprites.children]) {
         if (el._frame !== view.frame) el.remove()
+    }
+    if (first) {
+        const arena=arenaEnd-startDraw, foes=endFoes-startFoes, hero=endHero-startHero
+        const other=Math.max(0,performance.now()-startDraw-arena-foes-hero)
+        measureDraw.firstDraw={arena,foes,hero,other}
     }
 }
 
@@ -8393,8 +8698,8 @@ function setupControls() {
             if (KEY_DIRS[e.key] || isSpace(e)) e.preventDefault()
             return
         }
-        // AFK: el caballero juega solo toda la partida; las teclas de juego no hacen nada (Esc sí abre el menú)
-        if (afkOn() && inArena() && (KEY_DIRS[e.key] || isSpace(e) || e.key === 'Shift' || /^[1-3]$/.test(e.key))) {
+        // En los modos de observación el bot controla al Paladín. Esc sigue abriendo Opciones.
+        if ((afkOn() || (state.abyssReport && !state.abyssReport.manual)) && inArena() && (KEY_DIRS[e.key] || isSpace(e) || e.key === 'Shift' || /^[1-3]$/.test(e.key))) {
             e.preventDefault()
             return
         }
@@ -8436,14 +8741,14 @@ function setupControls() {
 
     dom.ultimateButton.addEventListener('pointerdown', (e) => {
         e.preventDefault() // no toma el foco, así Espacio sigue siendo el ultimate
-        if (afkOn()) return // en AFK lo maneja el caballero
+        if (afkOn() || (state.abyssReport && !state.abyssReport.manual)) return // modo de observación
         useUltimate()
     })
     dom.ultimateButton.addEventListener('contextmenu', (e) => e.preventDefault())
     if (dom.rollButton) {
         dom.rollButton.addEventListener('pointerdown', (e) => {
             e.preventDefault()
-            if (afkOn()) return
+            if (afkOn() || (state.abyssReport && !state.abyssReport.manual)) return
             roll()
         })
         dom.rollButton.addEventListener('contextmenu', (e) => e.preventDefault())
@@ -8468,9 +8773,12 @@ function setupControls() {
     // Esperar al próximo dibujo del juego evita borrar el lienzo después de pintar o durante la pausa.
     const pointer = window.matchMedia?.('(pointer: coarse)')
     window.addEventListener('resize', () => {
-        if (!screens.map.classList.contains('is-active')) return
+        if (!screens.map.classList.contains('is-active') || globalThis.PhoneView?.blocked) return
         if (pointer?.matches || (state.duelLayout && window.TITAN_ANDROID)) state.pendingCanvasResize = true
-        else resizeCanvas()
+        else {
+            resizeCanvas()
+            if (state.choice || state.options || state.over) state.pendingCanvasResize = true
+        }
     })
 }
 
@@ -8513,7 +8821,6 @@ const secretCard = (mode, need, keys, openIcon) => (() => {
         },
     }
 })()
-const secretDemo = secretCard('demoplay', SECRET.taps, 'mode.demoplay', '🎮')
 const secretFull = secretCard('full', VIP.taps, 'mode.full', '👑')
 
 /** Tarjeta que solo avisa algo al tocarla y después vuelve a su texto. */
@@ -8570,15 +8877,64 @@ const menuBackground = (() => {
     const canvas = $('bg-arena')
     // los mapas que se juegan hoy y un pueblito (Andres: adelanto de los Pueblos que vienen); las arenas viejas por elemento ya no
     // Andres: arranca por el pueblo, después Praderas (mapa 1) y después la oscuridad, y vuelve a empezar
-    const order = globalThis.VillageArt ? ['VILLAGE', 'MEADOW', 'DARK'] : ['MEADOW', 'DARK']
+    const order = globalThis.VillageArt ? ['VILLAGE', 'MEADOW', 'DARK'] : ['DARK', 'MEADOW']
     const SHOW_MS = 6000
     const SWITCH_MS = 1200
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')
     let index = 0
+    let target = null
     let since = performance.now()
     let raf = null
     let last = ''
     let bg = canvas?.getContext('2d')
+    let meadowFrames = null
+    let meadowLoad = null
+
+    // Las cuatro fases completas se comparten entre menú y partida. Así
+    // Nueva partida evita generar los 1,76 millones de píxeles al primer toque.
+    async function loadMeadow() {
+        const lights = Boolean(xmasLights())
+        const key = arenaFrameKey('MEADOW',lights)
+        if (arenaFramesCache[key]) return arenaFramesCache[key]
+        if (globalThis.Praderas16) {
+            const hd = await globalThis.Praderas16.load(lights).catch(() => null)
+            if (hd) return arenaFramesCache[key] ||= [hd]
+        }
+        const atlas = new Image()
+        atlas.decoding = 'async'
+        atlas.src = lights ? './assets/lobby/meadow-lights.png?v=40809' : './assets/lobby/meadow.png?v=40809'
+        if (typeof atlas.decode === 'function') await atlas.decode()
+        else if (!atlas.complete) await new Promise((resolve, reject) => {
+            atlas.onload = resolve
+            atlas.onerror = reject
+        })
+        const w = 795, h = 555
+        if (atlas.naturalWidth !== 2 * w || atlas.naturalHeight !== 2 * h) throw new Error('Atlas de Praderas incompatible')
+        const frames = []
+        for (let phase = 0; phase < ARENA_FRAMES; phase++) {
+            const frame = document.createElement('canvas')
+            frame.width = w
+            frame.height = h
+            frame.getContext('2d').drawImage(atlas, (phase % 2) * w, (phase >> 1) * h, w, h, 0, 0, w, h)
+            frames.push(frame)
+        }
+        return arenaFramesCache[key] ||= frames
+    }
+
+    function prepareMeadow() {
+        if (!meadowLoad) meadowLoad = loadMeadow().catch(async () => {
+            // Un cliente con el atlas viejo todavía puede reconstruir el suelo.
+            await arenaPrep('MEADOW')
+            return getArenaFrames('MEADOW')
+        }).then(frames=>{meadowFrames=frames})
+        return meadowLoad
+    }
+
+    function nextIndex() {
+        const next = (index + 1) % order.length
+        // Si la imagen tarda o falla, saltar Praderas sin generarla en el hilo principal.
+        return order[next] === 'MEADOW' && !meadowFrames ? (next + 1) % order.length : next
+    }
 
     function resize() {
         if (!canvas) return
@@ -8595,7 +8951,8 @@ const menuBackground = (() => {
     // sobra alrededor del centro). Para que no salte de a un pixel del mapa, la parte entera mueve el recorte
     // y el resto se corre en pantalla.
     function paint(mapId, phase, drift = null) {
-        const frames = getArenaFrames(mapId)
+        if (mapId === 'MEADOW' && !meadowFrames) mapId = 'DARK'
+        const frames = mapId === 'MEADOW' ? meadowFrames : getArenaFrames(mapId)
         const frame = frames[phase % frames.length]
         const { width, height } = canvas
         // mismo zoom de cámara que el juego; el pueblito se ve a la misma escala que la pradera
@@ -8725,11 +9082,14 @@ const menuBackground = (() => {
         const still = reduced?.matches
         const t = now - since
         if (t >= SHOW_MS + SWITCH_MS) {
-            index = (index + 1) % order.length
+            index = target ?? nextIndex()
+            target = null
             since = now
         }
         const k = (now - since - SHOW_MS) / SWITCH_MS // 0..1 durante el cambio
-        const switching = k >= 0 && k < 1
+        // El destino queda fijo durante toda la transición aunque termine la descarga.
+        if (k >= 0 && target === null) target = nextIndex()
+        const switching = k >= 0 && k < 1 && target !== index
         const phase = still ? 0 : Math.floor(now / ARENA_FRAME_MS)
         // con la cámara paseando se redibuja a ~30 cuadros por segundo; con "reducir movimiento", quieta
         const drift = still ? null : driftAt(now)
@@ -8742,7 +9102,7 @@ const menuBackground = (() => {
             if (order[index] === 'VILLAGE' && !switching) drawChant(view, now, still)
             else chant.until = Math.min(chant.until, now)
             if (switching) {
-                const next = order[(index + 1) % order.length]
+                const next = order[target]
                 const ease = 1 - Math.pow(1 - k, 3)
                 const rgb = ArenaArt.ACCENT[themeOf(next)] || ArenaArt.ACCENT.NEUTRAL
                 if (still) {
@@ -8804,7 +9164,7 @@ const menuBackground = (() => {
         refresh()
     }
 
-    return { start, refresh }
+    return { start, refresh, prepareMeadow }
 })()
 
 // ================= SELECTOR DE NIVELES =================
@@ -9737,13 +10097,14 @@ function openOptions() {
 }
 
 function closeOptions() {
-    if (!state.options) return
-    if (state.berserker) {
+    if (!state.options || globalThis.PhoneView?.blocked) return
+    const profile = state.berserker || state.abyssReport || state.stageReport
+    if (profile) {
         const resumeAt=performance.now()
         state.pausedMs+=Math.max(0,resumeAt-state.lastFrame)
         state.lastFrame=resumeAt
-        state.berserker.last=0
-        state.berserker.resizeAt=-Infinity
+        profile.last=0
+        profile.resizeAt=-Infinity
     }
     state.options = false
     sound?.music?.hold?.('options', false)
@@ -10787,6 +11148,22 @@ const quality = (() => {
         graceUntil = now + QUALITY.graceMs
         sum = n = strikes = good = lastCap = 0
     }
+    // Cada escena se mide con su propia carga. Una revancha conserva el nivel
+    // alcanzado, sin heredar un tope o una penalización de otro modo.
+    let scene = null
+    function begin(next, now = clock()) {
+        if (scene !== next) {
+            if ((level >= 1) !== (floor >= 1)) setLow(floor >= 1)
+            level = floor
+            mark()
+            trial = null
+            probeAt = Infinity
+            wait[1] = wait[2] = QUALITY.goodMs
+            wait[3] = QUALITY.probeMs
+            scene = next
+        }
+        grace(now)
+    }
     /** Solo para ?bench=1: pone la calidad en un escalón y puede volver atrás. */
     function benchLevel(lv) {
         if ((lv >= 1) !== (level >= 1)) setLow(lv >= 1)
@@ -10852,7 +11229,7 @@ const quality = (() => {
     }
     const label = () => (level >= 1 ? ` · LOW${level >= 2 ? '+' : ''}` : '') + (capMs() >= QUALITY.lowCapMs - 1 ? ' · 30' : '')
     return {
-        frame, skip, label, benchLevel, grace,
+        frame, skip, label, benchLevel, grace, begin,
         get low() { return level >= 1 },
         get level() { return level },
         get touch() { return touch() },
@@ -10967,6 +11344,7 @@ function minimapTap(e) {
 
 /** Suelta todo: teclas apretadas y el joystick táctil (al pausar, elegir pieza, cambiar de pantalla). */
 function clearInput() {
+    globalThis.ControlesPC?.reset()
     state.bigMap = false
     state.pressed.clear()
     touchStick.release()
@@ -11122,6 +11500,8 @@ const fpsMeter = (() => {
         // El duelo ya mide los cuadros del juego y muestra su propio indicador.
         if (state.berserker) { raf = null; return }
         raf = requestAnimationFrame(tick)
+        // Una elección larga no es un cuadro lento al retomar el juego.
+        if (state.choice && !state.choice.god) { frames = since = prev = worst = 0; return }
         // v0.33: en la partida cuenta los cuadros que dibujó el juego (con el tope de 60, una pantalla de 120 Hz
         // dibuja uno de cada dos), no los de la pantalla
         if (state.rafId && state.drawCount === drawn) return
@@ -11314,11 +11694,32 @@ function init() {
     setupOptions()
     heroKnight.start()
     menuBackground.start()
+    window.TitanBoot?.whenShown?.(() => globalThis.DuelReport?.startLobby?.())
     setupControls()
+    globalThis.PhoneView?.bind(blocked => {
+        const profile = state.berserker || state.abyssReport || state.stageReport
+        if (blocked && profile && !state.over) openOptions()
+        if (profile) {
+            profile.last = 0
+            state.pendingCanvasResize = !blocked
+        }
+        sound?.music?.hold?.('orientation', blocked)
+    })
+    document.addEventListener('visibilitychange', () => {
+        const run = state.abyssReport || state.stageReport
+        if (!run) return
+        run.last = 0
+        if (document.hidden && !state.over) openOptions()
+    })
+    globalThis.DuelReport?.bind(() => {
+        const duel = state.berserker || state.abyssReport || state.stageReport
+        if (!duel || !(state.options || state.over)) return null
+        return { duel, canvas: dom.canvas, version: GAME_VERSION }
+    })
     CreaturePicker.setup()
     // El resto de las tarjetas solo abre el aviso de mantenimiento en lobby.js.
     for (const btn of dom.modeButtons) {
-        if (['berserker','berserker-auto'].includes(btn.dataset.mode)) {
+        if (btn.id === 'lobby-stage' || ['berserker','berserker-auto','demoplay','demo'].includes(btn.dataset.mode)) {
             btn.addEventListener('click',()=>startGame(btn.dataset.mode))
         }
     }
@@ -11337,7 +11738,7 @@ function init() {
     fpsMeter.init()
     fullscreen.init()
     touchStick.init()
-    document.querySelectorAll('[data-version]').forEach((el) => { el.textContent = `v${GAME_VERSION} alpha` })
+    document.querySelectorAll('[data-version]').forEach((el) => { el.textContent = `v${GAME_VERSION} Alpha` })
     nickDialog.init()
     // Las tarjetas de mantenimiento toman el alto del contenido actual.
     registerApp()
@@ -11369,6 +11770,8 @@ const Berserker = (() => {
         {at:.66,pace:.57,wind:.87,speed:1.38,get title(){return duelText('II · Furia', 'II · Fury', 'II · Fúria', 'II · Fureur', 'II · 怒り')}},
         {at:.33,pace:.31,wind:.71,speed:1.75,title:'III · Berserker'}
     ]
+    const furyAt=.15
+    const furyTitle=()=>duelText('FURIA MÁXIMA','MAX FURY','FÚRIA MÁXIMA','FUREUR MAXIMALE','激怒')
     // Punto visible en el centro de la sombra del Paladín, debajo de las alas.
     // El rumbo queda fijado al avisar. El vértice sigue al Titán.
     function slashSector(t, p, lockedAngle) {
@@ -11563,7 +11966,8 @@ const Berserker = (() => {
             if(nearResize) stats.nearResize++
             if(stats.stutters<=256) b.events.push({type:'stutter',time:now-b.at,ms,phase:b.phase,mode,nearResize})
         }
-        if(b.samples.length<40000) b.samples.push({ms,cpu,phase:b.ending?4:b.phase,cap:quality.cap,quality:quality.level,zoom:+b.zoom.toFixed(3),mode})
+        if(b.samples.length<40000) b.samples.push({ms,cpu,phase:b.ending?4:b.phase,cap:quality.cap,quality:quality.level,zoom:+b.zoom.toFixed(3),mode,
+            update:b.updateMs||0,draw:b.drawMs||0,wave:b.waves.number,at:b.waves.time})
         else b.truncated=true
     }
     function displayLines(b) {
@@ -11673,7 +12077,7 @@ const Berserker = (() => {
         const pairs=cue===1 ? 8 : formation.length
         const count=Math.max(0,Math.min(pairs,Math.floor((maxAdds-reserve-live)/2)))
         const cam=anchor(p), world=state.world*b.zoom
-        const sx=dom.canvas.width/world, sy=dom.canvas.height/world
+        const sx=dom.canvas.width/world, sy=(state.duelFramingHeight||dom.canvas.height)/world
         const cx=p.x+p.size/2, cy=p.y+p.size/2
         const vertical=sy>sx, long=vertical?sy:sx, short=vertical?sx:sy
         const spawned=[], types={}
@@ -11717,6 +12121,7 @@ const Berserker = (() => {
         w.announced=false
         w.next=waveAt(w.number)
         b.events.push({type:'horde',number:w.number,time:now-b.at,source:w.source,
+            fronts:vertical?'y':'x',plannedMs:waveAt(w.number-1),canvas:[dom.canvas.width,dom.canvas.height],
             music:w.time/1000,spawned:spawned.length,types,elites:spawned.filter(e=>e.elite).length,active:live+spawned.length})
         state.hudAt=null
         if(w.number===1) {
@@ -11860,6 +12265,7 @@ const Berserker = (() => {
         let spot=Terrain.nearestSpot(p.x+.14,p.y-.30,size)
         const titan=new Boss(spot,now,{id:'berserker',scale:.82,hpK:36,speedK:.65,dmgK:2.30,invader:true,reachK:1})
         titan.label='BERSERKER'; titan.team='foes'; titan.eclipse=true; titan.bornAt=now
+        titan.pursuitK=1
         titan.abcModel=typeof ABCArt==='undefined'?'eclipse':ABCArt.current(); titan.abcPhase=1
         // El titán empieza solo y sus ataques siempre se anuncian en rojo.
         state.enemies=[titan]
@@ -11912,7 +12318,8 @@ const Berserker = (() => {
             showMapMessage(phases[0].title,3000)
         }
         if (b.phase) {
-            const target=t.hp/t.maxHp<=.33?3:t.hp/t.maxHp<=.66?2:1
+            const ratio=t.hp/t.maxHp
+            const target=ratio<=phases[2].at?3:ratio<=phases[1].at?2:1
             if(target>b.phase){
                 b.phase=target; b.sequence=0; t.enraged=true; t.abcPhase=target; t.abcCryAt=now
                 b.events.push({type:'phase',phase:target,time:elapsed,music:mp})
@@ -11921,6 +12328,15 @@ const Berserker = (() => {
                 if(!t.attack) t.nextAttackAt=Math.min(t.nextAttackAt,now+650)
             }
             if(!t.attack && !(now < (t.lungeUntil||0))) t.speed=t.baseSpeed*phaseSettings().speed
+            // La velocidad de fase sigue definiendo el largo del carril de embestida.
+            if(b.phase===3 && !t.dead && t.hp>0){
+                t.pursuitK=1+.12*clamp((phases[2].at-ratio)/(phases[2].at-furyAt),0,1)
+                if(ratio<=furyAt && !b.furyShown){
+                    b.furyShown=true
+                    b.events.push({type:'maxFury',phase:b.phase,time:elapsed,music:mp})
+                    showMapMessage(furyTitle(),2200)
+                }
+            }
             if(!t.dead) bossRules(now)
             if(!b.ending) wavesStep(b,now,elapsed,mp)
         }
@@ -11965,16 +12381,18 @@ const Berserker = (() => {
         const a={x:p.x+p.size/2,y:p.y+p.size/2}
         const strength=b.phase?Math.min(1,(1-b.zoom)/.28):0
         const k=.34*strength
-        const world=state.world*b.zoom, scale=state.cssScale || 1
-        const span=dom.canvas.height/world, spanX=dom.canvas.width/world
+        // La altura de las barras en CSS no altera el ancla ni el punto de partida de la horda.
+        const world=state.world*b.zoom, scale=state.camFree ? VIEW.pcHeight/dom.canvas.height : state.cssScale || 1
+        const framingHeight=state.duelFramingHeight||dom.canvas.height
+        const span=framingHeight/world, spanX=dom.canvas.width/world
         const centerY=a.y+(t.y+t.size*.35-a.y)*k
         const top=t.y+t.size*.95-.48
         const correction=clamp(centerY-top-span*.33,0,span*.17)
         // Reservar sitio para las alas y ambas barras. El margen de vuelo es estable durante el aleteo.
-        const height=dom.canvas.height*scale, h=hudSize(dom.canvas.width*scale,height)
+        const height=framingHeight*scale, h=hudSize(dom.canvas.width*scale,height)
         const s=p.size*world*scale, d=s*SPRITE_ZOOM*p.scale
         const lower=height-h.life-h.skills-h.gap-8-s*.45
-        const upper=topReserve(height)+h.name+(wingRise+FLIGHT.lift+FLIGHT.bob)*d-s*.45+8
+        const upper=(state.camFree ? 134 : topReserve(height))+h.name+(wingRise+FLIGHT.lift+FLIGHT.bob)*d-s*.45+8
         const ideal=(a.y-centerY+correction*strength)*world*scale+height/2
         const cy=clamp(ideal,Math.min(upper,lower),lower)
         return {x:a.x+clamp((t.x+t.size/2-a.x)*k,-spanX*.33,spanX*.33),
@@ -12021,8 +12439,15 @@ const Berserker = (() => {
     function frame(ts,cpu){
         const b=state.berserker
         if(!b)return
+        if (b.firstCpu == null) { b.firstCpu=cpu; b.firstQuality=quality.level }
         const previous=b.last,ms=ts-previous; b.last=ts
-        if(previous && ms>0) recordFrame(b,ms,cpu)
+        if(previous && ms>0) {
+            // El intervalo separa dos comienzos de cuadro. JS del cuadro anterior
+            // y del actual permiten interpretar el pico sin atribuirlo a la GPU.
+            if(!b.peakJS || ms>b.peakJS.ms) b.peakJS={ms,before:b.prevCpu,after:cpu}
+            recordFrame(b,ms,cpu)
+        }
+        b.prevCpu=cpu
         if(ts-b.hudAt>1000 || b.hudSecond!==Math.floor(b.waves.time/1000)){
             b.hudSecond=Math.floor(b.waves.time/1000)
             b.hudAt=ts
@@ -12079,7 +12504,7 @@ const Berserker = (() => {
     }
     return {start,step,finish,anchor,heroHud,indicator,slashSector,drawWaveEdges,attack,pattern,slidePastTitan,titanOpacity,recoil,moveRecoil,
         chargeReach,chargeLength,chargeHalfWidth,planCharge,moveCharge,inLane,waveHalfWidth,waveEdge,waveStep,
-        compact,frame,metrics,setup,pace:()=>phaseSettings().pace,wind:()=>phaseSettings().wind,summary}
+        compact,frame,metrics,setup,furyAt,furyTitle,pace:()=>phaseSettings().pace,wind:()=>phaseSettings().wind,summary}
 })()
 
 // arranca cuando la persona aprieta "Conectar al servidor" (v0.28, Andres); sin esa pantalla, enseguida

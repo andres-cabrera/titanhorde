@@ -48,16 +48,17 @@ test('todas las poses y orientaciones: índices, prioridad y reflejos',()=>{
  assert.equal(result.flip,[3,4,5].includes(dir))
  }
 })
-test('Fauces es el modelo inicial y el selector rechaza Sol Partido y Eclipse',async()=>{
- assert.equal(art.current(),'b');assert.equal(art.ready(),false)
- assert.deepEqual(art.names,{b:'Fauces',c:'La Última Campana'})
+test('La Última Campana es el único modelo disponible para el duelo',async()=>{
+ assert.equal(art.current(),'c');assert.equal(art.ready(),false)
+ assert.deepEqual(art.names,{c:'La Última Campana'})
+ assert.equal(await art.choose('b'),false)
  assert.equal(await art.choose('a'),false)
  assert.equal(await art.choose('eclipse'),false)
- assert.equal(await art.choose('unknown'),false);assert.equal(art.current(),'b')
+ assert.equal(await art.choose('unknown'),false);assert.equal(art.current(),'c')
 })
-test('el selector ofrece dos modelos y conserva las fases del combate',()=>{
+test('el selector muestra ambos modelos y conserva las fases del combate',()=>{
  const html=fs.readFileSync('public/index.html','utf8')
- assert.deepEqual([...html.matchAll(/name="abc-model" value="([^"]+)"/g)].map(m=>m[1]),['b','c'])
+ assert.deepEqual([...html.matchAll(/name="abc-model" value="([^"]+)"/g)].map(m=>m[1]),['c','b'])
  assert.equal(art.phaseOf({abcPhase:3}),3)
  assert.equal(art.phaseOf({abcPhase:0}),1)
 })

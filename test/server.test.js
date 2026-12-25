@@ -311,7 +311,8 @@ test('camera: the world is always bigger than the view, in portrait and landscap
   const WORLD_MAX = +src.match(/const WORLD_MAX = (\d+)/)[1];
   const CAMERA_ZOOM = +src.match(/const CAMERA_ZOOM = ([\d.]+)/)[1];
   assert.ok(CAMERA_ZOOM > 0.7 && CAMERA_ZOOM < 1, 'the camera is a little farther than before');
-  const VIEW = { byH: 2.23 };
+  const VIEW = eval('(' + src.match(/const VIEW = (\{[^\n]+\})/)[1] + ')');
+  assert.equal(VIEW.byH, 2.23);
   const worldScale = eval(src.match(/const worldScale = (\(w, h, wrap = Terrain\.wraps\(\), camK = 1, free = false\) => \{[\s\S]*?\n\})/)[1]);
   for (const [w, h] of [[360, 600], [360, 800], [390, 700], [800, 1200], [1280, 640], [1500, 760], [1900, 900]]) {
     // arena con bordes: el mapa siempre llena la pantalla
@@ -325,21 +326,21 @@ test('camera: the world is always bigger than the view, in portrait and landscap
     assert.equal(wide, Math.round(plain * CAMERA_ZOOM), `${w}x${h}: same zoom everywhere`);
     assert.ok(wide * Terrain.WIDE_K > w && wide * Terrain.MAP_H * Terrain.WIDE_K > h);
   }
-  // Andres: 1920 × 1080 en ventana (más baja) se ve como en pantalla completa: el zoom sale del alto, no del ancho
+  // La función conserva el encuadre vertical al variar la resolución de renderizado.
   const full = worldScale(1890, 974, true), windowed = worldScale(1890, 830, true);
   assert.ok(Math.abs(full - 1848) < 10, `fullscreen stays as before (${full})`);
   assert.ok(Math.abs(974 / full - 830 / windowed) < 0.01, 'same map height in view, windowed or fullscreen');
-  // Andres: con el zoom de Chrome al 25% nadie tiene que ver más mapa (sería ventaja): en la compu el mundo es
-  // proporcional a la vista con cualquier zoom, también pasando WORLD_MAX
+  // En el cálculo libre no se aplican los límites de las arenas con bordes.
+  // La escala CSS y el zoom del navegador se prueban por separado con resizeCanvas.
   for (const k of [0.87, 1]) {
-    const ref = 830 / worldScale(1544, 830, true, k, true);
+    const ref = VIEW.pcHeight / worldScale(VIEW.pcWidth, VIEW.pcHeight, true, k, true);
     for (const z of [0.5, 0.67, 1, 1.5, 2, 3, 4]) {
-      const h = Math.round(830 * z), w = Math.round(1544 * z);
-      assert.ok(Math.abs(h / worldScale(w, h, true, k, true) - ref) < 0.002, `same view at browser zoom ${Math.round(100 / z)}% (${k})`);
+      const h = Math.round(VIEW.pcHeight * z), w = Math.round(VIEW.pcWidth * z);
+      assert.ok(Math.abs(h / worldScale(w, h, true, k, true) - ref) < 0.002, `same view at render scale ${z} (${k})`);
     }
   }
-  assert.ok(worldScale(1544 * 4, 830 * 4, true, 0.87, true) > WORLD_MAX, 'at 25% the world grows past the old cap');
-  assert.match(src, /state\.camFree = !touch/);
+  assert.ok(worldScale(VIEW.pcWidth * 4, VIEW.pcHeight * 4, true, 1, true) > WORLD_MAX, 'free scaling can exceed the old cap');
+  assert.match(src, /state\.camK = 1\s+state\.camFree = pc/);
   assert.match(src, /spotNear\(spawnRange\(\), \[\]\)/, 'rats are born farther when the view is wider');
   assert.ok(!src.includes('spotNear(FOE.spawn'), 'every spawn uses the view');
   // un solo cálculo de cámara para todos los modos (demos, prueba, VIP, New Game+), también al cambiar de mapa y en el fondo
@@ -418,18 +419,26 @@ test('the illuminated paladin is the only player look, with a golden glow by arm
   assert.ok(fs.existsSync(path.join(__dirname, '../scripts/build-paladin.py')));
 });
 
-test('BOSSFIGHT y Demo comparten equipo completo, pero solo el duelo se puede iniciar', () => {
+test('BOSSFIGHT y ABYSS comparten equipo completo y solo La Última Campana está habilitada', async () => {
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.match(html, /data-mode="demo"/);
   assert.doesNotMatch(CLIENT, /class Dummy/, 'no practice dummies anymore');
   assert.match(CLIENT, /if \(state\.demo && !state\.demo\.manual && .+afkThink\(now, state\.demo\.bot, state\.berserker \? \{\.\.\.afkCfg\('expert'\).+: demoBotCfg\(now\)\)/);
   assert.match(CLIENT, /function demoHorde/);
   assert.match(CLIENT, /if \(c\.foe\) continue \/\/ los enemigos no disparan/, 'foes never shoot');
-  assert.match(CLIENT, /function startGame\(mode = 'single', ng = null, demoArt = CreatureArt\.preferred\)/, 'the menu demo uses the preference');
+  assert.match(CLIENT, /function startGame\(mode, ng = null, demoArt = CreatureArt\.preferred\)/, 'the menu demo uses the preference');
   assert.match(CLIENT, /state\.demo = demo \? \{ art: demoArt, manual: mode === 'demoplay'/, 'the demo keeps its own override on retry');
-  assert.doesNotMatch(CLIENT, /demoLink\(\).*startGame\('demo'/, 'un enlace de Demo no salta el mantenimiento');
-  assert.match(CLIENT, /if \(!berserker\) return\s+const demo/);
-  assert.match(CLIENT, /state\.enemies=\[titan\]/, 'un solo enemigo');
+  assert.doesNotMatch(CLIENT, /demoLink\(\).*startGame\('demo'/, 'un enlace de Demo no salta el menú');
+  assert.match(CLIENT, /const berserker = mode === 'berserker' \|\| mode === 'berserker-auto'/);
+  assert.match(CLIENT, /const abyss = mode === 'demo' \|\| mode === 'demoplay'/);
+  assert.match(CLIENT, /const meadow = mode === 'single'\s+if \(\(!berserker && !abyss && !meadow\) \|\| globalThis\.PhoneView\?\.blocked\) return/);
+  assert.match(html, /name="abc-model" value="c" checked>/);
+  assert.match(html, /name="abc-model" value="b" disabled>/);
+  const art = require('../public/abc-art.js');
+  assert.deepEqual(art.names, {c:'La Última Campana'});
+  assert.equal(await art.choose('b'), false);
+  assert.equal(art.current(), 'c');
+  assert.match(CLIENT, /state\.enemies=\[titan\]/, 'el duelo empieza con un único Titán');
   assert.doesNotMatch(CLIENT, /function demoThink|function demoBlocked/, 'the old demo AI is gone');
   assert.match(CLIENT, /level: demo \? DEMO\.maxLevel/, 'the demo starts at max level');
   assert.match(CLIENT, /for \(const slot of Object\.keys\(GEAR_SLOTS\)\) state\.player\.gear\[slot\] = GEAR_MAX/, 'all gear maxed');
@@ -446,7 +455,8 @@ test('play and demo share an XP bar and a frame in the arena colors', () => {
   assert.match(html, /id="xp-bar"/);
   assert.match(CLIENT, /function updateXpBar/);
   assert.match(CLIENT, /function paintFrame/);
-  assert.match(CLIENT, /wrap\.dataset\.arena = themeOf\(state\.mapId\)/);
+  assert.match(CLIENT, /wrap\.dataset\.arena = state\.mapId === 'DARK' && Terrain\.duelFloorActive\(\) \? 'COURT' : themeOf\(state\.mapId\)/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../public/diagnostico.css'), 'utf8'), /\.map-wrap\[data-arena='COURT'\]/);
   for (const id of ['FIRE', 'WATER', 'NATURE', 'LIGHTNING', 'SHADOW', 'MEADOW']) {
     assert.match(css, new RegExp(`\\.map-wrap\\[data-arena='${id}'\\]`), `${id} frame colors`);
   }
@@ -751,7 +761,10 @@ test('the main menu fits in one screen with no scroll: modes, volume, language, 
   assert.match(css, /\.menu-screen \.hero-knight \{\s*flex: 1 1 0;/, 'the knight takes the space that is left and shrinks on short screens');
   assert.match(css, /\.menu-screen \.modes \{\s*grid-template-columns: none;\s*grid-auto-flow: column;\s*grid-auto-columns: minmax\(0, 1fr\)/, 'the visible modes side by side');
   assert.match(css, /\.mode-card\[hidden\] \{ display: none; \}/, 'hidden modes take no room');
-  assert.match(html, /class="menu-settings">[^]*id="inv-button"[^]*class="lang-switch lang-drop menu-lang"[^]*data-lang="ja"[^]*<details class="howto options-howto">[^]*data-volumes[^]*data-fullscreen[^]*data-fps-toggle[^]*<\/details>[^]*class="howto"[^]*<\/details>\s*<\/div>\s*<\/section>/, 'all the settings in one block on the menu; music, effects, fullscreen and FPS inside Options');
+  const settings = html.match(/<div class="menu-settings">[^]*?<\/section>/)[0];
+  assert.match(settings, /id="inv-button"[^]*class="lang-switch lang-drop menu-lang"[^]*data-lang="ja"[^]*<details class="howto options-howto">[^]*<\/details>[^]*<details class="howto">[^]*<\/details>[^]*<details class="howto credits">[^]*<\/details>/);
+  const options = settings.match(/<details class="howto options-howto">[^]*?<\/details>/)[0];
+  assert.match(options, /data-volumes[^]*data-fullscreen[^]*data-fps-toggle/, 'volume, fullscreen and FPS inside Options');
   const menuBlock = html.slice(html.indexOf('class="menu-settings"'), html.indexOf('<details class="howto options-howto">'));
   assert.doesNotMatch(menuBlock, /data-volumes|data-fps-toggle|data-fullscreen/, 'only the language stays in sight on the menu (Andres)');
   assert.match(css, /grid-template-areas:\s*"nick knight options"\s*"howto credits lang";/, 'desktop: two rows of buttons');
@@ -793,7 +806,7 @@ test('Japanese (v0.24): every line has its Japanese, in a pixel font with an ope
   assert.doesNotMatch(css, /'Press Start 2P', monospace/, 'every pixel text can show Japanese');
   assert.doesNotMatch(CLIENT, /"Press Start 2P", (?:ui-)?monospace/, 'the map (canvas) too');
   const inFont = new Set(fs.readFileSync(path.join(dir, 'assets/fonts/dotgothic16-ja.kanji.txt'), 'utf8'));
-  const extra = ['i18n.js', 'bestiario.js', 'bestiario-portada.js', 'lobby.js'].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('');
+  const extra = ['i18n.js', 'bestiario.js', 'bestiario-portada.js', 'lobby.js', 'abc-art.js', 'controles-pc.js'].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('');
   const used = new Set([...(jaSrc + CLIENT + html + extra)].filter((c) => c >= '\u4e00' && c <= '\u9fff'));
   for (const c of used) assert.ok(inFont.has(c), `the kanji ${c} is missing from the font: run scripts/build-ja-font.py`);
 });
@@ -843,12 +856,12 @@ test('in a match the page background is the map being played, never the old fire
   assert.match(js, /function paintGame\(\)[\s\S]*?paint\(state\.mapId, 0\)/);
   assert.match(js, /if \(bg && inGame\(\)\) paintGame\(\)/);
   assert.match(js, /menuBackground\.refresh\(\) \/\/ el fondo de la página pasa a ser el mapa de la partida/);
-  // el menú ya no pasa por las arenas viejas por elemento: solo la pradera y la oscuridad
-  assert.match(js, /const order = globalThis\.VillageArt \? \['VILLAGE', 'MEADOW', 'DARK'\] : \['MEADOW', 'DARK'\]/);
+  // El pueblo se presenta primero cuando está disponible. La alternativa recorre Abismo y Praderas.
+  assert.match(js, /const order = globalThis\.VillageArt \? \['VILLAGE', 'MEADOW', 'DARK'\] : \['DARK', 'MEADOW'\]/);
   assert.doesNotMatch(js, /order = \['NEUTRAL', 'FIRE'/);
 });
 
-test('New Game opens a level select: Meadows playable, maps 2–4 hidden, Abyss visible but locked', () => {
+test('Praderas se inicia desde el lobby y el antiguo selector de niveles permanece inactivo', () => {
   const dir = path.join(__dirname, '../public');
   const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
   const js = fs.readFileSync(path.join(dir, 'titan-horde.js'), 'utf8');
@@ -867,7 +880,9 @@ test('New Game opens a level select: Meadows playable, maps 2–4 hidden, Abyss 
   }
   for (const card of cards.slice(1)) assert.doesNotMatch(card, /data-level-start/);
   assert.match(cards[4], /data-level-thumb="DARK"[\s\S]*level\.final\.name/);
-  assert.match(html, /data-mode="single"[^>]*aria-disabled="true"[^>]*aria-controls="maintenance-modal"/);
+  assert.match(html, /id="lobby-stage" class="mode-card" data-mode="single" type="button">/);
+  assert.match(js, /btn\.id === 'lobby-stage' \|\| \['berserker','berserker-auto','demoplay','demo'\]\.includes\(btn\.dataset\.mode\)\) \{\s+btn\.addEventListener\('click',\(\)=>startGame\(btn\.dataset\.mode\)\)/);
+  assert.doesNotMatch(js, /(?:runSelect|levelSelect)\.init\(/);
   assert.doesNotMatch(js, /btn\.dataset\.mode === 'single' \? runSelect\.open/);
   assert.match(js, /\[data-level-start\]'\)\.forEach\(\(btn\) => btn\.addEventListener\('click', \(\) => startGame\('single'\)\)\)/);
   I18n.set('en');
@@ -970,20 +985,21 @@ test('wings on the back (v0.24): facing away they go in front of the body, insid
   assert.match(css, /\.map-sprite \.map-wings \{ image-rendering: pixelated; \}/);
 });
 
-test('a playable demo: the same demo as the automatic one, but you control the knight (off for now)', () => {
+test('ABYSS ofrece demo automática y manual sin desbloqueos secretos', () => {
   const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   assert.match(html, /data-mode="demo"/, 'the automatic demo stays');
-  assert.match(html, /class="mode-card is-locked" data-mode="demoplay" type="button" aria-disabled="true" hidden>/, 'out of the menu for now');
-  assert.match(js, /const ENABLE_DEMO_PLAY = false/, 'off, the code stays');
-  assert.match(js, /\(mode === 'demoplay' && !ENABLE_DEMO_PLAY\)\) return/, 'nothing reaches it');
-  assert.match(js, /const SECRET = \{ taps: 10, gapMs: 2500/, '10 taps in a row open it');
-  assert.doesNotMatch(js, /secretDemo\.tap\(btn\)/, 'el modo Demo está desconectado');
+  const abyss = html.match(/id="abyss-config"[^]*?<div class="menu-settings">/)[0];
+  assert.match(abyss, /class="btn btn-primary bers-play" data-mode="demoplay" type="button" title="Control manual">/);
+  assert.match(abyss, /class="btn bers-watch" data-mode="demo" type="button" title="Demo automática">/);
+  assert.match(js, /const abyss = mode === 'demo' \|\| mode === 'demoplay'/);
+  assert.match(js, /const SECRET = \{ taps: 10, gapMs: 2500/, 'secret tap threshold reserved for locked modes');
+  assert.doesNotMatch(js, /secretDemo\.tap\(btn\)/, 'la demo no requiere pulsaciones secretas');
   assert.equal(I18n.t('mode.demo.name'), 'Demo');
   assert.equal(I18n.t('mode.demoplay.buy'), 'Para jugar con el paladín al máximo, primero tenés que comprarle el juego a Andrés.');
   assert.match(js, /if \(taps < need\) \{[\s\S]*?\$\{keys\}\.buy/, 'each locked tap shows the joke');
-  assert.match(js, /const secretDemo = secretCard\('demoplay', SECRET\.taps, 'mode\.demoplay', '🎮'\)/);
-  assert.match(js, /const demo = berserker \|\| mode === 'demo' \|\| mode === 'demoplay'/, 'same setup as the demo');
+  assert.doesNotMatch(js, /secretCard\('demoplay'/, 'la demo manual es pública');
+  assert.match(js, /const demo = berserker \|\| abyss/, 'same setup as the demo');
   assert.match(js, /manual: mode === 'demoplay' \|\| mode === 'berserker'/);
   assert.match(js, /if \(state\.demo && !state\.demo\.manual && .*afkThink\(/, 'no autopilot when you play');
   assert.match(js, /function roll\(now = clock\(\)\) \{[\s\S]{0,80}?if \(!p \|\| p\.dead/, 'you can roll / dash, also with 🌀 in the automatic demo');
@@ -1016,7 +1032,7 @@ test('a class select after New Game: only the paladin for now, necromancer and a
   I18n.set('es');
 });
 
-test('trial: the normal match has no level cap, the floor aura comes at 15 and beating the boss ends it with thanks; full game and VIP off, Buy game instead', () => {
+test('trial: the normal match has no level cap, the floor aura comes at 15 and beating the boss completes Stage 1; full game and VIP off, Buy game instead', () => {
   const fs = require('fs'); const path = require('path');
   const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
@@ -1024,7 +1040,7 @@ test('trial: the normal match has no level cap, the floor aura comes at 15 and b
   assert.match(js, /state\.trial = demo \|\| state\.full \? null : \{\}/);
   assert.match(js, /const from = state\.trial \? TRIAL\.ringLevel : HERO_RING\.fromLevel/);
   assert.match(js, /if \(m\.winAt\) \{\s*if \(now >= m\.winAt\) return state\.trial \? endTrial\(now\) : endMatch\(now, true\)/);
-  assert.match(js, /Llegaste al final de la prueba\. El juego completo está en desarrollo y todavía no está a la venta\./);
+  assert.match(js, /function endTrial\(now\)[^]*?duelText\('Stage 1 · Praderas completado', 'Stage 1 · Meadows cleared'[^]*?dom\.againButton\.dataset\.ng = '0'/);
   assert.match(js, /if \(!state\.trial\) \{\n\s*ngWon = /, 'the trial does not unlock New Game+');
   // los 5 mapas: niveles al terminar cada uno, y el mapa 1 ajustado a ~15
   assert.match(js, /const XP_CURVE = \{ first: 60, grow: 1\.36/);
@@ -1268,10 +1284,11 @@ test('menú: ícono propio de la demo, fondo que pasea y cambio de armadura sin 
   assert.ok(!eq.includes('location.reload'));
 });
 
-test('demo: invasión de titanes con aviso, solo en la Demo automática', () => {
+test('ABYSS incluye la invasión con aviso tanto en juego manual como en demo automática', () => {
   const audio = fs.readFileSync(path.join(__dirname, '../public/audio.js'), 'utf8');
   assert.match(CLIENT, /invasion: \{\s*firstMs: 45000,/, 'first invasion at 0:45 of the demo clock (Andres v0.27)');
-  assert.match(CLIENT, /state\.invasion = demo && !berserker && mode !== 'demoplay' \?/, 'no hay invasiones adicionales en el duelo');
+  assert.match(CLIENT, /const abyss = mode === 'demo' \|\| mode === 'demoplay'/);
+  assert.match(CLIENT, /state\.invasion = abyss \? \{ nextAt: clock\(\) \+ DEMO\.invasion\.firstMs,[^\n]*\} : null/, 'sin invasiones en Praderas ni en el duelo');
   assert.match(CLIENT, /sound\?\.titan\?\.\('warning'\)/, 'the warning plays its own sound');
   assert.match(CLIENT, /if \(victim\.boss\) \(victim\.copy \? copyDefeated\(now\) : victim\.invader \? invaderDefeated\(now\) : bossDefeated\(now\)\)/, 'an invader or the dark copy does not end the match');
   assert.match(audio, /titanWarning: \{ src: \['titan-warning\.mp3'\]/);
@@ -1355,7 +1372,7 @@ test('play: tres reflejos con aviso y victoria al derrotar al Soberano', () => {
   assert.doesNotMatch(CLIENT, /if \(e\.key === 'Tab'\) state\.bigMap = false/, 'releasing Tab no longer closes it');
   assert.match(CLIENT, /function endMatch\(now, won\) \{\n\s*state\.bigMap = false/, 'the end of the match closes it');
   assert.match(CLIENT, /if \(minimapTap\(e\)\) return/, 'tapping the minimap opens it on phones');
-  assert.match(CLIENT, /function clearInput\(\) \{\n\s*state\.bigMap = false/);
+  assert.match(CLIENT, /function clearInput\(\) \{\n\s*globalThis\.ControlesPC\?\.reset\(\)\s*state\.bigMap = false/);
   assert.doesNotMatch(CLIENT, /bigMap[^\n]*pausedMs/, 'the game does not pause');
   assert.match(CLIENT, /const base = Math\.max\(10, world \* 0\.0166 \* DAMAGE_K\)/, 'damage numbers a bit smaller (Andres)');
   assert.match(CLIENT, /placeTopBadge\(view\.time\)/, 'the DEMO banner moves down if the gear strip or minimap sit above it');
@@ -1385,17 +1402,17 @@ test('master level: persistente, hasta 1000, en paralelo con la XP y no en la de
   assert.match(CLIENT, /masterLine\(\)/, 'shown at the end of the match');
 });
 
-test('modo AFK: juega torpe toda la partida, XP de partida completa y 33% de master, no se toma el control', () => {
+test('AFK queda en mantenimiento y conserva las reglas de XP y los bloqueos de control', () => {
   const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(HTML, /data-mode="afk"/, 'menu card');
+  assert.match(HTML, /data-mode="afk"[^>]*aria-disabled="true"[^>]*aria-controls="maintenance-modal"/);
   assert.match(HTML, /id="afk-badge"/, 'visible AFK label');
   assert.match(CLIENT, /const afk = mode === 'afk'/, 'a normal match');
   assert.doesNotMatch(CLIENT, /amount \*= AFK\.xp/, 'match XP stays at 100%');
   assert.match(CLIENT, /TitanMastery\.award\(master, amount, afkOn\(\)\)/);
   assert.ok(!/afkTakeOver|afk\.manual/.test(CLIENT), 'no way to take control');
-  assert.match(CLIENT, /if \(afkOn\(\) && inArena\(\) && \(KEY_DIRS\[e\.key\] \|\| isSpace\(e\) \|\| e\.key === 'Shift' \|\| \/\^\[1-3\]\$\/\.test\(e\.key\)\)\) \{\s*e\.preventDefault\(\)\s*return/, 'game keys do nothing in AFK');
+  assert.match(CLIENT, /if \(\(afkOn\(\) \|\| \(state\.abyssReport && !state\.abyssReport\.manual\)\) && inArena\(\) && \(KEY_DIRS\[e\.key\] \|\| isSpace\(e\) \|\| e\.key === 'Shift' \|\| \/\^\[1-3\]\$\/\.test\(e\.key\)\)\) \{\s*e\.preventDefault\(\)\s*return/, 'game keys do nothing in AFK');
   assert.match(CLIENT, /if \(afkOn\(\) \|\| \(state\.demo && !state\.demo\.manual\)\) return \/\/ AFK y Demo automática: tocar el mapa no mueve al caballero/, 'touch does nothing');
-  assert.match(CLIENT, /if \(afkOn\(\)\) return \/\/ en AFK lo maneja el caballero/, 'ultimate button does nothing');
+  assert.match(CLIENT, /dom\.ultimateButton\.addEventListener\('pointerdown',[^]*?if \(afkOn\(\) \|\| \(state\.abyssReport && !state\.abyssReport\.manual\)\) return[^\n]*\s+useUltimate\(\)/, 'ultimate button does nothing in observer modes');
 });
 
 test('cartel de entrada del mapa: Praderas, Mapa 1', () => {
@@ -1409,16 +1426,17 @@ test('cartel de entrada del mapa: Praderas, Mapa 1', () => {
   assert.match(CLIENT, /const introHold = \(\) => Boolean\(state\.mapIntro\) && performance\.now\(\) < state\.mapIntro\.at \+ MAP_INTRO\.inMs \+ MAP_INTRO\.holdMs \+ MAP_INTRO\.outMs/);
   assert.match(CLIENT, /const t = performance\.now\(\) - it\.at/);
   assert.match(CLIENT, /if \(introHold\(\)\) return \/\/ durante el cartel del mapa/);
-  assert.match(CLIENT, /state\.choice \|\| state\.options \|\| introHold\(\) \|\| !Combat\.canUltimate/);
-  assert.match(CLIENT, /state\.choice \|\| state\.options \|\| introHold\(\)\) return\n\s+if \(now < \(p\.nextRollAt/);
+  assert.match(CLIENT, /state\.choice \|\| state\.options \|\| state\.over \|\| introHold\(\) \|\| !Combat\.canUltimate/);
+  assert.match(CLIENT, /state\.choice \|\| state\.options \|\| state\.over \|\| introHold\(\)\) return\n\s+if \(now < \(p\.nextRollAt/);
   assert.match(CLIENT, /drawMapIntro\(\)/);
 });
 
-test('v0.40.7 se identifica en el inicio, el menú y los datos del mapa', () => {
+test('v0.40.8 se identifica en el inicio, el menú y los datos del mapa', () => {
   const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(CLIENT, /const GAME_VERSION = '0\.40\.7'/);
+  assert.match(CLIENT, /const GAME_VERSION = '0\.40\.8'/);
   assert.equal((HTML.match(/data-version/g) || []).length, 3, 'entry logo, menu and map');
-  assert.match(HTML, /<\/span><span class="game-version game-version--boot" data-version>v0\.40\.7 alpha<\/span><\/div>/, 'v0.29 (Andres): the entry screen logo shows the version too');
+  assert.match(HTML, /<\/span><span class="game-version game-version--boot" data-version>v0\.40\.8 Alpha<\/span><\/div>/, 'v0.29 (Andres): the entry screen logo shows the version too');
+  assert.equal((HTML.match(/data-version[^>]*>v0\.40\.8 Alpha<\/span>/g) || []).length, 3);
 });
 
 test('inventario: master level desbloquea armaduras, espadas, escudos y las Wings of Paladin, con bonos chicos y tope', () => {
@@ -1478,7 +1496,7 @@ test('navidad: cartel y nieve en el menú, por fecha y con interruptor', () => {
   const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
   assert.match(CLIENT, /const XMAS = \{ enabled: true, lights: true, from: \[12, 1\], to: \[1, 6\] \}/);
   assert.match(CLIENT, /const xmasLights = \(\) => XMAS\.lights && xmasOn\(\)/, 'bush lights only on those dates, with a switch (Andres)');
-  assert.match(CLIENT, /ArenaArt\.render\(Terrain\.MAPS\[mapId\]\.grid, phase, themeOf\(mapId\), \{ lights, abyss: mapId === 'DARK' && abyssFloor, wrap: Terrain\.wraps\(mapId\) \}\)/);
+  assert.match(CLIENT, /ArenaArt\.render\(Terrain\.MAPS\[mapId\]\.grid, phase, themeOf\(mapId\), \{ lights, duel: mapId === 'DARK' && Terrain\.duelFloorActive\(\), abyss: mapId === 'DARK' && abyssFloor, wrap: Terrain\.wraps\(mapId\) \}\)/);
   assert.match(HTML, /class="xmas-banner" data-xmas hidden/);
   assert.match(HTML, /class="xmas-snow" data-xmas/);
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'assets', 'icons', 'xmas-tree.svg')));
@@ -1506,30 +1524,42 @@ test('espadazo y bolas de luz: crecen con el equipo, remate al máximo y destell
   assert.match(CLIENT, /b\.fancy = true \/\/ el mismo aspecto/, 'ultimate balls too');
 });
 
-test('en la compu el mapa no pasa de la proporción de 1920x1080 en pantalla completa', () => {
-  assert.match(CLIENT, /maxAspect: 1\.86/);
-  assert.match(CLIENT, /touch \|\| full \? wide/);
-  // el zoom del navegador no cuenta como pantalla completa: nada de innerWidth/innerHeight contra screen
-  assert.match(CLIENT, /display-mode: fullscreen/);
-  assert.match(CLIENT, /window\.outerHeight >= \(window\.screen\?\.height \?\? Infinity\) - 1 && window\.outerWidth >= \(window\.screen\?\.width \?\? Infinity\) - 1/);
-  // Andres: en ventana la cámara un poco más lejos, como al 67%; pantalla completa y celulares igual
-  assert.match(CLIENT, /windowK: 0\.87/);
-  assert.match(CLIENT, /state\.camK = touch \|\| full \? 1 : VIEW\.windowK/);
+test('PC conserva una cámara lógica 1600 × 800 con cualquier zoom y en pantalla completa', () => {
+  const resize = CLIENT.match(/function resizeCanvas\(\) \{[^]*?\n\}/)[0];
+  assert.match(CLIENT, /pcWidth: 1600, pcHeight: 800/);
+  assert.doesNotMatch(resize, /outerHeight|outerWidth|fullscreen|screen\.height|screen\.width|windowK|maxAspect/i);
+  const canvas = {style:{}, parentElement:{getBoundingClientRect:() => ({top:70})}};
+  const state = {}, window = {}, document = {};
+  const scope = {dom:{canvas}, state, window, document, Terrain:{MAP_H:Terrain.MAP_H, wraps:() => true},
+    clamp:(v,a,b) => Math.max(a,Math.min(v,b))};
+  const camera = CLIENT.slice(CLIENT.indexOf('const WORLD_MIN ='), CLIENT.indexOf('const spawnRange ='));
+  const api = require('node:vm').runInNewContext(camera + '\n' + resize + '\n;({resizeCanvas,spawnK})', scope);
+  for (const [w,h,full] of [[1920,918,false],[1920,1080,true],[3440,1440,true]]) {
+    for (const zoom of [.25,.5,.67,1,1.25,1.5,2,3]) {
+      window.innerWidth = Math.floor(w / zoom);
+      window.innerHeight = Math.floor(h / zoom);
+      window.devicePixelRatio = zoom;
+      document.fullscreenElement = full ? {} : null;
+      api.resizeCanvas();
+      const fitted = Math.min(window.innerHeight-88, Math.floor((window.innerWidth-32)/2));
+      assert.deepEqual([canvas.style.width,canvas.style.height], [2*fitted+'px', fitted+'px']);
+      assert.deepEqual([canvas.width,canvas.height,state.camK,state.camFree], [1600,800,1,true]);
+      assert.equal(state.world,1516);
+      assert.equal(api.spawnK(),800/1516/.52);
+    }
+  }
   assert.match(CLIENT, /Math\.min\(w, h\) \* VIEW\.byH \* camK/);
   // el personaje es un paladín; 3 espadas en triángulo con la mitad del daño por espada
   assert.match(CLIENT, /label: demo \? L\('Paladin', 'Paladín'\)/);
   assert.match(CLIENT, /count: \(\) => 3,/);
   assert.match(CLIENT, /power: \(lv\) => 0\.2 \+ 0\.025 \* lv,/);
   assert.doesNotMatch(CLIENT, /window\.innerHeight >= screen\.height/);
-  assert.match(CLIENT, /touch \|\| full \? wide : Math\.min\(wide, Math\.round\(available \* VIEW\.maxAspect\)\)/);
-  // ventana 1890x830 queda en 1544x830 (las líneas de Andres); en pantalla completa no hay tope
-  assert.equal(Math.min(1890, Math.round(830 * 1.86)), 1544);
 });
 
 test('el juego se llama Titan Horde (antes RetroArena) y lo guardado en el navegador se conserva', () => {
   const vm = require('vm');
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
-  assert.match(html, /<title>TITAN HORDE<\/title>/);
+  assert.match(html, /<title>TITAN HORDE · 0\.40\.8 Alpha<\/title>/);
   // v0.34 (Andres): el logo de su portada de la música, en las cuatro piezas de su kit, con las coordenadas de su guía
   assert.match(html, /<h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="\.\/assets\/ui\/logo-ala-izq\.png/);
   assert.match(html, /logo-ala-der\.png[^"]*" width="212" height="283" alt="" draggable="false"><\/span><span class="game-version/, 'wings on both sides');
@@ -1601,7 +1631,7 @@ test('maldición propia (hechizo analógico) al tirar la ultimate al máximo: an
   assert.doesNotMatch(py, /Diablo|Blizzard/i);
 });
 
-test('Nueva partida: ratas de dos golpes que muerden 6, barras distintas con la vida en números y cofre para revivir', () => {
+test('Nueva partida: ratas de dos golpes con mordida base de 4, barras distintas con la vida en números y cofre para revivir', () => {
   const HTML = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   const STYLES = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   // balance (Andres): la primera rata (42 de vida) aguanta un espadazo de 22; muerde ~4 en nivel 1; el doble de XP
@@ -1613,7 +1643,11 @@ test('Nueva partida: ratas de dos golpes que muerden 6, barras distintas con la 
   assert.match(CLIENT, /xpK: 2,/, 'doble de XP por bicho');
   assert.equal(Math.round(100 * 0.42), 42);
   assert.ok(Math.round(12 * 1.3 * 1.4) < 42 && Math.round(12 * 1.3 * 1.4 * 1.8) < 42, 'ni el golpe Excellent la mata de uno');
-  assert.equal(Math.max(1, Math.round(12 * 0.5)), 6);
+  const touch = Number(CLIENT.match(/const FOE = \{[\s\S]*?\btouch: ([\d.]+)/)[1]);
+  const bite = Combat.damage('PLAIN', 'HOLY', 1) * touch;
+  assert.equal(Math.max(1, Math.round(bite)), 4, 'mordida base a nivel 1');
+  const early = Number(CLIENT.match(/const EARLY = \{[^}]*bite: ([\d.]+)/)[1]);
+  assert.equal(Math.max(1, Math.round(bite * early)), 2, 'al comienzo de Praderas se aplica la reducción inicial');
   // barras: vida alta con números; ultimate y rodada en una fila, con su ícono y otro color
   assert.match(CLIENT, /hpText\.className = 'hp-text'/, 'texto de la vida');
   assert.match(CLIENT, /skill\('roll-bar', '🌀'\), skill\('ult-bar', '⚡'\)/, 'íconos: rodada a la izquierda, ultimate a la derecha');
@@ -2254,7 +2288,7 @@ test('wiki de personajes: Wiki y Bestiario en el lobby, ficha del Paladín en la
   assert.match(CLIENT, /\{ id: 'necro', name: 'class\.necro\.name', intro: 'class\.necro\.desc', locked: true \}/, 'necro: only its card line');
   assert.match(CLIENT, /\{ id: 'mystery', name: 'class\.mystery\.name', locked: true \}/, '??? reveals nothing');
   assert.match(CLIENT, /wikiDialog\.init\(\)/);
-  const helmet = lobby.match(/<button [^>]*data-mode="demo"[^>]*>\s*<span[^>]*><img[^>]*src="(\.\/assets\/ui\/icono-yelmo\.png[^"]*)"/)[1];
+  const helmet = lobby.match(/<button [^>]*id="lobby-abyss"[^>]*>\s*<span[^>]*><img[^>]*src="(\.\/assets\/ui\/icono-yelmo\.png[^"]*)"/)[1];
   assert.ok(CLIENT.includes("portrait: '" + helmet + "'"), 'class portrait uses the same helmet as Demo');
   assert.ok(fs.existsSync(path.join(__dirname, '../public', helmet.split('?')[0])));
   assert.match(CLIENT, /L\('✨ Divine guardian!', '✨ ¡Guardián divino!'\)/, 'the in-game banner matches the wiki');
@@ -2272,12 +2306,16 @@ test('"Ultimate" ya no aparece en lo que se lee: es la habilidad de clase en los
   assert.match(ja, /クラススキル/);
 });
 
-test('la Demo se llama solo "Demo" en los tres idiomas (Andres, v0.27)', () => {
+test('la tarjeta de Abyss conserva el nombre localizado de Demo y permite jugar o mirar', () => {
   const fs = require('fs')
   const path = require('path')
   const pub = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8')
   const html = pub('index.html')
-  assert.match(html, /data-i18n="mode\.demo\.name">Demo</)
+  assert.match(html, /id="lobby-abyss"[^>]*aria-controls="abyss-config"[^>]*>[\s\S]*?<span class="mode-name">Demo · Abyss<\/span>/)
+  assert.match(pub('lobby.js'), /abyss\.querySelector\('\.mode-name'\)\.textContent = I18n\.t\('mode\.demo\.name'\) \+ ' · Abyss'/)
+  assert.equal(I18N.TEXT['mode.demo.name'].es, 'Demo')
+  assert.equal(I18N.TEXT['mode.demo.name'].en, 'Demo')
+  assert.match(html, /id="abyss-config"[\s\S]*?data-mode="demoplay"[\s\S]*?data-mode="demo"/)
   assert.doesNotMatch(pub('i18n.js'), /Demo automática|Auto demo/)
   assert.doesNotMatch(pub('i18n-ja.js'), /オートデモ|"Auto demo"/)
   assert.match(pub('i18n-ja.js'), /"mode\.demo\.name": "デモ"/)
@@ -2357,7 +2395,7 @@ test('el Paladín se reserva para el duelo y el Inventario conserva clase y equi
   assert.match(CLIENT, /progressStore\.save\(INV_KEY, \{ \.\.\.old, \.\.\.inventory \}\)/);
 });
 
-test('Nueva partida queda en mantenimiento y Nueva partida+ conserva su candado', () => {
+test('Nueva partida entra directamente en Praderas y Nueva partida+ conserva su candado', () => {
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   const lobby = html.match(/<section id="select-mode"[\s\S]*?<\/section>/)[0];
   const run = html.match(/<section id="select-run"[\s\S]*?<\/section>/)[0];
@@ -2367,9 +2405,15 @@ test('Nueva partida queda en mantenimiento y Nueva partida+ conserva su candado'
   assert.match(run, /class="mode-card is-locked" data-mode="ngplus" type="button" aria-disabled="true"/, 'Nueva partida+ sigue con candado');
   assert.match(run, /data-run-back/);
   assert.ok(html.indexOf('id="select-run"') < html.indexOf('id="select-class"'));
-  assert.match(lobby, /data-mode="single"[^>]*aria-disabled="true"[^>]*aria-controls="maintenance-modal"/);
+  const stage = lobby.match(/<button id="lobby-stage"[^>]*data-mode="single"[^>]*>/);
+  assert.ok(stage, 'tarjeta de Praderas');
+  assert.doesNotMatch(stage[0], /disabled|hidden|maintenance-modal/);
+  assert.match(lobby, /id="lobby-stage"[\s\S]*?Stage 1 · Praderas/);
+  assert.match(CLIENT, /btn\.id === 'lobby-stage'[^{}]+\{\s*btn\.addEventListener\('click',\(\)=>startGame\(btn\.dataset\.mode\)\)/);
+  assert.match(CLIENT, /if \(meadow && ng != null && ng !== 0\) return/);
+  assert.doesNotMatch(CLIENT, /\b(?:runSelect|levelSelect|afkSelect)\.init\(\)/, 'los selectores antiguos no se activan al cargar');
   assert.doesNotMatch(CLIENT, /btn\.dataset\.mode === 'single'[^\n]*runSelect\.open\(/);
-  assert.match(CLIENT, /\[data-run="single"\]'\)\?\.addEventListener\('click', \(\) => levelSelect\.open\(\)\)/, 'partida nueva -> niveles, sin elegir clase');
+  assert.match(CLIENT, /\[data-run="single"\]'\)\?\.addEventListener\('click', \(\) => levelSelect\.open\(\)\)/, 'la implementación del selector se conserva inactiva');
   assert.match(CLIENT, /const n = ENABLE_FULL_MODE \? ngUnlocked\(\) : 0/, 'ganarle al Titán no la desbloquea');
   assert.match(CLIENT, /querySelectorAll\('\[data-class-change\]'\)\.forEach\(\(btn\) => btn\.addEventListener\('click', open\)\)/, 'se conserva el selector de clase de la campaña');
   assert.match(CLIENT, /get chosen\(\) \{ return chosen \}/);
@@ -2390,7 +2434,8 @@ test('consejos con texto e íconos más grandes (Andres, v0.27)', () => {
 
 test('la Demo conserva el límite de 15 minutos y el duelo muestra reloj de la música, oleada y DPS', () => {
     assert.match(CLIENT, /matchMs: 15 \* 60 \* 1000/)
-    assert.match(CLIENT, /const d = !m && state\.demo && \(!state\.demo\.manual \|\| state\.berserker\) \? state\.demo : null/)
+    assert.match(CLIENT, /const d = !m \? state\.demo : null/, 'el reloj se ve tanto jugando como mirando Abyss')
+    assert.match(CLIENT, /state\.berserker\?\.waves \? fmtTime\(Math\.floor\(state\.berserker\.waves\.time\/1000\)\*1000\) : d \? fmtTime\(Math\.min\(t, DEMO\.matchMs\)\)/)
     assert.match(CLIENT, /const max0 = state\.berserker \? '' : d \? /)
     assert.match(CLIENT, /String\(state\.berserker\.waves\.number\),duelText\('OLEADA'/)
     assert.match(CLIENT, /const on = Boolean\(m \|\| d\)/)
@@ -2449,7 +2494,7 @@ test('v0.28: la pantalla de entrada espera el botón "Conectar al servidor" ante
   assert.match(js, /if \(window\.TitanBoot\) window\.TitanBoot\.start\(init\)\nelse init\(\)\n$/, 'el juego arranca recién al conectar');
   assert.match(audio, /if \(root\.TitanBoot && !root\.TitanBoot\.connected\) return/, 'el sonido espera al botón');
   assert.match(css, /\.boot-screen\.is-waiting \.boot-bar/, 'antes del botón no se ve la barra');
-  assert.match(js, /const GAME_VERSION = '0\.40\.7'/);
+  assert.match(js, /const GAME_VERSION = '0\.40\.8'/);
 });
 
 test('v0.28: volver al menú principal va directo al lobby, sin el botón de conectar', () => {
@@ -2473,8 +2518,9 @@ test('v0.28: la pantalla de conectar muestra © 2026 Andresoft Games, la versió
   const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
   const box = html.slice(html.indexOf('<div id="boot-screen"'), html.indexOf('<script>', html.indexOf('<div id="boot-screen"')));
   assert.match(box, /<p class="boot-footer">© 2026 Andresoft Games<\/p>/);
+  assert.match(html, /<title>TITAN HORDE · 0\.40\.8 Alpha<\/title>/);
   const ver = CLIENT.match(/const GAME_VERSION = '([\d.]+)'/)[1];
-  assert.ok(box.includes(`<span class="boot-version" aria-hidden="true">v${ver} alpha</span>`), 'la versión de la pantalla es la del juego');
+  assert.ok(box.includes(`<span class="boot-version" aria-hidden="true">v${ver} Alpha</span>`), 'la versión de la pantalla es la del juego');
   assert.match(html, /hint: 'Clic o Enter', tap: 'Tocá para conectar'/);
   assert.match(html, /hint: 'クリックまたはEnter', tap: 'タップして接続'/);
 });
@@ -2491,19 +2537,21 @@ test('v0.29: la Demo es justa, sin vida mínima ni piso en los golpes de titán 
   assert.match(hit, /p\.hp = Math\.max\(0, p\.hp - dmg\)/);
 });
 
-test('durante el mantenimiento los enlaces de Demo conservan el estilo sin iniciar la partida', () => {
+test('los enlaces de Demo conservan el estilo sin iniciar la partida ni forzar un reflejo', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
   const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   assert.match(html, /boot\.whenShown = function \(fn\) \{ if \(boot\.shown\) fn\(\); else later\.push\(fn\) \}/);
   assert.equal((html.match(/box\.classList\.add\('is-out'\)\n\s+showGame\(\)/g) || []).length, 2, 'normal y vuelta al menú');
-  assert.match(html, /<script src="\.\/creature-art\.js\?v=\d+" defer><\/script>\s*<script src="\.\/titan-horde\.js\?v=\d+" defer>/);
+  const scripts = [...html.matchAll(/<script src="\.\/([^?"]+\.js)(?:\?v=\d+)?" defer><\/script>/g)].map(m => m[1]);
+  assert.ok(scripts.includes('creature-art.js') && scripts.indexOf('creature-art.js') < scripts.indexOf('titan-horde.js'), 'CreatureArt se carga antes que el cliente');
   const art = fs.readFileSync(path.join(__dirname, '../public/creature-art.js'), 'utf8');
   const picker = require('node:vm').runInNewContext(art + ';CreatureArt', { URLSearchParams });
   assert.equal(picker.fromURL('?demo=1'), 'retro');
   assert.equal(picker.fromURL('?demo=retro'), 'retro');
   assert.equal(picker.fromURL('?demo=portada'), 'cover');
   assert.doesNotMatch(js, /if \(demoLink\(\)\)[^\n]*startGame\('demo'/);
-  assert.match(js, /const berserker = mode === 'berserker' \|\| mode === 'berserker-auto'\s+if \(!berserker\) return/);
+  assert.match(js, /const berserker = mode === 'berserker' \|\| mode === 'berserker-auto'\s+const abyss = mode === 'demo' \|\| mode === 'demoplay'\s+const meadow = mode === 'single'\s+if \(\(!berserker && !abyss && !meadow\) \|\| globalThis\.PhoneView\?\.blocked\) return/);
+  assert.doesNotMatch(js, /\.(?:get|has)\(['"]shadow['"]\)/, 'la URL no puede adelantar la aparición de un reflejo');
   assert.doesNotMatch(art, /startGame\(|closeOptions\(/, 'cambiar de estilo no inicia otra partida ni la reanuda');
   assert.match(art, /if \(state\.demo\) state\.demo\.art = style/, 'cambia la demo en curso');
 });
@@ -2576,22 +2624,59 @@ test('v0.30: los números de daño recibido no quedan encima del pergamino ni de
   assert.match(js, /function drawHurtNumbers\(\{ world, camX, camY, time \}\) \{\n[^\n]*\n(\s*\/\/[^\n]*\n)*\s*if \(state\.choice \|\| state\.options\) return/);
 });
 
-test('BOSSFIGHT permite elegir el duelo y las otras tres tarjetas solo abren su aviso', () => {
+test('BOSSFIGHT y Abyss abren sus controles, solo AFK muestra el aviso de mantenimiento', () => {
   const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
   const lobby = fs.readFileSync(path.join(__dirname, '../public/lobby.js'), 'utf8');
   const locked = [...html.matchAll(/<button[^>]+data-mode="([^"]+)"[^>]+aria-disabled="true"[^>]+aria-controls="maintenance-modal"[^>]*>/g)];
-  assert.deepEqual(locked.map(m => m[1]), ['single', 'demo', 'afk']);
+  assert.deepEqual(locked.map(m => m[1]), ['afk']);
   assert.match(html, /id="lobby-bossfight"[\s\S]*?class="btn btn-primary bers-play" data-mode="berserker"[\s\S]*?class="btn bers-watch" data-mode="berserker-auto"/);
   assert.match(html, /<script src="\.\/lobby\.js\?v=\d+" defer>/);
-  assert.match(CLIENT, /\['berserker',\s*'berserker-auto'\]\.includes\(btn\.dataset\.mode\)/);
+  assert.match(CLIENT, /\['berserker',\s*'berserker-auto',\s*'demoplay',\s*'demo'\]\.includes\(btn\.dataset\.mode\)/);
+  const modes = [...html.matchAll(/<button\b([^>]*?)data-mode="([^"]+)"[^>]*>/g)].map(([, attrs, mode]) => ({
+    id: attrs.match(/\bid="([^"]+)"/)?.[1], dataset: { mode },
+    addEventListener(event, fn) { this[event] = fn; },
+  }));
+  const launches = [];
+  const start = CLIENT.indexOf('for (const btn of dom.modeButtons)');
+  const end = CLIENT.indexOf('dom.leaveButton.addEventListener', start);
+  assert.ok(start >= 0 && end > start);
+  require('node:vm').runInNewContext(CLIENT.slice(start, end), {
+    dom: { modeButtons: modes }, startGame: mode => launches.push(mode),
+  });
+  for (const button of modes) button.click?.();
+  assert.deepEqual(launches.sort(), ['berserker', 'berserker-auto', 'demo', 'demoplay', 'single']);
+  const models = html.match(/<input type="radio" name="abc-model"[^>]*>/g);
+  assert.equal(models.length, 2);
+  assert.match(models[0], /value="c" checked/);
+  assert.doesNotMatch(models[0], /disabled/);
+  assert.match(models[1], /value="b" disabled/);
+  assert.match(html, /<strong>La Última Campana<\/strong>/);
+  assert.match(html, /<strong>Fauces<\/strong><small id="abc-unavailable">No disponible<\/small>/);
+  let focus;
   const element = () => ({
     addEventListener(event, listener) { this[event] = listener; },
-    focus() { this.focused = true; },
+    focus() { focus = this; },
+    scrollIntoView() {},
+    setAttribute(key, value) { this[key] = value; },
+    insertBefore(child) { child.parentElement = this; },
+    append(child) { child.parentElement = this; },
   });
-  const ids = Object.fromEntries(['select-mode','lobby-bossfight','lobby-back','maintenance-modal','maintenance-title','maintenance-close'].map(id => [id, element()]));
+  const ids = Object.fromEntries(['select-mode','lobby-bossfight','lobby-abyss','abyss-config','lobby-back','lobby-stage',
+    'maintenance-modal','maintenance-title','maintenance-close'].map(id => [id, element()]));
   const modal = ids['maintenance-modal'], play = element(), boss = ids['lobby-bossfight'];
-  const cards = locked.map(([, textContent]) => ({ ...element(), querySelector: () => ({ textContent }) }));
-  Object.assign(ids['select-mode'], { querySelector: () => play, querySelectorAll: () => cards, classList: { contains: () => true } });
+  const abyss = ids['lobby-abyss'], abyssConfig = ids['abyss-config'], abyssPlay = element(), config = element();
+  const controls = element(), descriptions = [element(), element(), element()];
+  controls.querySelector = () => element();
+  controls.querySelectorAll = key => key === 'dd' ? descriptions : [element(), element()];
+  config.querySelector = key => key === '.bers-controls' ? controls : null;
+  play.closest = () => config;
+  abyssConfig.querySelector = key => key === '[data-mode="demoplay"]' ? abyssPlay : null;
+  const cards = locked.map(() => ({ ...element(), querySelector: () => ({ textContent: 'Modo AFK' }) }));
+  Object.assign(ids['select-mode'], {
+    querySelector(key) { assert.equal(key, '[data-mode="berserker"]'); return play; },
+    querySelectorAll(key) { assert.equal(key, '[aria-controls="maintenance-modal"]'); return cards; },
+    classList: { contains: () => true },
+  });
   Object.assign(modal, { showModal() { this.open = true; }, close() { this.open = false; } });
   const classes = new Set();
   const classList = {
@@ -2600,6 +2685,7 @@ test('BOSSFIGHT permite elegir el duelo y las otras tres tarjetas solo abren su 
   };
   const document = { ...element(), body: { classList }, getElementById: id => ids[id] };
   require('node:vm').runInNewContext(lobby, { document, URLSearchParams, location: { search: '?demo=1' } });
+  assert.equal(classes.size, 0, 'una URL de demo no inicia la partida');
   for (const card of cards) {
     card.click();
     assert.equal(modal.open, true);
@@ -2608,13 +2694,22 @@ test('BOSSFIGHT permite elegir el duelo y las otras tres tarjetas solo abren su 
     ids['maintenance-close'].click();
     assert.equal(modal.open, false);
   }
-  boss.click();
-  assert.ok(classes.has('duel-open') && play.focused);
-  ids['lobby-back'].click();
-  assert.ok(!classes.has('duel-open') && boss.focused);
-  boss.click();
-  document.keydown({ key: 'Escape', preventDefault() {}, stopImmediatePropagation() {} });
-  assert.equal(classes.has('duel-open'), false);
+  for (const [button, target, panel] of [[boss, play, config], [abyss, abyssPlay, abyssConfig]]) {
+    button.click();
+    assert.ok(classes.has('duel-open'));
+    assert.equal(classes.has('abyss-open'), button === abyss);
+    assert.equal(focus, target);
+    assert.equal(controls.parentElement, panel);
+    assert.equal(controls['aria-label'], button === abyss ? 'Controles de Abyss' : 'Controles del duelo');
+    assert.equal(modal.open, false);
+    ids['lobby-back'].click();
+    assert.equal(classes.size, 0);
+    assert.equal(focus, button);
+    button.click();
+    document.keydown({ key: 'Escape', preventDefault() {}, stopImmediatePropagation() {} });
+    assert.equal(classes.size, 0);
+    assert.equal(focus, button);
+  }
 });
 
 test('la entrada al lobby respeta el perfil local y no fuerza el selector de clase', () => {
@@ -2636,9 +2731,12 @@ test('v0.31 rendimiento: arenas en segundo plano, precarga durante la barra, nú
   assert.match(worker, /postMessage\(\{ phase, width: art\.width, height: art\.height, data: buf \}, \[buf\]\)/, 'devuelve los píxeles sin copiarlos');
   assert.match(js, /const ready = warmUp\(\)|ready = warmUp\(\)/, 'init arranca la precarga primero');
   assert.match(js, /return ready \/\/ la barra/, 'y la devuelve a la barra de carga');
-  assert.match(js, /arenaPrep\('DARK'\)\.then\(\(\)=>getArenaFrames\('DARK'\)\)/, 'se prepara la arena del duelo');
+  assert.match(js, /Promise\.all\(\[true, false\]\.map\(duel =>\s+withFloor\(duel, arenaPrep\)\.then\(\(\) => withFloor\(duel, getArenaFrames\)\)\)\)/, 'se preparan el suelo del duelo y el de Abyss');
+  assert.match(js, /Terrain\.setDuelFloor\(duel\); return task\('DARK'\) \}\s*finally \{ Terrain\.setDuelFloor\(original\) \}/);
+  assert.match(js, /imgs\.push\(ashesSheet\(\)\)/);
+  assert.match(js, /ashAtlas\.src = '\.\/assets\/foes\/elite-ashes\.webp\?v=\d+'/);
   assert.match(js, /imgs\.push\(BridgeTitan\.sheet\)/);
-  assert.match(js, /return Promise\.all\(\[art, pics, creatures\]\)/);
+  assert.match(js, /return Promise\.all\(\[art\.catch\(\(\)=>\{\}\), pics, creatures, lobby, wings\]\)\s*\.then\(prepareDuelSurface\)/);
   assert.match(html, /if \(r && typeof r\.then === 'function'\) r\.then\(ready, ready\); else ready\(\)/, 'la barra espera la promesa');
   assert.match(js, /b = damageBitmap\(f, style, size\)/, 'cada número se dibuja una vez');
   assert.match(js, /pixelSprite\(GEM_ART/, 'gemas pegadas como imagen');
@@ -2676,12 +2774,13 @@ test('v0.32 (Andres, Google Play): Press Start 2P servida desde el sitio y sin c
 
 test('v0.33 (Andres, celular): ritmo parejo, calidad por escalones y menos trabajo por cuadro', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
-  assert.match(js, /const GAME_VERSION = '0\.40\.7'/);
+  assert.match(js, /const GAME_VERSION = '0\.40\.8'/);
   assert.match(js, /const QUALITY = \{ sampleMs: 700, minFrames: 8, slowMs: 19\.5, verySlowK: 1\.8, strikes: 2,\s+capStrikes: 3, capThresholdMs: 32\.5, capMs: 1000 \/ 60, lowCapMs: 1000 \/ 30, slackMs: 3,\s+goodK: 1\.08, goodMs: 8000, probeMs: 8000, trialMs: 4000, maxWaitMs: 60000, graceMs: 2500 \}/);
   // la calidad también vuelve a subir (con espera que se duplica si la prueba falla) y no mide el arranque de la partida
   assert.match(js, /if \(level > floor && good >= wait\[level\]\) up\(now\)/);
   assert.match(js, /if \(now >= probeAt\) up\(now\)/);
-  assert.match(js, /quality\.grace\(\)/);
+  assert.match(js, /quality\.begin\(berserker \? 'duel' : abyss \? 'abyss' : 'meadow'\)/);
+  assert.match(js, /function begin\(next, now = clock\(\)\) \{[\s\S]*?scene = next\s*\}\s*grace\(now\)\s*\}/, 'la gracia se aplica también al repetir la escena');
   assert.match(js, /f\.bmp = damageCached\(f, style, size\)/, "una imagen por número repetido");
   assert.match(js, /if \(introHold\(\)\) navWarm\(\)/, "mapas de caminos durante el cartel");
   assert.match(js, /function gameLoop\(ts\) \{\n    \/\/ v0\.33[^\n]*\n    if \(quality\.skip\(ts\)\) \{/, 'tope de cuadros antes de todo');

@@ -1,12 +1,20 @@
 # Titan Horde
 
-**v0.40.7 Alpha · [Jugar BOSSFIGHT en titanhorde.com](https://titanhorde.com/)**
+**v0.40.8 Alpha · [Jugar en titanhorde.com](https://titanhorde.com/)**
 
-Entrá en BOSSFIGHT y elegí entre **Fauces** y **La Última Campana**. Con **Jugar duelo** controlás al Paladín. Con **Ver duelo** lo controla el juego. El Paladín de nivel 60 enfrenta al Berserker en tres fases. Usá WASD para moverte, Shift para esquivar y Espacio para invocar a tu clon. Salí de las zonas rojas antes del impacto. El titán se enfurece al 66 % y al 33 % de vida.
+## Novedades de la versión 0.40.8
+
+- **Nueva partida** abre Praderas. Sobreviví a la horda y derrotá a los tres reflejos. El último llega a los 15 minutos. La versión de escritorio estrena un terreno más detallado, con los mismos caminos y obstáculos. Las ratas comunes son más chicas y las mejoras entran desde abajo.
+- En **BOSSFIGHT** te espera **La Última Campana**. Fauces queda visible como segundo rival, temporalmente deshabilitado. Elegí **Jugar duelo** para controlar al Paladín de nivel 60 o **Ver duelo** para seguir el combate automático. El duelo usa equipo temporal y conserva tu progreso local sin otorgar XP de Master.
+- En **Ver animaciones** podés estudiar el tajo, la embestida y la onda circular en cámara lenta. La espada, las flechas y los anillos anticipan el tipo de ataque. Las fases cambian al 66 % y al 33 % de vida. En la tercera fase, la velocidad de persecución sube gradualmente hasta un 12 % extra al llegar al 15 %. El daño y el tiempo de aviso se mantienen.
+- **Demo · Abyss** permite jugar o mirar la partida automática. El modo AFK sigue en mantenimiento.
+- La cámara fija de PC mantiene la misma porción de terreno al cambiar el zoom del navegador, el tamaño de la ventana o la pantalla completa. El juego conserva sus cambios de cámara durante el duelo.
+
+### Cómo jugar
+
+En PC, usá WASD o las flechas para moverte, Shift para esquivar y Espacio para activar la habilidad de clase. Con un mando compatible con Xbox One, pulsá un botón con la ventana activa. El analógico izquierdo regula la velocidad y la cruceta permite moverte en ocho direcciones. Usá A para esquivar y X para la habilidad de clase. Para elegir una mejora, movete entre las cartas y confirmá con A.
 
 El duelo empieza con los dos combatientes a vida completa. Podés rodear las botas del Titán, pasar por detrás o atravesarlo con Shift. Los golpes apartan a las criaturas y la explosión del clon puede hacer retroceder al jefe. Cuando el Titán suelta una onda, el anillo rojo se expande desde el punto de lanzamiento.
-
-Nueva partida, Demo y Modo AFK están en mantenimiento. El duelo usa equipo y nivel temporales. Conserva tu progreso local y no otorga XP de Master. El nivel de la corona corresponde al perfil del navegador.
 
 El tema del duelo es «Just a Little Longer…» ([Raid3](https://peritune.com/blog/2016/09/16/raid3/)) de PeriTune (Sei Mutsuki), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se adaptaron la duración, los empalmes y el volumen para el combate y se separó el cierre de guitarra.
 
@@ -56,7 +64,9 @@ npm run dev      # recarga automática con nodemon
 npm test         # tests
 ```
 
-## Modos clásicos en mantenimiento
+## Archivo de diseño de los modos clásicos
+
+Estas notas corresponden a versiones anteriores. Los modos disponibles y sus controles actuales figuran al comienzo de esta página.
 
 **Controles:** flechas / WASD en la PC; en el celular, un joystick que aparece donde apoyás el dedo. Espacio o ⚡ lanza el ultimate (un giro con la espada) cuando se llena su barrita.
 **Arenas (8: una neutra, una por elemento, la pradera del nivel 1 y la oscuridad grande de la demo):** la neutra es un coliseo de arena con pozos, donde arranca toda partida (por ahora es la única que se juega; las otras vuelven como progreso). Las otras cinco: fuego (lava y puentes), agua (lago, río con puentes y estanques), naturaleza (pasto con matorrales de espinas), rayo (placas de metal con grietas electrificadas) y sombra (piedra violeta con pozos de vacío). Lo que no se pisa en cada una (lava, agua, espinas, grietas, vacío) bloquea igual que la lava; todo lo pisable está conectado. Están dibujadas con código, en pixel art (`public/arena-art.js`), a partir de la misma grilla de `public/terrain.js` que decide dónde se puede pisar; no usan imágenes de terceros y se animan. La arena es más grande que la pantalla y la cámara funciona al estilo survivor: tu campeón queda siempre en el centro y el mundo se mueve alrededor, también cerca de los bordes, donde se ve el vacío de afuera con una línea del color del elemento que marca el límite. El mapa llena toda la pantalla libre, en vertical (celular) o en horizontal (compu), sin franjas.

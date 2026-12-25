@@ -1,6 +1,8 @@
-/* BOSSFIGHT. Los cambios de disposición quedan dentro del lobby. */
+/* Lobby de Praderas, BOSSFIGHT y Abyss. */
 body.lobby-bossfight :is(.rank-card, .tc-pill, [data-nick-edit], [data-wipe-open], [data-creature-style]),
-body.lobby-bossfight #select-mode :is(.class-switch, .xmas-banner, .mode-buy, [data-mode="demoplay"]),
+body.lobby-bossfight #select-mode :is(.class-switch, .xmas-banner, .mode-buy),
+body.lobby-bossfight:not(.abyss-open) #select-mode #abyss-config,
+body.lobby-bossfight.abyss-open #select-mode .bers-config:not(#abyss-config),
 body.lobby-bossfight #select-mode .menu-settings > .howto:not(.options-howto, .credits),
 body.lobby-bossfight:not(.duel-open) #select-mode .bers-config,
 body.lobby-bossfight.duel-open #select-mode > :is(.modes, .menu-settings, .lobby-master, #lobby-bossfight) {
@@ -182,6 +184,63 @@ body.lobby-bossfight #select-mode #hero-knight {
     color: #d2c4bb;
 }
 .lobby-bossfight #select-mode .mode-desc img { width: 16px; height: 16px; }
+
+/* El halo de cada mapa sigue al icono tanto en tarjeta como en fila. */
+#select-mode #lobby-stage {
+    --glow: #b2df7380;
+    --floor: #396743, #18352f 63%, #0d2022;
+    --ink: #e5ffcd;
+    --arrow: #c1eb89;
+}
+#select-mode #lobby-abyss {
+    --glow: #a167f499;
+    --floor: #4b2872, #28163f 63%, #1a102b;
+    --ink: #f1e4ff;
+    --arrow: #dbafff;
+}
+#select-mode :is(#lobby-stage, #lobby-abyss) {
+    --icon-light: 50% 28%;
+    background:
+        radial-gradient(ellipse 65px 52px at var(--icon-light), var(--glow), transparent),
+        linear-gradient(165deg, var(--floor));
+    box-shadow: inset 0 0 16px #090814af;
+    cursor: pointer;
+    filter: none;
+}
+#select-mode :is(#lobby-stage, #lobby-abyss):is(:hover, :focus-visible) {
+    filter: brightness(1.18);
+}
+#select-mode :is(#lobby-stage, #lobby-abyss):active { filter: brightness(.92); }
+#select-mode :is(#lobby-stage, #lobby-abyss) .mode-name { color: #ffe39e; }
+#select-mode :is(#lobby-stage, #lobby-abyss) .mode-desc { color: var(--ink); gap: 7px; }
+#select-mode :is(#lobby-stage, #lobby-abyss) .mode-desc::before {
+    content: "";
+    border-block: 5px solid transparent;
+    border-left: 8px solid var(--arrow);
+}
+
+/* Descarga opcional al pie de los ajustes del lobby web. */
+#android-download:not([hidden]) {
+    grid-column: 1 / -1;
+    display: inline-flex;
+    justify-self: center;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    max-width: 100%;
+    padding: 5px 12px;
+    background: #100b17d9;
+    border-block: 1px solid #98703f;
+    color: #fce3b0;
+    font: 700 14px/1.3 var(--font-sub);
+    text-decoration: none;
+    touch-action: manipulation;
+}
+#android-download svg { color: #c1eb89; flex: none; }
+#android-download small { color: #dec9af; font: 600 11px/1 var(--font-sub); letter-spacing: .08em; }
+#android-download:is(:hover, :focus-visible) span { text-decoration: underline; text-underline-offset: 3px; }
+
 body.lobby-bossfight:not(.duel-open) #select-mode > .menu-settings {
     grid-template-areas: "knight bestiary wiki" "options credits lang";
     row-gap: 6px;
@@ -245,6 +304,7 @@ body.lobby-bossfight:not(.duel-open) #select-mode > .menu-settings {
         border-image-width: 18px;
     }
     .lobby-bossfight #select-mode .mode-icon { grid-area: icon; font-size: 25px; }
+    #select-mode :is(#lobby-stage, #lobby-abyss) { --icon-light: 31px 50%; }
     .lobby-bossfight #select-mode .mode-name { grid-area: name; font-size: 14px; }
     .lobby-bossfight #select-mode .mode-desc { grid-area: desc; font-size: 12px; }
     body.lobby-bossfight:not(.duel-open) #select-mode > .menu-settings {
@@ -305,3 +365,113 @@ body.lobby-bossfight:not(.duel-open) #select-mode > .menu-settings {
 }
 
 .lobby-bossfight .bers-config h2 { text-transform: uppercase; }
+
+/* Panel de Abyss. Sólo los botones del duelo dependen de cargar el modelo ABC. */
+#abyss-config {
+    background: radial-gradient(ellipse 76% 45% at 50% 0, #50336e88, transparent),
+                linear-gradient(#2b1b3df7, #140e20f7 80%);
+}
+#abyss-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #ffe39e;
+    font-size: clamp(23px, 6vw, 30px);
+}
+#abyss-title::before {
+    content: "";
+    width: 38px;
+    height: 38px;
+    background: url('./assets/ui/icono-yelmo.png?v=1800003902') center / contain no-repeat;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 0 6px #bd8aff80);
+}
+#abyss-goal { text-wrap: balance; }
+.abyss-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: clamp(12px, 2.2dvh, 22px) auto 0;
+    gap: 4px;
+}
+.abyss-actions .btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    font-family: var(--font-title);
+    line-height: 1.15;
+    gap: .55em;
+    letter-spacing: .06em;
+    touch-action: manipulation;
+}
+.abyss-actions .bers-play {
+    width: min(100%, 408px);
+    min-height: clamp(60px, 8dvh, 78px);
+    padding: 4px;
+    font-size: clamp(19px, 5.6vw, 28px);
+    color: #ffe09a;
+}
+.abyss-actions .bers-watch {
+    min-height: 44px;
+    padding: 6px 12px;
+    font-size: 15px;
+    color: #eddbff;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+.abyss-actions .bers-watch svg { color: #ca9ff5; }
+#abyss-upgrade {
+    margin: 3px auto 12px;
+    color: #ead9f8;
+    font-size: 14px;
+    text-wrap: pretty;
+}
+#abyss-config .bers-controls { padding-bottom: 4px; }
+@media (max-height: 620px) {
+    .abyss-open #select-mode #title-mode { display: none; }
+    .abyss-actions { margin-top: 9px; }
+}
+@media (max-height: 520px) and (min-width: 550px) {
+    .abyss-actions { flex-direction: row; gap: 8px; }
+}
+
+/* El sitio oculta estos paneles para el duelo. En la demo vuelven sobre el
+   lienzo, sin cambiar el espacio reservado para la cámara y el minimapa. */
+body.abyss-demo #bers-end-details,
+body.abyss-demo.is-demo-play #afk-badge,
+body.abyss-demo:not(.is-demo-play) :is(#touch-stick, .dpad) { display: none !important; }
+body.abyss-demo #fps-meter:not([hidden]) { display: block !important; }
+body.abyss-demo:not(.is-demo-play) #afk-badge:not([hidden]),
+body.abyss-demo #match-hud:not([hidden]) { display: flex !important; }
+@media (min-width: 556px) and (min-height: 610px) {
+    body.abyss-demo #gear-bar:not([hidden]) { display: grid !important; }
+}
+
+/* Sin controles manuales, el rótulo DEMO puede ocupar la esquina derecha. */
+body.abyss-demo .map-wrap #afk-badge.afk-badge--demo.is-compact {
+    left: auto;
+    right: 8px;
+    bottom: 8px;
+    max-width: none;
+    padding: 4px 8px;
+}
+body.abyss-demo .map-wrap #afk-badge.is-compact .demo-badge-sub,
+body.abyss-demo .map-wrap #afk-badge.is-compact .demo-badge-title::before,
+body.abyss-demo .map-wrap #afk-badge.is-compact .demo-badge-title::after { display: none; }
+body.abyss-demo .map-wrap #afk-badge.is-compact .demo-badge-title {
+    font-size: 12px;
+    letter-spacing: .14em;
+    margin-right: -.14em;
+}
+body.abyss-demo .map-wrap #fps-meter { max-width: calc(100% - 92px); }
+body.abyss-demo.is-demo-play .map-wrap #fps-meter { max-width: calc(100% - 125px); }
+
+/* En Praderas el reloj y los contadores se ven junto al minimapa. */
+body.berserker-site.in-game:not(.is-demo) #match-hud:not([hidden]) { display: flex !important; }
+body.in-game:not(.is-demo) #bers-end-details { display: none; }
+body.in-game:not(.is-demo) #fps-meter:not([hidden]) {
+    display: block !important;
+    max-width: calc(100% - 125px);
+}

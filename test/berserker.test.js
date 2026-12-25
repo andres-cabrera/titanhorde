@@ -1,6 +1,7 @@
 const test=require('node:test'), assert=require('node:assert/strict'), fs=require('node:fs'),vm=require('node:vm')
 const src=fs.readFileSync('public/titan-horde.js','utf8')
-const code=src.slice(src.indexOf('function duelText('),src.indexOf('const TIPS = ['))+src.slice(src.indexOf('const Berserker ='),src.indexOf('// arranca cuando la persona aprieta'))
+const code=src.slice(src.indexOf('const VIEW ='),src.indexOf('const worldScale ='))+
+ src.slice(src.indexOf('function duelText('),src.indexOf('const TIPS = ['))+src.slice(src.indexOf('const Berserker ='),src.indexOf('// arranca cuando la persona aprieta'))
 function fixture(){
  const els=new Map,el=id=>{if(!els.has(id))els.set(id,{});return els.get(id)}
  const state={world:900,player:{x:1,y:1,size:.05,scale:1},demo:{},enemies:[{foe:true}],food:[{}],gems:[{}],magnets:[{}],shadowPreview:{},projectiles:[{}]}
@@ -36,17 +37,99 @@ test('el menú ofrece primero el duelo manual y no incluye controles de cámara'
  const audio=fs.readFileSync('public/audio.js','utf8')
  assert.doesNotMatch(html+lobby+code+audio,/wave-rehearsal|00:48|seekDuel|rehearsal/i)
  const card=html.slice(html.indexOf('<div class="bers-config">'),html.indexOf('<div class="modes">',html.indexOf('<div class="bers-config">')))
- assert.doesNotMatch(card,/<select/)
- assert.deepEqual(card.match(/<input[^>]+>/g),[
-  '<input type="radio" name="abc-model" value="b" checked>',
-  '<input type="radio" name="abc-model" value="c">'
- ])
+ assert.doesNotMatch(card.replace(/<input type="radio" name="abc-model"[^>]*>/g,""),/<select|<input/)
  assert.doesNotMatch(html+src,/bers-camera|bers-zoom/)
  assert.deepEqual([...card.matchAll(/data-mode="([^"]+)"/g)].map(m=>m[1]),['berserker','berserker-auto'])
  assert.match(card,/btn-primary bers-play" data-mode="berserker"[^]*Jugar duelo/)
  assert.match(card,/bers-watch" data-mode="berserker-auto"[^]*Ver duelo/)
 })
 test('tres fases dependen de vida, progresión y avisos mínimos',()=>{const {api,state}=fixture();api.step(1400,.05);const t=state.enemies[0];assert.equal(api.pace(),1);t.hp=650;api.step(1500,.05);assert.equal(state.berserker.phase,2);assert.equal(t.speed,1.38);t.hp=300;api.step(1600,.05);assert.equal(state.berserker.phase,3);assert.equal(api.pace(),.31);assert.equal(api.wind(),.71);t.hp=900;api.step(1700,.05);assert.equal(state.berserker.phase,3)})
+test('fase III · la persecución aumenta linealmente, sin alterar el carril ni la cadencia',()=>{
+ for(const mode of ['berserker','berserker-auto']){
+  const {api,state,s}=fixture(), notices=[]
+  s.showMapMessage=text=>notices.push(text)
+  api.start(0,mode)
+  const b=state.berserker,t=b.titan
+  assert.equal(t.pursuitK,1)
+  t.baseSpeed=.125*.65
+  let now=1400
+  const hp=n=>{t.hp=n; api.step(now+=20,.02)}
+  hp(1000);hp(660);hp(331)
+  assert.equal(b.phase,2)
+  assert.equal(t.pursuitK,1)
+  hp(330)
+  const lane=api.chargeLength(t),speed=t.baseSpeed*1.75,quake=state.quake
+  assert.equal(t.pursuitK,1)
+  const attack={kind:'charge',at:2900,windMs:603.5}
+  t.attack=attack
+  const next=t.nextAttackAt
+  for(const [n,factor] of [[285,1.03],[240,1.06],[195,1.09],[151,1+.12*179/180],[150,1.12],[100,1.12],[1,1.12]]){
+   hp(n)
+   assert.ok(Math.abs(t.pursuitK-factor)<1e-10)
+   assert.equal(t.speed,speed)
+   assert.equal(api.chargeLength(t),lane)
+   assert.equal(t.nextAttackAt,next)
+   assert.equal(t.attack,attack)
+   assert.equal(t.attack.at,2900)
+   assert.equal(b.phase,3)
+   assert.equal(api.wind(),.71)
+   assert.equal(api.pace(),.31)
+   assert.equal(state.quake,quake)
+   assert.equal(b.events.filter(e=>e.type==='maxFury').length,Number(n<=150))
+  }
+  assert.equal(notices.filter(m=>m==='FURIA MÁXIMA').length,1)
+  api.start(0,mode)
+  assert.equal(state.berserker.titan.pursuitK,1)
+  assert.equal(state.berserker.events.length,0)
+  assert.ok(!state.berserker.furyShown)
+ }
+})
+
+test('la velocidad adicional se aplica solo a la persecución normal del Berserker',()=>{
+ const {api,state,s}=fixture()
+ const t=state.berserker.titan
+ Object.assign(s,{touchDist:()=>.04,navSteer:()=>null,crowdNear:()=>[],clampX:x=>x,clampY:y=>y})
+ s.Terrain.slide=(x,y,nx,ny)=>({x:nx,y:ny})
+ const think=vm.runInNewContext(src.slice(src.indexOf('class Foe {'),src.indexOf('// ================= JEFE DEL MAPA 1'))+';Foe.prototype.think',s)
+ t.hp=150
+ t.baseSpeed=.125*.65
+ api.step(1500,.05)
+ const advance=who=>{
+  Object.assign(who,{x:.5,y:state.player.y+state.player.size/2-who.size/2})
+  think.call(who,3200,.05,[who])
+  return (who.x-.5)/(.05*t.speed)
+ }
+ assert.ok(Math.abs(advance(t)-1.12)<1e-10)
+ assert.ok(Math.abs(advance({...t})-1)<1e-10)
+ t.dodgeUntil=4000;t.dodge=0
+ assert.ok(Math.abs(advance(t)-1)<1e-10)
+ t.lungeUntil=4000;t.lungeAngle=0
+ assert.ok(Math.abs(advance(t)-s.BOSS.lungeSpeedK)<1e-10)
+ t.attack={kind:'charge'}
+ assert.equal(advance(t),0)
+})
+
+test('la marca del 15 % respeta el aviso del ataque y la esquiva en el HUD',()=>{
+ const {api,state,s}=fixture(),labels=[],markers=[]
+ const t=state.berserker.titan
+ t.hp=150
+ api.step(1500,.05)
+ Object.assign(s,{drawInvasionWarning(){},drawDarkWarning(){},PIXEL_FONT:()=>'',L:(en,es)=>es,
+  ctx:{save(){},restore(){},fillRect(x){if(this.fillStyle==='#ffda6a')markers.push(x)},
+   createLinearGradient:()=>({addColorStop(){}}),strokeText(){},fillText(txt){labels.push(txt)}}})
+ const draw=vm.runInNewContext(src.slice(src.indexOf('function drawBossBar()'),src.indexOf('// ================= TIEMPO DE LA PARTIDA'))+';drawBossBar',s)
+ draw()
+ assert.match(labels.pop(),/^FURIA MÁXIMA · FASE 3 · 15 %$/)
+ assert.deepEqual(markers,[Math.round(112+576*.15)-1])
+ t.evadeUntil=2000
+ draw()
+ assert.equal(labels.pop(),'¡ESQUIVA!')
+ t.attack={kind:'charge'}
+ draw()
+ assert.match(labels.pop(),/^⚠ EMBESTIDA · FASE 3$/)
+ assert.equal(labels.length,0)
+})
+
 test('el acercamiento después de una victoria recupera el encuadre original',()=>{
  const {api,state,sound,dom}=fixture()
  for(let t=1300;t<=4300;t+=50) api.step(t,.05)
@@ -316,12 +399,13 @@ test('la cámara no reduce el daño flotante del Berserker y se conserva el tama
  assert.deepEqual(hurt,[700])
 })
 
-test('mientras dure el mantenimiento solo se puede iniciar Jugar duelo o Ver duelo',()=>{
+test('la Alpha habilita Praderas, ABYSS y BOSSFIGHT y mantiene los demás modos cerrados',()=>{
  const game=src.slice(src.indexOf('function startGame('))
  const prefix=game.slice(0,game.indexOf('const demo ='))
  const canPlay=vm.runInNewContext('('+prefix+'return true })',{CreatureArt:{}})
- for(const mode of ['single','demo','demoplay','afk','full','ngplus',undefined])assert.equal(canPlay(mode),undefined)
- for(const mode of ['berserker','berserker-auto'])assert.equal(canPlay(mode),true)
+ for(const mode of ['afk','full','ngplus','abyss',undefined])assert.equal(canPlay(mode),undefined)
+ for(const mode of ['single','berserker','berserker-auto','demo','demoplay'])assert.equal(canPlay(mode),true)
+ assert.equal(canPlay('single',1),undefined)
 })
 
 function invasionFixture(){
@@ -333,6 +417,46 @@ function invasionFixture(){
  f.mobs=()=>f.state.enemies.filter(e=>e.duelMinion && !e.dead)
  return f
 }
+test('PC · el ancla del duelo no se desplaza con la escala CSS ni al cruzar el umbral del HUD compacto',()=>{
+ const {api,state,dom,s}=fixture()
+ const p=state.player,b=state.berserker
+ Object.assign(dom.canvas,{width:1600,height:800})
+ Object.assign(state,{camFree:true,camK:1,world:1516,duelFramingHeight:0})
+ b.phase=1
+ for(const zoom of [1,.75,.6,.636])for(const dy of [-.9,0,.9]){
+  b.zoom=zoom
+  b.titan.y=p.y+dy
+  let reference
+  for(const [width,height,scale] of [[1920,1080,1],[7680,4320,4],[961,561,.57],[960,560,.57],[640,360,.3],[393,844,.225]]){
+   Object.assign(s,{innerWidth:width,innerHeight:height})
+   state.cssScale=scale
+   const pos=api.anchor(p)
+   assert.ok(Number.isFinite(pos.x)&&Number.isFinite(pos.y))
+   reference??=pos
+   assert.deepEqual(pos,reference,'La misma escena debe mostrar la misma región con '+width+'×'+height)
+  }
+ }
+})
+test('PC · la primera oleada conserva sus dos flancos, posiciones y velocidades al escalar el mapa',()=>{
+ let reference
+ for(const [width,height,scale] of [[1920,1080,1],[7680,4320,4],[640,360,.3],[393,844,.225]]){
+  const {state,dom,s,advance,mobs}=invasionFixture()
+  Object.assign(dom.canvas,{width:1600,height:800})
+  Object.assign(state,{camFree:true,camK:1,world:1516,duelFramingHeight:0,cssScale:scale})
+  Object.assign(s,{innerWidth:width,innerHeight:height})
+  const b=state.berserker
+  b.titan.y=state.player.y+.9
+  advance(1300,0)
+  b.zoom=.6
+  advance(52800,0)
+  const row=Array.from(mobs(),e=>[e.x,e.y,e.speed])
+  assert.equal(row.length,18)
+  assert.equal(row.filter(([x])=>x>state.player.x).length,9)
+  assert.ok(row.every(([x,y,v])=>Number.isFinite(x)&&Number.isFinite(y)&&v>0))
+  reference??=row
+  assert.deepEqual(row,reference,'La escala CSS no debe alterar la formación ni los tiempos de llegada')
+ }
+})
 test('la música define la entrada incluso cuando tarda, con aviso previo y sin duplicación',()=>{
  const {state,advance,mobs}=invasionFixture()
  advance(1300,1.1)

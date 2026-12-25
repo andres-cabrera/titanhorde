@@ -1,8 +1,8 @@
 // BERSERKER · Los dos titanes comparten la geometría original.
 const ABCArt=(()=>{
-    const names={b:'Fauces',c:'La Última Campana'}
+    const names=Object.freeze({c:'La Última Campana'}) // Solo modelos habilitados en esta prueba.
     const base='./assets/berserker/'
-    let model='b', generation=0, status='loading', art=null, buffer=null, lastKey=-1
+    let model='c', generation=0, status='loading', art=null, buffer=null, lastKey=-1
     const actors=new WeakMap()
     const sheets=typeof ABCSheets!=='undefined'?ABCSheets:require('./abc-sheets.js')
     const rig=typeof ABCRig!=='undefined'?ABCRig:require('./abc-rig.js')
@@ -15,7 +15,7 @@ const ABCArt=(()=>{
         if(!select)return
         for(const input of select.querySelectorAll('input'))input.checked=input.value===model
         const label=document.getElementById('abc-status')
-        if(label)label.textContent=status==='loading'?'Cargando el Titán…':status==='error'?'No se pudo cargar. Elegí otro modelo o reintentá.':names[model]
+        if(label)label.textContent=status==='loading'?'Cargando el Titán…':status==='error'?'Tocá La Última Campana para volver a intentar.':names[model]
         for(const btn of document.querySelectorAll('.bers-actions [data-mode], #abc-open'))btn.disabled=!ready()
     }
     function load(url,sheet){
@@ -40,7 +40,9 @@ const ABCArt=(()=>{
             if(ticket!==generation)return false
             if(typeof img.decode==='function')await img.decode()
             if(ticket!==generation)return false
-            art=img;status='ready';ui();return true
+            art=img;status='ready'
+            prime()
+            ui();return true
         }catch(e){
             if(ticket===generation){status='error';ui()}
             return false
@@ -114,13 +116,35 @@ const ABCArt=(()=>{
         ctx.drawImage(buffer,0,0,size,size,-56,-103,112,112)
         ctx.restore();return true
     }
+    // Obtener el primer fotograma con el mismo render y la misma caché del duelo.
+    // Un actor descartable no afecta a los pasos ni al reloj del Titán real.
+    function prime(){
+        if(!ready() || !(globalThis.TH_APK || globalThis.TITAN_ANDROID)) return false
+        try{
+            const dst=document.createElement('canvas')
+            dst.width=dst.height=128
+            return draw(dst.getContext('2d'),{abcModel:model,abcPhase:1,dir:2,bornAt:0},16,64,111,1,1,false)
+        }catch(_){
+            // Si no hay superficie temporal disponible se reintenta al jugar.
+            lastKey=-1;buffer=null;return false
+        }
+    }
     if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{
         const panel=document.getElementById('abc-select')
         if(!panel)return
         panel.addEventListener('change',e=>{if(e.target.name==='abc-model')choose(e.target.value)})
         panel.addEventListener('click',e=>{if(status==='error'&&e.target.name==='abc-model')choose(e.target.value)})
+        const label=()=> {
+            const language=globalThis.I18n?.lang||'es'
+            const note=document.getElementById('abc-unavailable')
+            if(note)note.textContent=({en:'Unavailable',pt:'Indisponível',fr:'Indisponible',ja:'選択できません'})[language]||'No disponible'
+            const title=panel.querySelector('legend')
+            if(title)title.textContent=({en:'Rivals',pt:'Rivais',fr:'Adversaires',ja:'対戦相手'})[language]||'Rivales'
+        }
+        label()
+        globalThis.I18n?.onChange?.(label)
         choose(model)
     })
-    return {names,current,ready,choose,pose,phaseOf,draw}
+    return {names,current,ready,choose,pose,phaseOf,draw,prime}
 })()
 if(typeof module!=='undefined')module.exports=ABCArt

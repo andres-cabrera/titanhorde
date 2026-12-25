@@ -27,18 +27,24 @@ test('Un paquete viejo o tardío no reemplaza el modelo elegido',async()=>{
  const ctx={module:{exports:{}},Image,ABCSheets:require('../public/abc-sheets.js'),ABCRig:require('../public/abc-rig.js')}
  vm.runInNewContext(fs.readFileSync('public/abc-art.js','utf8'),ctx)
  const api=ctx.module.exports
- const c=api.choose('c'),b=api.choose('b')
- pending[1].finish(ctx.ABCSheets.b.height)
- assert.ok(await b)
+ assert.equal(await api.choose('b'),false)
+ assert.equal(pending.length,0)
+ const c=api.choose('c'),latest=api.choose('c')
+ pending[1].finish(ctx.ABCSheets.c.height)
+ assert.ok(await latest)
  pending[0].finish(ctx.ABCSheets.c.height)
  assert.equal(await c,false)
- assert.equal(api.current(),'b')
- const stale=api.choose('c')
+ assert.equal(api.current(),'c')
+ // Nueva sesión con un archivo en caché de otra versión.
+ const reloaded={...ctx,module:{exports:{}}}
+ vm.runInNewContext(fs.readFileSync('public/abc-art.js','utf8'),reloaded)
+ const fresh=reloaded.module.exports
+ const stale=fresh.choose('c')
  pending[2].finish(1456)
  assert.equal(await stale,false)
- assert.equal(api.ready(),false)
- const retry=api.choose('c')
+ assert.equal(fresh.ready(),false)
+ const retry=fresh.choose('c')
  pending[3].finish(ctx.ABCSheets.c.height)
  assert.ok(await retry)
- assert.ok(api.ready())
+ assert.ok(fresh.ready())
 })

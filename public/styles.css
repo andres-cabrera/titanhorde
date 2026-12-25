@@ -4030,6 +4030,32 @@ body, .mode-desc, .level-desc { font-weight: 400; }
                 radial-gradient(ellipse,#a4402266,transparent 68%),#090514cb;
 }
 
+/* Al subir de nivel sube el panel entero, sin escalar la tipografía ni
+   repintar el brillo del título. El fondo se oscurece por separado. */
+#gear-pick:not(.is-god) {background:none}
+#gear-pick:not(.is-god)::before {
+    display:block;inset:0;animation:none;
+    background:radial-gradient(ellipse,#a4402266,transparent 68%),#090514cb;
+}
+#gear-pick:not(.is-god) .gear-pick-box {
+    will-change:auto;animation:none;min-height:0;
+}
+#gear-pick:not(.is-god) .gear-pick-title {animation:none}
+#gear-pick:not(.is-god) .gear-pick-cards .gear-card {transition:none}
+#gear-pick .gear-pulse {
+    position:absolute;inset:0;pointer-events:none;will-change:transform,opacity;
+    background:radial-gradient(ellipse,transparent var(--clear,45%),#9b000f 83%,#43000a);
+}
+@keyframes gear-rise {
+    from {transform:translate3d(0,calc(50vh + 50%),0);opacity:0}
+    42% {opacity:1}
+    to {transform:translate3d(0,0,0);opacity:1}
+}
+@media (prefers-reduced-motion:no-preference) {
+    #gear-pick:not(.is-god)::before {animation:pick-fade 155ms ease-out backwards}
+    #gear-pick:not(.is-god) .gear-pick-box {animation:gear-rise 310ms cubic-bezier(.18,.78,.24,1) backwards}
+}
+
 /* Las ilustraciones siguen a la mejora aunque cambie el orden. */
 #gear-pick .gear-card[data-art]::before {
  background: url('./assets/ui/gear.jpg') var(--col,0%) var(--row,0%)/300% 300% no-repeat;

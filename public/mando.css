@@ -1,0 +1,28 @@
+.pad-key { display:none }
+.pad-on .bers-controls dt :is(.bers-keys,.bers-touch) {display:none!important}
+.pad-on .bers-controls dt .pad-key, .pad-on .map-wrap .dpad :is(#roll-button,#ultimate-button)::after {
+    display:inline-grid;
+    place-items:center;
+    color:var(--letter,#ffebba);
+    background:radial-gradient(circle at 45% 20%,#38343b,#120d16 74%);
+    border:2px solid currentColor;
+    border-radius:100px;
+    min-width:27px;
+    height:27px;
+    box-sizing:border-box;
+    box-shadow:0 1px 3px #100813;
+    text-shadow:0 1px 2px #000;
+    font:900 17px/1 system-ui,sans-serif
+}
+.pad-on .bers-controls dt .pad-key-0 { font-size:14px; padding:0 9px }
+.pad-key-1,#roll-button {--letter:#9cf990}
+.pad-key-2,#ultimate-button {--letter:#85ceff}
+.pad-on .map-wrap .dpad #roll-button::after {content:'A'}
+.pad-on .map-wrap .dpad #ultimate-button::after {content:'X'}
+.pad-on .map-wrap .dpad :is(#roll-button,#ultimate-button) svg {display:none}
+.pad-on .map-wrap .dpad :is(#roll-button,#ultimate-button)::after {z-index:1;position:relative;pointer-events:none}
+body.pad-on button.pad-selected,body.pad-on .map-wrap .gear-pick button.pad-selected {
+    outline:3px solid #fff2a9!important;
+    outline-offset:3px;
+    box-shadow:0 0 0 5px #422019,0 0 17px #ffa9379a!important
+}

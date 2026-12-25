@@ -1,0 +1,103 @@
+/* Titan Horde 0.40.8 · paneles nativos sobre el juego, sin cambiar el tamaño del mapa. */
+#rotate-phone, #duel-report {
+    box-sizing:border-box; margin:auto; padding:0; color:#ffefd7; background:#191222;
+    font: 1rem/1.4 system-ui,sans-serif; text-align:left; letter-spacing:normal;
+    text-transform:none; text-shadow:none; border:1px solid #d8a067; outline:none;
+    box-shadow: 0 0 0 3px #150d1d, 0 0 0 4px #74503e, 0 18px 52px #07030aba;
+}
+#rotate-phone:not([open]), #duel-report:not([open]), .report-open[hidden] { display:none }
+#rotate-phone::backdrop { background:#100917 }
+#duel-report::backdrop { background:#08050ce8 }
+#rotate-phone[open] {
+    position:fixed; z-index:2147483646; inset:0; display:grid; place-items:center; text-align:center;
+    max-width:none; width:100%; height:100%; max-height:none; border:0;
+    background:radial-gradient(ellipse at center,#2e1b3b,#0b0712 78%);
+}
+#rotate-phone svg { color:#ffd18b; filter:drop-shadow(0 0 12px #e69d4355) }
+#rotate-phone h2, #duel-report h2, #duel-report h3 {
+    color:#ffd08a; font:700 1.45rem/1.2 var(--font-title,serif); margin:3px 0;
+}
+#rotate-phone p { margin:6px 12px }
+.report-open {
+    margin:5px auto 7px; min-height:42px; border:1px solid #946940; border-radius:4px;
+    display:flex; align-items:center; gap:10px; padding:5px 17px; cursor:pointer;
+    color:#ffda98; background:linear-gradient(#382137,#24182a); font:700 1rem system-ui,sans-serif;
+    box-shadow:inset 0 0 0 2px #180e1b; touch-action:manipulation;
+}
+.report-open::before {
+    content:''; width:17px; height:17px;
+    background:linear-gradient(#e2a358 0 0) bottom left/4px 7px,
+               linear-gradient(#ffd181 0 0) bottom center/4px 12px,
+               linear-gradient(#ffefb4 0 0) bottom right/4px 17px;
+    background-repeat:no-repeat
+}
+.report-open:hover,.report-open:focus-visible { border-color:#ffdd94; color:#fff5d6 }
+#duel-report[open] {
+    display:flex; flex-direction:column; width:min(94vw,510px); max-width:none;
+    max-height:92vh; max-height:min(92dvh,820px); overflow:hidden; border-radius:5px;
+    background:radial-gradient(ellipse at 86% 0,#32203d,transparent 56%),#17111f;
+    font-variant-numeric:tabular-nums; touch-action:pan-y;
+}
+#duel-report header, #duel-report footer {
+    display:flex; align-items:center; flex-shrink:0; gap:8px; justify-content:space-between;
+    padding:12px 18px; border-bottom:1px solid #895f46; background:#100b1552;
+}
+#duel-report header small {font:700 .79rem system-ui,sans-serif;letter-spacing:.12em;color:#d1a8ed}
+#report-close {
+    border:1px solid #926845; padding:0; width:42px; height:42px; border-radius:4px;
+    background:#201423; color:#ffdb9a; font:26px/1 system-ui,sans-serif; cursor:pointer;
+}
+#report-content {
+    flex:1 1 auto; min-height:0; padding:0 18px 14px; overflow-y:auto; overscroll-behavior:contain;
+    touch-action:pan-y; scrollbar-color:#aa7d52 #18111f; scrollbar-width:thin; outline:none;
+}
+#duel-report p {margin:10px 0;color:#e0cfdb;font: .9rem/1.42 system-ui,sans-serif}
+#duel-report .report-note {color:#c8bacd}
+#duel-report .report-kpis {
+    display:grid; grid-template-columns: .85fr 1fr 1.3fr; text-align:center; background:#0b0811a6;
+    padding:11px 0; border-block:1px solid #79573e; margin:11px 0 13px;
+}
+#duel-report .report-kpis div + div {border-left:1px solid #554150}
+#duel-report .report-kpis strong {display:block; font:700 1.65rem/1.2 var(--font-title,serif); color:#ffd082}
+#duel-report .report-kpis div:first-child strong {color:#8ceada}
+#duel-report .report-kpis small {font-size:.84rem; color:#e5d3bd}
+#duel-report table {border-spacing:0; width:100%; font-size:.93rem; text-align:right; line-height:1.25}
+#duel-report :is(th,td) {padding:7px 3px; border-bottom:1px solid #44304a}
+#duel-report th {font-size:.86rem; color:#e8be81; font-weight:600}
+#duel-report :is(th,td):first-child {text-align:left;padding-left:0}
+#duel-report td:nth-child(2) {color:#8ceada; font-weight:700}
+#duel-report .report-facts div {display:flex; justify-content:space-between; gap:10px; padding:3px 0; font-size:.95rem}
+#duel-report .report-facts b {color:#ffda9c}
+#duel-report h3 {font-size:1.13rem;border-top:1px solid #604253;padding-top:13px;margin:12px 0 5px}
+#duel-report .report-wave {
+    display:grid; align-items:center; grid-template-columns:auto 1fr auto; gap:9px;
+    padding:7px 0; border-bottom:1px solid #453345; font-size:.88rem;
+}
+#duel-report .report-wave span {color:#d9c8dd}
+#duel-report .report-wave strong {color:#8ceada}
+#duel-report footer {border-top:1px solid #895f46; border-bottom:0; flex-wrap:wrap; justify-content:center; padding:9px}
+#report-copy {min-height:44px; padding-block:4px; font-size:.95rem; letter-spacing:.05em}
+#report-feedback {color:#a7eadf; font-size:.9rem}
+#report-feedback:empty {display:none}
+#report-fallback {
+    background:#0f0c14; color:#ffeedb; width:98%; height:80px; font-size:1rem; touch-action:pan-y;
+    user-select:text; -webkit-user-select:text; -webkit-touch-callout:default;
+}
+@media(max-width:420px) {
+    #duel-report header {padding:9px 11px}
+    #report-content {padding-inline:11px}
+    #duel-report table {font-size:.88rem}
+    #duel-report th {font-size:.82rem}
+    #duel-report .report-wave span {grid-row:2;grid-column:1/-1}
+    #duel-report .report-wave strong {grid-column:3}
+    #duel-report .report-wave {row-gap:3px}
+}
+@media(max-width:355px) {
+    #duel-report :is(th,td) {font-size:.8rem;padding-inline:2px}
+    #report-content {padding-inline:7px}
+}
+
+/* Atrio del Titán. El marco del Abismo conserva su violeta original. */
+.map-wrap[data-arena='COURT'] {
+    --frame-hi: #ffe6ac; --frame: #ba8b4e; --frame-lo: #472f25; --frame-glow: 90, 193, 191;
+}

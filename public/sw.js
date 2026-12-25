@@ -19,6 +19,7 @@ self.addEventListener('fetch', (event) => {
     if (req.method !== 'GET' || req.headers.has('range')) return // la música en <audio> pide por partes: que vaya directo
     const url = new URL(req.url)
     const scope = new URL(self.registration.scope)
+    if (/\.apk$/i.test(url.pathname)) return // Jamás cachear instaladores ni devolver la portada al descargar sin red.
     if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return
     const key = url.origin + url.pathname // una copia por archivo, sin el ?v= de cada versión
     event.respondWith(
