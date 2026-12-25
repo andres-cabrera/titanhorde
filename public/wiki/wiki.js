@@ -158,6 +158,7 @@
       $('filters').append(b)
       return b
     })
+    const elementalAvailability=m=>m.element==='NATURE'?t.elementMeadow:t.elementDemo
     const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
     const [ring,bell,guide,archive]={
       es:['Aro del Abismo','Péndulo','En BOSSFIGHT, elegí un diseño del Berserker. En Jugar duelo controlás al Paladín de nivel 60. En Ver duelo juega solo. Ambos diseños comparten ataques, avisos y dificultad. El titán se enfurece al 66 % y al 33 % de vida.','Archivo de diseño · Eclipse fue el modelo original. Sol Partido fue otra propuesta. Ninguno está en el selector de esta versión.'],
@@ -197,7 +198,7 @@
         card.dataset.id=keys[i]
         const label=make('span','',name)
         if(i<rankCount)label.append(make('small','',time(i)))
-        else if(creatures[i]?.element)label.append(make('small','',t.entries[i][1]))
+        else if(creatures[i]?.element)label.append(make('small','',t.entries[i][1]),make('small','',elementalAvailability(creatures[i])))
         if(keys[i]==='boss')label.append(make('small','',t.discarded))
         card.append(sprite(i),label)
         $('cards').append(card)
@@ -222,16 +223,16 @@
       if(i===-1){entry.close();return}
       const [name,type,bio]=t.entries[i]
       const creature=i<bossStart
+      const m=creatures[i]
       setSprite($('figure'),i)
       $('name').textContent=name
       $('family').textContent=t.filters[group(i)]
-      $('type').textContent=i<rankCount?[t.map,time(i),type].join(' · '):type
+      $('type').textContent=i<rankCount?[t.map,time(i),type].join(' · '):m?.element?[type,elementalAvailability(m)].join(' · '):type
       $('stats').hidden=i>=rankCount
       if(i<rankCount){
         $('stats').replaceChildren(...statLines(t,creatures[i]))
       }
-      $('bio').textContent=bio
-      const m=creatures[i]
+      $('bio').textContent=m?.element?bio+' '+t.elementNote:bio
       $('inspect').hidden=false
       $('inspect').href=m?.element?viewer({vista:'portada',a:'rat',el0:m.element,modo:'escala'},keys[i]):creature?compareCreature(keys[i],'escala',keys[i]):viewer({a:keys[i],b:keys[i]==='bridge'?'king':'bridge',arm:5},keys[i])
       $('inspect').textContent=creature?t.compareStyles:t.inspect
@@ -327,7 +328,7 @@
   if(lang==='es')start()
   else{
     const pack=make('script')
-    pack.src='./'+lang+'.js?v=40837'
+    pack.src='./'+lang+'.js?v=40837-w1'
     pack.onload=start
     pack.onerror=()=>{lang='es';start()}
     document.head.append(pack)
