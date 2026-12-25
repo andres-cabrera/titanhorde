@@ -17,7 +17,7 @@ window.codexText = {
   bossElite:"Elite in Bossfight · Rank in Meadows testing",
   active:"Available",
   unavailable:"Unavailable · Design archive",
-  guide:"The Last Bell is the available BOSSFIGHT design. Play or watch the automatic duel. Fauces is retained as a non-selectable archived design. The titan has rage phases.",
+  guide:"La Última Campana is the available BOSSFIGHT design. Play or watch the automatic duel. Fauces is retained as a non-selectable archived design. The titan has rage phases.",
   element:"Elemental variant",
   waveTitle:"Test 6 · Meadows progression",
   waveNote:"These timings, sizes and values belong to development test 6 and are not yet live in all modes. Variants spawn when the horde has room. Elites bear an animated crown of embers.",
