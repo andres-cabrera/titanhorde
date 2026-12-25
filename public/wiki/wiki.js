@@ -7,20 +7,83 @@
   try{lang=lang||localStorage.getItem('titanhorde.wiki.language')||localStorage.getItem('titanhorde.lang')}catch{}
   if(lang?.toLowerCase()==='pt-br')lang='pt'
   if(!['es','pt','fr','en','ja'].includes(lang))lang='es'
-  const keys=['rat','big','elite','bat','slime','mimic','copy','echo','king','bridge','boss']
-  const group=i=>i<6?1:i<9?2:3
+  // Los minutos indican cuándo se habilita cada aparición. El daño y la
+  // vida son multiplicadores base de Praderas con respecto a la rata común.
+  const creatures=[
+    ['rat',   [0,5,10], 1,   1],
+    ['bat',   [1,6,11], 1.2, 1.15],
+    ['slime', [2,7,12], 1.6, 1.4],
+    ['mimic', [4,8,13], 1.9, 1.75]
+  ].flatMap(([kind,minutes,hp,dmg],species)=>minutes.map((minute,rank)=>{
+    const suffix=['','big','elite'][rank]
+    const key=kind==='rat'?(suffix||kind):[kind,suffix].filter(Boolean).join('-')
+    return {key,kind,rank,species,minute,hp:hp+rank,dmg:dmg+rank}
+  }))
+  const rankCount=creatures.length
+  for(const element of ['FIRE','WATER','NATURE','LIGHTNING','SHADOW']){
+    creatures.push({key:'rat-'+element.toLowerCase(),kind:'rat',rank:0,species:0,element})
+  }
+  const bossStart=creatures.length
+  const keys=[...creatures.map(m=>m.key),'copy','echo','king','bridge','boss']
+  const group=i=>i<rankCount?1:i<bossStart?4:i<bossStart+3?2:3
+  const time=i=>String(creatures[i].minute).padStart(2,'0')+':00'
   const make=(tag,cls,txt)=>{
     const node=document.createElement(tag)
     if(cls)node.className=cls
     if(txt)node.textContent=txt
     return node
   }
+  // Las imágenes fijas de respaldo tienen seis columnas de criaturas.
+  // En la tercera estaba la antigua rata de aro rojo. Usamos la rata común
+  // y superponemos el mismo fotograma de brasas para los cuatro élites.
+  function setSprite(art,i){
+    const m=creatures[i]
+    art.classList.toggle('creature',!!m)
+    art.dataset.index=i
+    art.dataset.rank=m?.rank??''
+    art.dataset.kind=m?.kind||''
+    art.dataset.element=m?.element||''
+    if(m?.element){
+      const row=CreatureArt.row('rat',m.element)
+      art.style.setProperty('--element-row',(row*20)+'%')
+      art.style.setProperty('--element-retro','url(../assets/foes/rat-'+m.element.toLowerCase()+'.png)')
+    }
+    const column=m?[0,3,4,5][m.species]:6+i-bossStart
+    art.style.setProperty('--n',column)
+  }
   function sprite(i){
     const art=make('span','sprite')
-    art.classList.toggle('creature',group(i)===1)
-    art.style.setProperty('--n',i)
+    setSprite(art,i)
     art.setAttribute('aria-hidden','true')
     return art
+  }
+  function arrivals(t){
+    const table=$('arrivals')
+    const row=table.createTHead().insertRow()
+    for(const text of [t.filters[1],...t.entries.slice(0,3).map(e=>e[1])]){
+      const th=make('th','',text)
+      th.scope='col'
+      row.append(th)
+    }
+    const body=table.createTBody()
+    creatures.slice(0,rankCount).forEach(({rank,key},i)=>{
+      if(rank===0){
+        const th=make('th','',t.entries[i][0])
+        th.scope='row'
+        body.insertRow().append(th)
+      }
+      const a=make('a','',time(i))
+      a.href='#'+key
+      a.setAttribute('aria-label',t.entries[i][0]+' · '+time(i))
+      body.lastChild.insertCell().append(a)
+    })
+    for(const key of ['copy','echo',null,'king']){
+      const [name,when]=key?t.entries[keys.indexOf(key)]:[t.mixed,'14:00']
+      const li=make('li'), label=make(key?'a':'span','',name)
+      if(key)label.href='#'+key
+      li.append(make('strong','',when),label)
+      $('milestones').append(li)
+    }
   }
   function start(){
     const t=window.codexText
@@ -28,6 +91,7 @@
     language.value=lang
     language.setAttribute('aria-label',t.language)
     $('code').textContent=lang.toUpperCase()
+    arrivals(t)
     language.onchange=()=>{
       try{localStorage.setItem('titanhorde.wiki.language',language.value)}catch{}
       url.searchParams.set('lang',language.value)
@@ -107,10 +171,10 @@
       img.loading='lazy'
       img.src='../assets/berserker/'+id+'-portrait.png?v=40501'
       Object.assign(img.style,{width:'100%',maxWidth:'224px',aspectRatio:'1',objectFit:'contain',imageRendering:'pixelated'})
-      card.append(wrap,make('strong','',name),make('small','',feature))
+      card.append(wrap,make('strong','',name),make('small','',feature),make('small','',id==='b'?t.unavailable:t.active))
       lineup.append(card)
     }
-    duel.append(make('div','kicker','BOSSFIGHT · v0.40.7 Alpha'),make('h3','','Berserker'),make('p','',guide),lineup,make('p','by',archive))
+    duel.append(make('div','kicker','BOSSFIGHT · v0.40.8 Alpha'),make('h3','','Berserker'),make('p','',t.guide),lineup,make('p','by',archive))
     $('bestiario').append(duel)
     const duelTerms=norm('BOSSFIGHT Berserker Eclipse Sol Partido '+variants.map(([name])=>name).join(' '))
     function results(){
@@ -118,11 +182,13 @@
       $('cards').replaceChildren()
       buttons.forEach((b,i)=>b.setAttribute('aria-pressed',filter===i))
       t.entries.forEach(([name],i)=>{
-        if((filter&&group(i)!==filter)||!norm(name).includes(needle))return
+        if((filter&&group(i)!==filter)||!norm(name+' '+t.entries[i][1]).includes(needle))return
         const card=make('a','card')
         card.href='#'+keys[i]
         card.dataset.id=keys[i]
         const label=make('span','',name)
+        if(i<rankCount)label.append(make('small','',time(i)+' · '+t.trial))
+        else if(creatures[i]?.element)label.append(make('small','',t.entries[i][1]))
         if(keys[i]==='boss')label.append(make('small','',t.discarded))
         card.append(sprite(i),label)
         $('cards').append(card)
@@ -146,14 +212,23 @@
       const i=keys.indexOf(location.hash.slice(1))
       if(i===-1){entry.close();return}
       const [name,type,bio]=t.entries[i]
-      const creature=group(i)===1
-      $('figure').classList.toggle('creature',creature)
-      $('figure').style.setProperty('--n',i)
+      const creature=i<bossStart
+      setSprite($('figure'),i)
       $('name').textContent=name
       $('family').textContent=t.filters[group(i)]
-      $('type').textContent=type
+      $('type').textContent=i<rankCount?[t.map,time(i),type,t.trial].join(' · '):type
+      $('stats').hidden=i>=rankCount
+      if(i<rankCount){
+        const value=n=>n.toLocaleString(lang,{maximumFractionDigits:2})
+        const {hp,dmg}=creatures[i]
+        const stats=t.power.replace('{hp}',value(hp)).replace('{dmg}',value(dmg))
+        $('stats').replaceChildren(make('strong','',stats),make('small','',t.base+' · '+t.trial))
+      }
       $('bio').textContent=bio
-      $('inspect').href=creature?compareCreature(keys[i],'escala',keys[i]):viewer({a:keys[i],b:i===9?'king':'bridge',arm:5},keys[i])
+      // The public viewer cannot select experimental non-rat ranks yet.
+      const m=creatures[i]
+      $('inspect').hidden=!!(m&&m.species>0&&m.rank>0)
+      $('inspect').href=m?.element?viewer({vista:'portada',a:'rat',el0:m.element,modo:'escala'},keys[i]):creature?compareCreature(keys[i],'escala',keys[i]):viewer({a:keys[i],b:keys[i]==='bridge'?'king':'bridge',arm:5},keys[i])
       $('inspect').textContent=creature?t.compareStyles:t.inspect
       entry.showModal()
       motion?.detail(i)
@@ -166,7 +241,7 @@
       }
     }
     entry.onclick=e=>{if(e.target===entry)entry.close()}
-    for(let i=6;i<9;i++){
+    for(let i=bossStart;i<bossStart+3;i++){
       const a=make('a'), label=make('strong')
       a.href='#'+keys[i]
       label.append(make('small','',t.entries[i][1]),t.entries[i][0])
@@ -201,7 +276,7 @@
       return b
     })
     armor[0].click()
-    if(typeof wikiMotion==='function'&&'IntersectionObserver' in window)motion=wikiMotion(lang,entry,n=>{frame=n;paint()})
+    if(typeof wikiMotion==='function'&&'IntersectionObserver' in window)motion=wikiMotion(lang,entry,n=>{frame=n;paint()},creatures)
     // En el orden de la lista oficial de Andresoft Games. Cada tema enlaza también a la obra de PeriTune.
     const playlist=new URL($('playlist').href).searchParams.get('list')
     const songs=[
@@ -247,7 +322,7 @@
   if(lang==='es')start()
   else{
     const pack=make('script')
-    pack.src='./'+lang+'.js?v=10'
+    pack.src='./'+lang+'.js?v=40817'
     pack.onload=start
     pack.onerror=()=>{lang='es';start()}
     document.head.append(pack)

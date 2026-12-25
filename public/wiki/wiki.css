@@ -73,16 +73,27 @@ blockquote{margin:6px 0 25px;padding-left:16px;font:bold 19px/1.5 Arvo;border-le
 .search input::placeholder{color:#bcabb7}
 #cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:13px}
 .card,.model,.portrait,#trio a,#nigromante{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 24%,#402a40,#211825 75%);border:1px solid #614451;border-radius:5px}
-.card{padding:8px 3px 18px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#f0dfd8;text-align:center;font:bold 15px/1.3 Arvo,serif}
+.card{overflow-wrap:anywhere;min-width:0;padding:8px 3px 18px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#f0dfd8;text-align:center;font:bold 15px/1.3 Arvo,serif}
 .card small{display:block;font:14px/1.35 Jost,sans-serif;color:var(--gold);margin-top:4px}
 .card:after,.model:after,.portrait:after,#trio a:after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,transparent 59%,#190f1c70),url(./portada-paladin.jpg) center 58%/370% 285%;opacity:.15}
 .card:hover,#trio a:hover,.card:focus-visible{border-color:#dc9f69;color:#ffda96;background:radial-gradient(ellipse at center,#67393b,#261725)}
 .sprite{display:block;aspect-ratio:200/146;width:99%;background:url(./enemies.png) no-repeat;background-size:1100% 100%;background-position:calc(var(--n)*10%) center;image-rendering:pixelated;transition:transform .22s}
-[data-style=cover] .creature{background-image:url(./enemies-cover.png);background-size:600% 100%;background-position:calc(var(--n)*20%) center}
+/* También con pausa o movimiento reducido, las cuatro élites conservan
+   el primer cuadro de las brasas y su silueta, sin usar el aro anterior. */
+.sprite.creature{background:none;--scale:.78;--offset:-12%}
+.sprite.creature[data-kind=bat]{--offset:15%}
+.sprite.creature[data-kind=slime]{--offset:-10%}
+.sprite.creature[data-kind=mimic]{--offset:-5%}
+.sprite.creature[data-rank="1"]{--scale:1.02}
+.sprite.creature[data-kind=rat][data-rank="1"]{--scale:1.12}
+.sprite.creature[data-rank="2"]{--scale:.86}
+.sprite.creature:not(.live):after{content:'';position:absolute;inset:0;background:url(./enemies.png) no-repeat calc(var(--n)*10%) center/1100% 100%;transform:translateY(var(--offset)) scale(var(--scale))}
+[data-style=cover] .sprite.creature:not(.live):after{background-image:url(./enemies-cover.png);background-size:600% 100%;background-position:calc(var(--n)*20%) center}
+.sprite.creature[data-rank="2"]:not(.live):before{content:'';position:absolute;width:86%;aspect-ratio:160/112;top:8%;left:7%;background:url(../assets/foes/elite-ashes.webp?v=40701) no-repeat left top/800% 600%}
+.sprite.creature[data-kind=bat][data-rank="2"]{--offset:8%}
+.sprite.creature[data-kind=bat][data-rank="2"]:not(.live):before{width:76%;left:12%;top:22%}
+.sprite.creature[data-kind=mimic][data-rank="2"]:not(.live):before{width:69%;left:15.5%;top:26%}
 .card:hover .sprite{transform:translateY(-3px) scale(1.07)}
-.card[data-id=rat] .sprite,.card[data-id=slime] .sprite,.card[data-id=big] .sprite{translate:0 -9%}
-.card[data-id=bat] .sprite{translate:0 14%}
-.card[data-id=elite] .sprite{translate:0 3%}
 .card.compare{border-style:dashed;justify-content:center;gap:14px;padding-inline:9px;color:#f4c999;text-align:center}
 .card.compare img{width:45px;image-rendering:pixelated}
 #empty{text-align:center;padding:35px}
@@ -255,3 +266,17 @@ body:not(.paused):not(:has(dialog[open])) :is(#nigromante,.card.compare).lit:bef
 #meadows-at-night{border-left:2px solid var(--gold);padding:6px 18px;margin:22px 0;background:linear-gradient(95deg,#9e642e35,#49335333,transparent)}
 #meadows-at-night h3{color:var(--ivory);margin:10px 0 0}
 #meadows-at-night p{margin:6px 0;color:#efd8bc}
+
+/* Elemental fallback uses the original colored frames; no CSS tint approximations. */
+.sprite.creature[data-element]:not([data-element=""]):not(.live):after{
+  inset:auto;left:15%;top:36%;width:70%;aspect-ratio:70/24;
+  background-image:var(--element-retro);background-position:0 0;
+  background-size:1200% 400%;transform:none
+}
+[data-style=cover] .sprite.creature[data-element]:not([data-element=""]):not(.live):after{
+  background-image:url(../assets/bestiario/rat.png?v=1);
+  background-size:1200% 600%;background-position:0 var(--element-row);
+  aspect-ratio:2;left:20%;width:60%;top:31%
+}
+#inspect[hidden]{display:none}
+#filters{flex-wrap:wrap}
