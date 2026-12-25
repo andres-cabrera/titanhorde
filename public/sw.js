@@ -32,7 +32,7 @@ self.addEventListener('fetch', (event) => {
                 return res
             })
             .catch(() =>
-                caches.match(key).then((hit) => hit || (req.mode === 'navigate' ? caches.match(scope.href) : undefined)).then((hit) => hit || Response.error()),
+                caches.match(key).then((hit) => hit || (req.mode === 'navigate' ? caches.match(new URL(url.pathname.startsWith(new URL('play/', scope).pathname) ? 'play/' : './', scope).href) : undefined)).then((hit) => hit || Response.error()),
             ),
     )
 })

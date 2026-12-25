@@ -107,10 +107,10 @@
   document.body.removeAttribute('class')
   document.body.innerHTML = `
   <main>
-    <header><div class="brand"><img src="./assets/ui/icono-yelmo.png" alt="">TITAN HORDE</div><a id="backLink" href="./">← ${ui.back}</a></header>
+    <header><div class="brand"><img src="./assets/ui/icono-yelmo.png" alt="">TITAN HORDE</div><a id="backLink" href="./play/">← ${ui.back}</a></header>
     <h1>${ui.title}</h1>
     <div class="tools">
-      <a class="cover-link" id="coverLink" href="?bestiario=1&vista=portada">${t('Oficial vs. Retro','Oficial vs. Retrô','Officiel vs Rétro','Official vs. Retro','正規版とレトロ版を比較')}</a><button id="lineup">${ui.all}</button><button id="skin"></button><button id="swap">⇄ ${t('Intercambiar','Trocar','Inverser','Swap','入れ替え')}</button>
+      <a class="cover-link" id="coverLink" href="./play/?bestiario=1&vista=portada">${t('Oficial vs. Retro','Oficial vs. Retrô','Officiel vs Rétro','Official vs. Retro','正規版とレトロ版を比較')}</a><button id="lineup">${ui.all}</button><button id="skin"></button><button id="swap">⇄ ${t('Intercambiar','Trocar','Inverser','Swap','入れ替え')}</button>
       <label>${ui.armor} <select id="armor" aria-label="${t('Armadura del Paladín','Armadura do Paladino','Armure du Paladin','Paladin armor','パラディンの鎧')}"></select></label>
       <button id="turn">↻ ${ui.turn}</button>
       <button id="pause">Ⅱ ${ui.pause}</button>
@@ -189,9 +189,9 @@
   const heights={}
   if(query.get('vista')==='portada'){
     const module=document.createElement('script')
-    module.src='./bestiario-portada.js?v=40837'
+    module.src='./bestiario-portada.js?v=40838'
     module.onload=()=>window.coverGallery({t,ui,context,setupBack,mountEliteRule,data:creatures,elems,names,hero,armor,canvas,build,draw,measure,bounds,portraitUnit})
-    module.onerror=()=>location.replace('?'+new URLSearchParams({bestiario:1,...context}))
+    module.onerror=()=>location.replace('./play/?'+new URLSearchParams({bestiario:1,...context}))
     document.querySelector('main').hidden=true
     document.head.append(module)
     return
@@ -237,8 +237,8 @@
     if(lineup)p.set('vista','cuatro')
     p.set('titan',eclipse?'eclipse':'actual')
     const cover=new URLSearchParams({bestiario:1,vista:'portada',a:selected[active]<bossStart?data[selected[active]][0]:'rat',el0:variants[active],arm:$('armor').value,...context})
-    $('coverLink').href='?'+cover
-    history.replaceState(null,'','?'+p)
+    $('coverLink').href='./play/?'+cover
+    history.replaceState(null,'','./play/?'+p)
     thumbs()
   }
   $('lineup').onclick=()=>{lineup=!lineup;refresh()}

@@ -327,7 +327,7 @@ test('Pueblo · las tres pistas locales y la atribución se incluyen en la prueb
     for (const asset of [file, leaves, people]) {
         assert.ok(fs.statSync(path.join(dist, asset)).size > 0)
     }
-    for (const page of ['index.html','i18n.js','i18n-fr.js','i18n-pt.js','i18n-ja.js']) {
+    for (const page of ['play/index.html','i18n.js','i18n-fr.js','i18n-pt.js','i18n-ja.js']) {
         const contents = fs.readFileSync(path.join(dist, page), 'utf8')
         const count = page === 'i18n.js' ? 2 : 1
         assert.equal((contents.match(/peritune\.com\/blog\/2021\/12\/29\/windmill_village\//g) || []).length, count)

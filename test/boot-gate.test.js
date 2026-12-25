@@ -1,6 +1,6 @@
 'use strict'
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
-const bootSource=[...fs.readFileSync('public/index.html','utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m=>m[1].includes('window.TitanBoot =')).at(1)
+const bootSource=[...fs.readFileSync('public/play/index.html','utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m=>m[1].includes('window.TitanBoot =')).at(1)
 function fixture({reduce=false,gate=true,returning=false}={}){
     let now=0,serial=0,removed=0,shown=0,gateCalls=0,commit=null
     const timers=new Map(),events={},parts={}

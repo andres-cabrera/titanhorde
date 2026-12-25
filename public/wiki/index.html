@@ -19,7 +19,7 @@
   <script src="../abc-rig.js?v=8" defer></script>
   <script src="./motion.js?v=40837" defer></script>
   <script src="../meadow-balance.js?v=40837" defer></script>
-  <script src="./wiki.js?v=40837" defer></script>
+  <script src="./wiki.js?v=40838" defer></script>
 </head>
 <body id="inicio">
   <header><div class="wrap bar">
@@ -38,7 +38,7 @@
           <option value="fr">Français</option><option value="ja">日本語</option>
         </select>
       </label>
-      <a class="action game" href="../"><img src="../assets/ui/icono-espadas.png" alt=""><span data-t="play">Jugar</span></a>
+      <a class="action game" href="../play/"><img src="../assets/ui/icono-espadas.png" alt=""><span data-t="play">Jugar</span></a>
     </div>
   </div></header>
   <main>
@@ -57,7 +57,7 @@
     <section id="bestiario" class="wrap">
       <div class="heading">
         <h2 data-t="bestiary">Bestiario</h2>
-        <a class="compare" id="compare" href="../?bestiario=1&amp;vista=portada&amp;wiki=bestiario"><span data-t="compareStyles">Comparar estilos</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+        <a class="compare" id="compare" href="../play/?bestiario=1&amp;vista=portada&amp;wiki=bestiario"><span data-t="compareStyles">Comparar estilos</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
       </div>
       <div class="styles">
         <div class="switch" role="group" aria-labelledby="style-label">
@@ -65,7 +65,7 @@
           <button data-look="retro" aria-pressed="false" data-t="retro">Retro</button>
         </div>
         <p id="style-label" data-t="styles"></p>
-        <a class="action" id="demo" href="../?demo=cover"><span aria-hidden="true" class="play-icon"></span><span id="demo-name"></span></a>
+        <a class="action" id="demo" href="../play/?demo=cover"><span aria-hidden="true" class="play-icon"></span><span id="demo-name"></span></a>
       </div>
       <div class="toolbar">
         <div id="filters"></div>
@@ -153,7 +153,7 @@
       <div id="family" class="kicker"></div>
       <h2 id="name"></h2><strong id="type"></strong><p id="bio"></p>
       <p id="stats" hidden></p>
-      <a id="inspect" class="action" href="../?bestiario=1&amp;wiki=bestiario"><span data-t="inspect"></span></a>
+      <a id="inspect" class="action" href="../play/?bestiario=1&amp;wiki=bestiario"><span data-t="inspect"></span></a>
     </div>
   </dialog>
 </body>

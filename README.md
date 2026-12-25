@@ -1,6 +1,13 @@
 # Titan Horde
 
-**v0.40.8 Alpha · [Jugar en titanhorde.com](https://titanhorde.com/)**
+**v0.40.8 Alpha · [Jugar en titanhorde.com](https://titanhorde.com/play/)**
+
+## Acceso al juego
+
+- [Portada cinematográfica](https://titanhorde.com/)
+- [Juego](https://titanhorde.com/play/)
+- [Wiki](https://titanhorde.com/wiki/)
+- Los enlaces anteriores con parámetros de juego redirigen a /play/ conservando los parámetros y el fragmento (salvo el parámetro retirado de la antigua escena del Pueblo). La instalación PWA conserva su identidad y abre /play/.
 
 ## Novedades de la versión 0.40.8
 

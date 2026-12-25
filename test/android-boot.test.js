@@ -5,7 +5,7 @@ const vm = require('node:vm')
 
 // Ejecutar el script de entrada real antes de los scripts defer, con las API del
 // teléfono simuladas. La activación debe suceder dentro del primer gesto.
-const html = fs.readFileSync('public/index.html', 'utf8')
+const html = fs.readFileSync('public/play/index.html', 'utf8')
 const bootScript = html.slice(html.indexOf('id="boot-screen"')).match(/<script>([\s\S]*?)<\/script>/)[1]
 
 function phone({ ua = 'Chrome Android', platform, app, mode, back, webkit, fail, audio = true, language = 'es' } = {}) {

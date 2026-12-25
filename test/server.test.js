@@ -374,7 +374,7 @@ test('one knight: no rivals, no multiplayer code left in the client', () => {
   assert.doesNotMatch(CLIENT, /WebSocket|spawnCpuEnemies|state\.mode/);
   assert.match(CLIENT, /state\.enemies = \[\]/);
   assert.ok(!fs.existsSync(path.join(__dirname, '../lib/game.js')), 'server game logic removed');
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   assert.doesNotMatch(html, /Multiplayer|data-mode="multi"|select-champion/);
 });
 
@@ -408,7 +408,7 @@ test('armor stages and wings follow the level; every stage sheet exists with the
 });
 
 test('the illuminated paladin is the only player look, with a golden glow by armor stage (classic only for the Titán)', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   assert.match(CLIENT, /paladin: \{ file: 'paladin', get label\(\) \{ return L\('Paladin', 'Paladín'\) \}, glow: \[null(, \[\d+, [\d.]+\]){5}\] \}/);
   assert.doesNotMatch(CLIENT, /classic: \{ file: 'knight'/, 'no classic player armor');
   assert.doesNotMatch(CLIENT, /setKnightSkin/);
@@ -420,7 +420,7 @@ test('the illuminated paladin is the only player look, with a golden glow by arm
 });
 
 test('BOSSFIGHT y ABYSS comparten equipo completo y solo La Última Campana está habilitada', async () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   assert.match(html, /data-mode="demo"/);
   assert.doesNotMatch(CLIENT, /class Dummy/, 'no practice dummies anymore');
   assert.match(CLIENT, /if \(state\.demo && !state\.demo\.manual && .+afkThink\(now, state\.demo\.bot, state\.berserker \? \{\.\.\.afkCfg\('expert'\).+: demoBotCfg\(now\)\)/);
@@ -450,7 +450,7 @@ test('BOSSFIGHT y ABYSS comparten equipo completo y solo La Última Campana est�
 });
 
 test('play and demo share an XP bar and a frame in the arena colors', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   assert.match(html, /id="xp-bar"/);
   assert.match(CLIENT, /function updateXpBar/);
@@ -473,7 +473,7 @@ test('teams: foes of one wave never aim at or hit each other', () => {
 });
 
 test('play mode: a big meadow that wraps around, plain rats and special elemental rats with effects, food', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   assert.doesNotMatch(html, /id="element-button"/, 'no buff indicator anymore');
   assert.doesNotMatch(CLIENT, /function swapElement/, 'no manual element switch anymore');
@@ -538,7 +538,7 @@ test('play mode: a big meadow that wraps around, plain rats and special elementa
 });
 
 test('match: 15 minutes, then the boss; beating it wins and unlocks New Game+, dying ends the match', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   assert.match(CLIENT, /const MATCH_MIN = 15\n[\s\S]*?const MATCH = \{ bossAt: MATCH_MIN \* 60 \* 1000,/);
   assert.match(CLIENT, /get name\(\) \{ return L\('Titan Paladin', 'Paladín Titán'\) \}/);
   assert.match(CLIENT, /function bossDefeated/);
@@ -561,7 +561,7 @@ test('El lobby muestra la corona sin el Paladín y el inventario conserva sus al
 });
 
 test('roll: Shift or the button, invulnerable while rolling, cooldown 10 s at level 1 down to 4 s at level 10, pack roll animation', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   assert.match(html, /id="roll-button"/);
   assert.match(CLIENT, /cooldownMs: \[10000, 4000\]/);
   assert.match(CLIENT, /roll: \{ row: 6/);
@@ -585,7 +585,7 @@ test('late game powers: Heaven\'s Lightning and Radiant Blades, offered from hal
 });
 
 test('gear: each level up pauses Play and offers 3 pieces; each piece gives a stat and goes up to Lv 5', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   assert.match(html, /id="gear-pick"/);
   assert.match(html, /id="gear-bar"/);
   assert.match(CLIENT, /const GEAR_CHOICES = 3/);
@@ -599,7 +599,7 @@ test('gear: each level up pauses Play and offers 3 pieces; each piece gives a st
 });
 
 test('food: the only way to heal in Play, rare, a little more likely with low life', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   assert.match(CLIENT, /if \(!state\.waves\) Combat\.regen\(c, dt, now\)/, 'no passive regen in Play');
   assert.match(CLIENT, /const FOOD = \{/);
   assert.match(CLIENT, /heal: 0\.25,/);
@@ -629,7 +629,7 @@ test('food: the only way to heal in Play, rare, a little more likely with low li
 });
 
 test('sound: an original epic theme and effects made with Web Audio, starting on the first interaction, with a remembered mute', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const audio = fs.readFileSync(path.join(__dirname, '../public/audio.js'), 'utf8');
   assert.match(html, /<script src="\.\/audio\.js[^"]*" defer><\/script>/);
   assert.match(html, /id="sound-button"/);
@@ -699,7 +699,7 @@ test('sound: an original epic theme and effects made with Web Audio, starting on
 });
 
 test('controls: Space is the ultimate and there is no parry anymore', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   assert.doesNotMatch(html, /id="parry-button"/);
   // Controles y explosión del clon en la preparación del duelo.
   assert.match(html, /Espacio.*[\s\S]*?clon pelea 4,5.*explosión/);
@@ -708,7 +708,7 @@ test('controls: Space is the ultimate and there is no parry anymore', () => {
 });
 
 test('the menu has a short How to play section with the controls and the goal', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const howto = html.slice(html.indexOf('<details class="howto">'), html.indexOf('</details>', html.indexOf('<details class="howto">')));
   assert.ok(howto.length > 0, 'How to play is on the menu');
   for (const words of ['Espacio', 'Shift', 'la espada pega sola', 'Soberano del Abismo', 'Nueva partida+', 'el hielo te congela', 'como en Pac-Man', 'minimapa', 'Opciones', 'salto de rayo', 'Lv 5', 'Créditos']) assert.ok(howto.includes(words), words);
@@ -741,7 +741,7 @@ test('the menu has a short How to play section with the controls and the goal', 
 });
 
 test('excellent damage: a small base chance, raised by the Excellent set that drops very rarely and is picked up by walking near', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   assert.match(CLIENT, /chance: 0\.04, \/\/ 4% de base/);
   assert.match(CLIENT, /const excellent = Math\.random\(\) < excChance\(p\)/, 'every sword hit rolls for excellent damage');
   assert.match(CLIENT, /excellent: \{ size: 1\.3, top: '#c8f59a', bottom: '#5fbf45' \}/, 'excellent damage is green');
@@ -755,7 +755,7 @@ test('excellent damage: a small base chance, raised by the Excellent set that dr
 });
 
 test('the main menu fits in one screen with no scroll: modes, volume, language, armor and How to play all in sight', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   assert.match(css, /body:not\(\.in-game\) \{\s*height: 100dvh;\s*overflow: hidden;/, 'the menu page does not scroll');
   assert.match(css, /\.menu-screen \.hero-knight \{\s*flex: 1 1 0;/, 'the knight takes the space that is left and shrinks on short screens');
@@ -788,7 +788,7 @@ test('the lightning dash is a visible trip, not a blink: the knight travels the 
 test('Japanese (v0.24): every line has its Japanese, in a pixel font with an open license that has every kanji the game uses', () => {
   const dir = path.join(__dirname, '../public');
   const css = fs.readFileSync(path.join(dir, 'styles.css'), 'utf8');
-  const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(dir, 'play/index.html'), 'utf8');
   const jaSrc = fs.readFileSync(path.join(dir, 'i18n-ja.js'), 'utf8');
   assert.match(jaSrc, /Machine translation by Claude \(v0\.24\): a native speaker still has to check it/);
   // cada L('English', 'Español') fijo del juego tiene su japonés en la lista
@@ -812,7 +812,7 @@ test('Japanese (v0.24): every line has its Japanese, in a pixel font with an ope
 });
 
 test('five languages: the lobby and Options share the same locale choices and saved preference', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const i18nSrc = fs.readFileSync(path.join(__dirname, '../public/i18n.js'), 'utf8');
   assert.equal(I18N.lang, 'en', 'a browser in any other language opens in English; a saved choice still wins');
   assert.deepEqual(I18N.LANGS, ['es', 'en', 'pt', 'fr', 'ja']);
@@ -863,7 +863,7 @@ test('in a match the page background is the map being played, never the old fire
 
 test('Praderas se inicia desde el lobby y el antiguo selector de niveles permanece inactivo', () => {
   const dir = path.join(__dirname, '../public');
-  const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(dir, 'play/index.html'), 'utf8');
   const js = fs.readFileSync(path.join(dir, 'titan-horde.js'), 'utf8');
   const screen = html.match(/<section id="select-level"[\s\S]*?<\/section>/)[0];
   const cards = screen.match(/<button class="level-card[\s\S]*?<\/button>/g);
@@ -987,7 +987,7 @@ test('wings on the back (v0.24): facing away they go in front of the body, insid
 
 test('ABYSS ofrece demo automática y manual sin desbloqueos secretos', () => {
   const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   assert.match(html, /data-mode="demo"/, 'the automatic demo stays');
   const abyss = html.match(/id="abyss-config"[^]*?<div class="menu-settings">/)[0];
   assert.match(abyss, /class="btn btn-primary bers-play" data-mode="demoplay" type="button" title="Control manual">/);
@@ -1011,7 +1011,7 @@ test('ABYSS ofrece demo automática y manual sin desbloqueos secretos', () => {
 
 test('a class select after New Game: only the paladin for now, necromancer and a mystery class coming soon (Andres: no sorcerer)', () => {
   const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const screen = html.match(/<section id="select-class"[\s\S]*?<\/section>/)[0];
   assert.equal((screen.match(/class="level-card class-card/g) || []).length, 3);
   assert.equal((screen.match(/data-class-start=/g) || []).length, 1, 'only the knight can be picked');
@@ -1035,7 +1035,7 @@ test('a class select after New Game: only the paladin for now, necromancer and a
 test('trial: the normal match has no level cap, the floor aura comes at 15 and beating the boss completes Stage 1; full game and VIP off, Buy game instead', () => {
   const fs = require('fs'); const path = require('path');
   const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   assert.match(js, /const TRIAL = \{ ringLevel: 15 \}/);
   assert.match(js, /state\.trial = demo \|\| state\.full \? null : \{\}/);
   assert.match(js, /const from = state\.trial \? TRIAL\.ringLevel : HERO_RING\.fromLevel/);
@@ -1082,7 +1082,7 @@ test('boss: the Titan Paladin is a giant dark clone of your knight with telegrap
   assert.match(src, /if \(!Combat\.canBeHit\(p, now\)\) return false/, 'the roll dodges its hits');
   assert.match(src, /state\.bossIntroAt = now/, 'boss entry');
   assert.match(src, /sound\?\.music\?\.play\?\.\('boss'\)/, 'Epic Battle when it comes');
-  for (const f of ['i18n.js', 'index.html']) {
+  for (const f of ['i18n.js', 'play/index.html']) {
     const txt = require('fs').readFileSync(require('path').join(__dirname, '../public', f), 'utf8');
     assert.doesNotMatch(txt, /Rey Slime|Slime King/, `${f} names the new boss`);
   }
@@ -1110,7 +1110,7 @@ test('subir de nivel suena con "Level Up 08" de Universfield, por el bus de efec
 });
 
 test('FPS: un contador chico abajo a la izquierda, que se prende en Opciones o con ?fps=1', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   assert.match(html, /<div id="fps-meter" class="fps-meter" aria-hidden="true" hidden><\/div>/, 'the meter is on the map and hidden by default');
   assert.equal((html.match(/data-fps-toggle/g) || []).length, 2, 'a Show FPS box in the menu and in the in-game options');
@@ -1123,13 +1123,13 @@ test('FPS: un contador chico abajo a la izquierda, que se prende en Opciones o c
 });
 
 test('app: instalable (manifest y service worker) y con botón de pantalla completa', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const man = JSON.parse(fs.readFileSync(path.join(__dirname, '../public/manifest.webmanifest'), 'utf8'));
   const sw = fs.readFileSync(path.join(__dirname, '../public/sw.js'), 'utf8');
   assert.match(html, /<link rel="manifest" href="\.\/manifest\.webmanifest" \/>/, 'the page links the manifest');
   assert.equal(man.display, 'fullscreen', 'opens full screen, without the browser bar');
   assert.deepEqual(man.display_override, ['fullscreen', 'standalone']);
-  assert.equal(man.start_url, './', 'relative, so it stays inside /titanhorde/');
+  assert.equal(man.start_url, './play/', 'relative, so it stays inside /titanhorde/');
   assert.equal(man.scope, './');
   for (const icon of man.icons) assert.ok(fs.existsSync(path.join(__dirname, '../public', icon.src.split('?')[0])), icon.src);
   assert.ok(man.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'), 'a maskable icon for Android');
@@ -1148,7 +1148,7 @@ test('celular: joystick flotante y botones grandes de ultimate y rodada; en la P
   const fs = require('fs');
   const path = require('path');
   const src = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   assert.match(html, /id="touch-stick" class="touch-stick" aria-hidden="true" hidden><div class="stick-knob"><\/div>/);
   assert.match(src, /if \(e\.pointerType === 'mouse'\) return/, 'the mouse keeps working as before');
@@ -1258,7 +1258,7 @@ test('efectos en archivo: muertes, espada, golpes y el Titán, con más cuerpo y
 });
 
 test('menú: ícono propio de la demo, fondo que pasea y cambio de armadura sin recargar', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const svg = fs.readFileSync(path.join(__dirname, '../public/assets/icons/demo.svg'), 'utf8');
   // v0.34: el yelmo de la demo pasó a los íconos al estilo del kit (assets/ui/icono-yelmo.png); el svg viejo queda
   assert.match(html, /<img class="pix-icon mode-art" alt="" src="\.\/assets\/ui\/icono-yelmo\.png\?v=\d+"/);
@@ -1309,7 +1309,7 @@ test('demo: el caballero recibe daño de verdad y puede morir (Andres)', () => {
 });
 
 test('El duelo usa el nickname local si existe y el modo online sigue desactivado', () => {
-  const HTML = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const HTML = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   assert.match(HTML, /<div id="nick-dialog"[^>]*hidden>/);
   assert.match(HTML, /<input id="nick-input"[^>]*maxlength="16"/);
   assert.match(HTML, /<div class="nick-card is-soon" aria-disabled="true">/);
@@ -1321,7 +1321,7 @@ test('El duelo usa el nickname local si existe y el modo online sigue desactivad
 });
 
 test('el cartel de entrada del mapa va en su propio lienzo, encima de nombres y barras de vida', () => {
-  const INDEX = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const INDEX = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const CSS = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   assert.match(INDEX, /<div id="map-sprites" class="map-sprites" aria-hidden="true"><\/div>\s*<canvas id="map-intro" class="map-intro" aria-hidden="true"><\/canvas>/);
   assert.match(CSS, /\.map-intro \{[^}]*z-index: 15;/);
@@ -1403,7 +1403,7 @@ test('master level: persistente, hasta 1000, en paralelo con la XP y no en la de
 });
 
 test('AFK queda en mantenimiento y conserva las reglas de XP y los bloqueos de control', () => {
-  const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8');
   assert.match(HTML, /data-mode="afk"[^>]*aria-disabled="true"[^>]*aria-controls="maintenance-modal"/);
   assert.match(HTML, /id="afk-badge"/, 'visible AFK label');
   assert.match(CLIENT, /const afk = mode === 'afk'/, 'a normal match');
@@ -1432,7 +1432,7 @@ test('cartel de entrada del mapa: Praderas, Mapa 1', () => {
 });
 
 test('v0.40.8 se identifica en el inicio, el menú y los datos del mapa', () => {
-  const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8');
   assert.match(CLIENT, /const GAME_VERSION = '0\.40\.8'/);
   assert.equal((HTML.match(/data-version/g) || []).length, 3, 'entry logo, menu and map');
   assert.match(HTML, /<\/span><span class="game-version game-version--boot" data-version>v0\.40\.8 Alpha<\/span><\/div>/, 'v0.29 (Andres): the entry screen logo shows the version too');
@@ -1440,7 +1440,7 @@ test('v0.40.8 se identifica en el inicio, el menú y los datos del mapa', () => 
 });
 
 test('inventario: master level desbloquea armaduras, espadas, escudos y las Wings of Paladin, con bonos chicos y tope', () => {
-  const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8');
   assert.match(HTML, /id="inv-button"/, 'menu button');
   assert.match(HTML, /id="inv-dialog"/, 'dialog');
   assert.match(CLIENT, /const INV_KEY = 'titanhorde\.inventory'/, 'saved through progressStore');
@@ -1478,7 +1478,7 @@ test('escala de poder: el daño y la vida crecen con el nivel y los enemigos nac
 });
 
 test('producción sin controles de administración', () => {
-  const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8');
   const CSS = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
   assert.doesNotMatch(CLIENT, /adminOn|stepLevel|skipAhead|testLevel|titanhorde\.admin/);
   assert.doesNotMatch(HTML, /level-test|skip-button/);
@@ -1493,7 +1493,7 @@ test('producción sin controles de administración', () => {
 });
 
 test('navidad: cartel y nieve en el menú, por fecha y con interruptor', () => {
-  const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8');
   assert.match(CLIENT, /const XMAS = \{ enabled: true, lights: true, from: \[12, 1\], to: \[1, 6\] \}/);
   assert.match(CLIENT, /const xmasLights = \(\) => XMAS\.lights && xmasOn\(\)/, 'bush lights only on those dates, with a switch (Andres)');
   assert.match(CLIENT, /ArenaArt\.render\(Terrain\.MAPS\[mapId\]\.grid, phase, themeOf\(mapId\), \{ lights, duel: mapId === 'DARK' && Terrain\.duelFloorActive\(\), abyss: mapId === 'DARK' && abyssFloor, wrap: Terrain\.wraps\(mapId\) \}\)/);
@@ -1558,7 +1558,7 @@ test('PC conserva una cámara lógica 1600 × 800 con cualquier zoom y en pantal
 
 test('el juego se llama Titan Horde (antes RetroArena) y lo guardado en el navegador se conserva', () => {
   const vm = require('vm');
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   assert.match(html, /<title>TITAN HORDE · 0\.40\.8 Alpha<\/title>/);
   // v0.34 (Andres): el logo de su portada de la música, en las cuatro piezas de su kit, con las coordenadas de su guía
   assert.match(html, /<h1 id="title-mode" class="game-title game-logo" aria-label="TITAN HORDE"><span class="logo-art" aria-hidden="true"><img class="logo-wing logo-wing--left" src="\.\/assets\/ui\/logo-ala-izq\.png/);
@@ -1588,7 +1588,7 @@ test('el juego se llama Titan Horde (antes RetroArena) y lo guardado en el naveg
     assert.ok(I18N.TEXT['credits.list'][lang].includes('Titan Horde'), lang);
   }
   // ningún texto que se ve dice el nombre viejo
-  const pub = ['index.html', 'i18n.js', 'manifest.webmanifest'].map((f) => fs.readFileSync(path.join(__dirname, '../public', f), 'utf8')).join('\n');
+  const pub = ['play/index.html', 'i18n.js', 'manifest.webmanifest'].map((f) => fs.readFileSync(path.join(__dirname, '../public', f), 'utf8')).join('\n');
   assert.doesNotMatch(pub.replace(/'retroarena\.'/g, '').replace(/se llamaba RetroArena/, '').replace(/retro-arena\.js/g, ''), /Retro ?Arena|RETRO/);
   // la app instalada se actualiza: caché nueva y la vieja se borra
   const sw = fs.readFileSync(path.join(__dirname, '../public/sw.js'), 'utf8');
@@ -1632,7 +1632,7 @@ test('maldición propia (hechizo analógico) al tirar la ultimate al máximo: an
 });
 
 test('Nueva partida: ratas de dos golpes con mordida base de 4, barras distintas con la vida en números y cofre para revivir', () => {
-  const HTML = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const HTML = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const STYLES = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   // balance (Andres): la primera rata (42 de vida) aguanta un espadazo de 22; muerde ~4 en nivel 1; el doble de XP
   assert.match(CLIENT, /hpFactor: 0\.42,/, 'más vida a las ratas');
@@ -1680,7 +1680,7 @@ test('Nueva partida: ratas de dos golpes con mordida base de 4, barras distintas
 });
 
 test('AFK con pericia: Novato por defecto, Aprendiz/Veterano/Experto con master level y siempre al 33%', () => {
-  const HTML = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const HTML = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const I18N = fs.readFileSync(path.join(__dirname, '../public/i18n.js'), 'utf8');
   assert.match(HTML, /<section id="select-afk"[\s\S]*?data-afk-ranks[\s\S]*?data-afk-back/, 'pantalla de pericia con volver');
   assert.match(I18N, /'afk\.title': \{ es: 'Pericia del caballero'/);
@@ -1766,7 +1766,7 @@ test('todos los scripts del juego cargan sin errores de sintaxis', () => {
 });
 
 test('al abrir: pantalla "Conectando al servidor" con barra que sigue la carga real (Andres)', () => {
-  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'play/index.html'), 'utf8');
   assert.match(html, /<div id="boot-screen" class="boot-screen[ "]/, 'la pantalla va primero en el body');
   assert.ok(html.indexOf('id="boot-screen"') < html.indexOf('id="bg-arena"'), 'tapa el menú desde el primer momento');
   assert.match(html, /CONECTANDO AL SERVIDOR/);
@@ -1789,7 +1789,7 @@ test('espadas radiantes: aro trabajado, no un círculo simple (Andres)', () => {
 });
 
 test('menú: el botón Inventario se destaca (dorado, brillo y pulso) porque ahí va a estar lo que se compra (Andres)', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   assert.match(html, /id="inv-button" class="[^"]*\binv-cta\b/);
   assert.match(css, /\.menu-settings \.inv-cta \{[^}]*border: 2px solid var\(--gold\)/);
@@ -1842,13 +1842,13 @@ test('idioma: la primera visita abre en el idioma del navegador; la elección gu
     assert.equal(run(['ja-JP'], 'fr'), 'fr')
     assert.equal(run(['es-UY'], 'en'), 'en') // eligió EN: se respeta
     assert.equal(run(['fr'], 'es'), 'es')
-    const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8')
+    const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8')
     assert.match(html, /navigator\.languages/) // la pantalla de carga usa el mismo idioma
 })
 
 test('elegir clase: paladín animado y esencia oscura alrededor del nigromante', () => {
     const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8')
-    const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8')
+    const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8')
     assert.match(js, /function paintKnight\(/)
     assert.match(js, /SHEET\.anims\.melee/)
     assert.match(js, /function paintAuras\(/)
@@ -1878,7 +1878,7 @@ test('navidad: tocar el cartel hace una ráfaga con cascabeles, con límite', ()
 })
 
 test('el ranking por país conserva sus valores y queda oculto en BOSSFIGHT', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   assert.match(html, /<aside class="rank-card"[^>]*>[\s\S]*data-rank-list[\s\S]*data-i18n="rank\.off"/);
   assert.match(CLIENT, /const rankCard = \(\(\) => \{/);
@@ -1905,7 +1905,7 @@ test('ranking card: lock sits next to its notice and DPS lines up with the title
 });
 
 test('elegir mapa: carrusel como el de las clases, con un aura por mapa', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   const screen = html.match(/<section id="select-level"[\s\S]*?<\/section>/)[0];
   assert.match(screen, /<div class="levels maps">\s*<canvas class="map-aura" data-map-aura aria-hidden="true"><\/canvas>/);
@@ -1973,7 +1973,7 @@ test('avisos de titanes y copia oscura: el texto va en la capa de arriba, sobre 
 });
 
 test('árbol de habilidades: junto a la ficha de clase, todo bloqueado y sin efecto en el juego (Andres)', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   const cls = html.match(/<section id="select-class"[\s\S]*?<\/section>/)[0];
   const actions = cls.match(/<div class="row class-actions">[\s\S]*?<\/div>/)[0];
@@ -1999,7 +1999,7 @@ test('lobby: un pueblo propio se suma a Praderas y Oscuridad en el fondo animado
   const VillageArt = require('../public/village-art.js');
   assert.ok(VillageArt.W > 0 && VillageArt.H > 0 && VillageArt.HOUSES.length >= 6);
   assert.equal(typeof VillageArt.draw, 'function');
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   assert.match(html, /<script src="\.\/village-art\.js\?v=\d+" defer><\/script>/);
   assert.match(CLIENT, /\['VILLAGE', 'MEADOW', 'DARK'\]/, 'village first, then map 1, then the dark');
   assert.match(CLIENT, /VillageArt\.draw\(/);
@@ -2025,7 +2025,7 @@ test('cartel DEMO: dice que es una prueba de personaje con todo al máximo, en u
 test('Titan Coins: 0 TC always, top-up disabled, game costs 1000 TC, no real payments', () => {
   const fs = require('fs'), path = require('path');
   const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   assert.match(js, /const TC = Object\.freeze\(\{ balance: 0, gamePrice: 1000 \}\)/);
   assert.match(js, /const buyCard = \{ tap: \(\) => tcDialog\.open\('buy'\) \}/);
@@ -2056,7 +2056,7 @@ test('village: some villagers wave own pixel-art flags, Uruguay most often', () 
 });
 
 test('la corona del lobby se mantiene en el centro incluso en escritorio ancho', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const layout = fs.readFileSync(path.join(__dirname, '../public/lobby.css'), 'utf8');
   assert.match(html, /<body class="lobby-bossfight">/);
   assert.ok(html.indexOf('./styles.css') >= 0 && html.indexOf('./styles.css') < html.indexOf('./lobby.css'));
@@ -2103,7 +2103,7 @@ test('la corona y la barra de experiencia reflejan el progreso local y el nivel 
 test('options: delete progress wipes only the game keys, after typing the nickname and holding 3 s', () => {
   const fs = require('fs'), path = require('path');
   const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   assert.match(html, /class="howto-box options-box"[\s\S]*?data-wipe-open[\s\S]*?howto-close/);
   assert.match(html, /id="wipe-dialog"[\s\S]*?data-wipe-input[\s\S]*?data-wipe-hold disabled/);
   assert.match(js, /const WIPE = \{ holdMs: 3000, prefixes: \['titanhorde\.', 'retroarena\.'\] \}/);
@@ -2265,14 +2265,14 @@ test('rodada: la Demo la usa seguido desde el arranque y el salto de rayo termin
 });
 
 test('wiki de personajes: Wiki y Bestiario en el lobby, ficha del Paladín en la selección de clase, Nigromante y ??? bloqueados', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
   const lobby = html.match(/<section id="select-mode"[\s\S]*?<\/section>/)[0];
   const cls = html.match(/<section id="select-class"[\s\S]*?<\/section>/)[0];
   assert.match(lobby, /<a id="wiki-button"[^>]*href="\.\/wiki\/index\.html" target="_blank" rel="noopener noreferrer" data-i18n="wiki\.button"/);
-  assert.match(lobby, /<a id="bestiary-button"[^>]*href="\?bestiario=1&amp;lobby=1" data-i18n="wiki\.bestiary"/);
+  assert.match(lobby, /<a id="bestiary-button"[^>]*href="\.\/play\/\?bestiario=1&amp;lobby=1" data-i18n="wiki\.bestiary"/);
   assert.match(CLIENT, /wiki\.href = '\.\/wiki\/index\.html\?lang=' \+ i18n\.lang/);
-  assert.match(CLIENT, /bestiary\.href = '\?bestiario=1&lobby=1&lang=' \+ i18n\.lang/);
+  assert.match(CLIENT, /bestiary\.href = '\.\/play\/\?bestiario=1&lobby=1&lang=' \+ i18n\.lang/);
   assert.match(CLIENT, /i18n\.onChange\(localizeLinks\)/);
   for (const file of ['wiki/index.html', 'wiki/wiki.js', 'bestiario.js', 'bestiario-portada.js']) {
     assert.ok(fs.existsSync(path.join(__dirname, '../public', file)), file);
@@ -2295,7 +2295,7 @@ test('wiki de personajes: Wiki y Bestiario en el lobby, ficha del Paladín en la
 });
 
 test('"Ultimate" ya no aparece en lo que se lee: es la habilidad de clase en los tres idiomas (Andres, v0.26)', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8');
   const es = fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n.js'), 'utf8');
   const ja = fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n-ja.js'), 'utf8');
   const visible = html.replace(/<!--[\s\S]*?-->/g, '').replace(/id="ultimate-button"/g, '');
@@ -2310,7 +2310,7 @@ test('la tarjeta de Abyss conserva el nombre localizado de Demo y permite jugar 
   const fs = require('fs')
   const path = require('path')
   const pub = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8')
-  const html = pub('index.html')
+  const html = pub('play/index.html')
   assert.match(html, /id="lobby-abyss"[^>]*aria-controls="abyss-config"[^>]*>[\s\S]*?<span class="mode-name">Demo · Abyss<\/span>/)
   assert.match(pub('lobby.js'), /abyss\.querySelector\('\.mode-name'\)\.textContent = I18n\.t\('mode\.demo\.name'\) \+ ' · Abyss'/)
   assert.equal(I18N.TEXT['mode.demo.name'].es, 'Demo')
@@ -2335,7 +2335,7 @@ test('pueblo del lobby: los vecinos con bandera alientan a su país con un globi
 })
 
 test('partida: contador de DPS promedio desde el principio, daño total y experiencia ganada bajo el reloj (Andres, v0.27)', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8')
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8')
   assert.match(html, /<span id="run-stats" class="run-stats"/)
   assert.match(CLIENT, /state\.run = \{ dmg: 0, xp: 0 \}/)
   // todo el daño del caballero pasa por landHit: bolas, espada, poderes, explosión del rodar y guardián divino
@@ -2353,7 +2353,7 @@ test('partida: contador de DPS promedio desde el principio, daño total y experi
 })
 
 test('firma de estudio: Andresoft Games en el pie y en los créditos, en los tres idiomas (Andres, v0.27)', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8')
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8')
   const i18n = fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n.js'), 'utf8')
   const ja = fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n-ja.js'), 'utf8')
   assert.match(html, /data-i18n="footer">© 2026 Andresoft Games</)
@@ -2367,7 +2367,7 @@ test('firma de estudio: Andresoft Games en el pie y en los créditos, en los tre
 })
 
 test('consejos del duelo con movimiento reducido, teclado y habilidades del Paladín', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8')
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8')
   assert.doesNotMatch(html, /data-i18n-html="hint"/, 'the long line is gone')
   assert.doesNotMatch(html, /Flechas \/ WASD \(en el celular/)
   assert.match(html, /<p id="tips" class="hint tips"[^>]*><span class="tips-icon" aria-hidden="true">💡<\/span><span class="tips-track"><span id="tips-text" class="tips-text"><\/span><\/span><\/p>/)
@@ -2396,7 +2396,7 @@ test('el Paladín se reserva para el duelo y el Inventario conserva clase y equi
 });
 
 test('Nueva partida entra directamente en Praderas y Nueva partida+ conserva su candado', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const lobby = html.match(/<section id="select-mode"[\s\S]*?<\/section>/)[0];
   const run = html.match(/<section id="select-run"[\s\S]*?<\/section>/)[0];
   assert.doesNotMatch(lobby, /data-mode="ngplus"/, 'Nueva partida+ ya no está en el lobby');
@@ -2481,7 +2481,7 @@ test('el guardián divino muere con la voz de Andrés y explota; el panel del re
 
 test('v0.28: la pantalla de entrada espera el botón "Conectar al servidor" antes de arrancar el juego (Andres)', () => {
   const fs = require('node:fs'), path = require('node:path');
-  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8');
   const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   const audio = fs.readFileSync(path.join(__dirname, '..', 'public', 'audio.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
@@ -2498,7 +2498,7 @@ test('v0.28: la pantalla de entrada espera el botón "Conectar al servidor" ante
 });
 
 test('v0.28: volver al menú principal va directo al lobby, sin el botón de conectar', () => {
-    const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8')
+    const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8')
     assert.match(CLIENT, /function markToLobby\(\)[\s\S]{0,200}sessionStorage\.setItem\('titanhorde\.toLobby', '1'\)/)
     const exit = CLIENT.slice(CLIENT.indexOf('function goToMenu()'), CLIENT.indexOf('function showScreen(name)'))
     assert.match(exit, /showScreen\('mode'\)/)
@@ -2515,7 +2515,7 @@ test('v0.28: volver al menú principal va directo al lobby, sin el botón de con
 
 test('v0.28: la pantalla de conectar muestra © 2026 Andresoft Games, la versión y una pista (Andres)', () => {
   const fs = require('node:fs'), path = require('node:path');
-  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8');
   const box = html.slice(html.indexOf('<div id="boot-screen"'), html.indexOf('<script>', html.indexOf('<div id="boot-screen"')));
   assert.match(box, /<p class="boot-footer">© 2026 Andresoft Games<\/p>/);
   assert.match(html, /<title>TITAN HORDE · 0\.40\.8 Alpha<\/title>/);
@@ -2538,7 +2538,7 @@ test('v0.29: la Demo es justa, sin vida mínima ni piso en los golpes de titán 
 });
 
 test('los enlaces de Demo conservan el estilo sin iniciar la partida ni forzar un reflejo', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8');
   const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   assert.match(html, /boot\.whenShown = function \(fn\) \{ if \(boot\.shown\) fn\(\); else later\.push\(fn\) \}/);
   assert.equal((html.match(/box\.classList\.add\('is-out'\)\n\s+showGame\(\)/g) || []).length, 2, 'normal y vuelta al menú');
@@ -2625,7 +2625,7 @@ test('v0.30: los números de daño recibido no quedan encima del pergamino ni de
 });
 
 test('BOSSFIGHT y Abyss abren sus controles, solo AFK muestra el aviso de mantenimiento', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const lobby = fs.readFileSync(path.join(__dirname, '../public/lobby.js'), 'utf8');
   const locked = [...html.matchAll(/<button[^>]+data-mode="([^"]+)"[^>]+aria-disabled="true"[^>]+aria-controls="maintenance-modal"[^>]*>/g)];
   assert.deepEqual(locked.map(m => m[1]), ['afk']);
@@ -2704,7 +2704,7 @@ test('la entrada al lobby respeta el perfil local y no fuerza el selector de cla
 
 test('v0.31 rendimiento: arenas en segundo plano, precarga durante la barra, números y gemas como imagen, grilla de bichos, calidad automática solo táctil', () => {
   const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const worker = fs.readFileSync(path.join(__dirname, '../public/arena-worker.js'), 'utf8');
   assert.match(worker, /importScripts\('\.\/arena-art\.js/, 'el worker usa el mismo dibujo de arenas');
   assert.match(worker, /postMessage\(\{ phase, width: art\.width, height: art\.height, data: buf \}, \[buf\]\)/, 'devuelve los píxeles sin copiarlos');
@@ -2735,7 +2735,7 @@ test('v0.31: el arranque de Praderas se ablanda (mordida y ratas a la vez) hasta
 })
 
 test('v0.32 (Andres, Google Play): Press Start 2P servida desde el sitio y sin compras en la app de Android', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
   const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'titan-horde.js'), 'utf8');
   assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic/, 'no Google Fonts');
@@ -2785,7 +2785,7 @@ test('v0.33 (Andres, celular): ritmo parejo, calidad por escalones y menos traba
 
 test('v0.34 (Andres): la estética del kit en todo el juego', () => {
   const fs = require('fs'), path = require('path');
-  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/play/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../public/styles.css'), 'utf8');
   const ui = path.join(__dirname, '../public/assets/ui');
   // íconos propios del menú (scripts/build-ui-icons.py), sin emojis en las tarjetas
@@ -2858,7 +2858,7 @@ test('v0.34 (Andres): la habilidad de Espacio atraviesa enemigos y el tajo es un
 });
 
 test('v0.34 (Andres: "modernizar el reloj y timer/kills/dps"): tiempo grande, total chico y casillas con su nombre', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8')
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'play/index.html'), 'utf8')
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8')
   assert.match(html, /<div class="hud-row">\s*<span id="kill-count" class="kill-count hud-cell"[^]*<span id="run-stats" class="run-stats"/)
   assert.match(CLIENT, /dom\.matchTimer\._now\.className = 't-now'/)

@@ -6,7 +6,7 @@ const source=f=>fs.readFileSync('public/'+f+'.js','utf8')
 const game=source('titan-horde')
 const cut=(a,b)=>game.slice(game.indexOf(a),game.indexOf(b,game.indexOf(a)))
 test('Menú y visor dejan disponible solo a La Última Campana. Fauces queda segundo y deshabilitado', async()=>{
-    const html=fs.readFileSync('public/index.html','utf8')
+    const html=fs.readFileSync('public/play/index.html','utf8')
     const art=require('../public/abc-art.js')
     const inputs=html.match(/<input type="radio" name="abc-model"[^>]*>/g)
     assert.equal(inputs.length,2)

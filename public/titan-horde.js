@@ -9367,12 +9367,6 @@ const menuBackground = (() => {
         raf = null
         if (!running()) return
         const still = reduced?.matches
-        if (globalThis.ViajePueblo?.draw(bg, now, still)) {
-            last = ''
-            since = now
-            raf = requestAnimationFrame(frame)
-            return
-        }
         const t = now - since
         if (t >= SHOW_MS + SWITCH_MS) {
             index = target ?? nextIndex()
@@ -11262,7 +11256,7 @@ function setupLanguage(refresh) {
             wiki.title = i18n.t('wiki.aria')
         }
         const bestiary = $('bestiary-button')
-        if (bestiary) bestiary.href = '?bestiario=1&lobby=1&lang=' + i18n.lang
+        if (bestiary) bestiary.href = './play/?bestiario=1&lobby=1&lang=' + i18n.lang
     }
     localizeLinks()
     i18n.onChange(localizeLinks)
@@ -12843,7 +12837,7 @@ const Berserker = (() => {
 // arranca cuando la persona aprieta "Conectar al servidor" (v0.28, Andres); sin esa pantalla, enseguida
 if (new URLSearchParams(location.search).has('bestiario')) {
     const book = document.createElement('script')
-    book.src = './bestiario.js?v=40837'
+    book.src = './bestiario.js?v=40838'
     document.head.append(book)
 } else if (window.TitanBoot) window.TitanBoot.start(init)
 else init()

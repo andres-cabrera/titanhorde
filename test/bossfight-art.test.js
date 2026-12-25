@@ -57,7 +57,7 @@ test('La Última Campana es el único modelo disponible para el duelo',async()=>
  assert.equal(await art.choose('unknown'),false);assert.equal(art.current(),'c')
 })
 test('el selector muestra ambos modelos y conserva las fases del combate',()=>{
- const html=fs.readFileSync('public/index.html','utf8')
+ const html=fs.readFileSync('public/play/index.html','utf8')
  assert.deepEqual([...html.matchAll(/name="abc-model" value="([^"]+)"/g)].map(m=>m[1]),['c','b'])
  assert.equal(art.phaseOf({abcPhase:3}),3)
  assert.equal(art.phaseOf({abcPhase:0}),1)

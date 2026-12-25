@@ -32,7 +32,7 @@ test('la alerta dispara la transición a los 1300 ms, incluso sin música o con 
  }
 })
 test('el portal ofrece primero el duelo manual y no incluye controles de cámara',()=>{
- const html=fs.readFileSync('public/index.html','utf8')
+ const html=fs.readFileSync('public/play/index.html','utf8')
  const lobby=fs.readFileSync('public/lobby.js','utf8')
  const audio=fs.readFileSync('public/audio.js','utf8')
  assert.doesNotMatch(html+lobby+code+audio,/wave-rehearsal|00:48|seekDuel|rehearsal/i)
@@ -470,7 +470,7 @@ test('la cámara reserva espacio para las alas y la barra de vida con el titán 
  }
 })
 test('el menú enseña las teclas y la variante táctil con el tiempo del clon y la esquiva del Paladín',()=>{
- const html=fs.readFileSync('public/index.html','utf8')
+ const html=fs.readFileSync('public/play/index.html','utf8')
  const guide=html.slice(html.indexOf('<dl class="bers-controls"'),html.indexOf('</dl>',html.indexOf('<dl class="bers-controls"')))
  assert.deepEqual([...guide.matchAll(/<kbd[^>]*>([^<]+)<\/kbd>/g)].map(m=>m[1]),['W','A','S','D','Shift','Espacio'])
  assert.equal((guide.match(/class="bers-touch"/g)||[]).length,3)

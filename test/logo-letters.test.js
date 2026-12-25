@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
 const read=f=>fs.readFileSync('public/'+f,'utf8')
-const source=read('logo-light.js'),css=read('styles.css'),html=read('index.html')
+const source=read('logo-light.js'),css=read('styles.css'),html=read('play/index.html')
 test('Logo · versión 05 en ambas pantallas, arriba de las letras sin tocar alas',()=>{
  assert.equal((html.match(/class="logo-word logo-titan"/g)||[]).length,2)
  assert.equal((html.match(/class="logo-word logo-horde"/g)||[]).length,2)

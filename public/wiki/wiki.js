@@ -123,7 +123,7 @@
       $('sparks').append(ember)
     }
     // El destino de regreso es una clave de la guía, nunca una URL.
-    const viewer=(options={},wiki='bestiario')=>'../?'+new URLSearchParams({bestiario:1,...options,lang,wiki})
+    const viewer=(options={},wiki='bestiario')=>'../play/?'+new URLSearchParams({bestiario:1,...options,lang,wiki})
     function compareCreature(id,mode,origin){
       const options={vista:'portada',a:id,modo:mode}
       if(document.body.dataset.style==='cover')options.lado='izq'
@@ -136,7 +136,7 @@
       document.body.dataset.style=retro?'retro':'cover'
       $('compare').href=compareCreature('rat','detalle')
       styles.forEach(b=>b.setAttribute('aria-pressed',b.dataset.look===document.body.dataset.style))
-      $('demo').href=retro?'../?demo=1':'../?demo=cover'
+      $('demo').href=retro?'../play/?demo=1':'../play/?demo=cover'
       $('demo-name').textContent=retro?t.demoRetro:t.demoCover
     }
     let initial='cover'

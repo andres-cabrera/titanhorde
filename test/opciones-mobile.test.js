@@ -5,7 +5,7 @@ const path = require('node:path')
 
 const read = name => fs.readFileSync(path.join(__dirname, '..', 'public', name), 'utf8')
 const css = read('styles.css').replace(/\/\*[\s\S]*?\*\//g, '')
-const html = read('index.html')
+const html = read('play/index.html')
 
 test('la pausa de BOSSFIGHT conserva pantalla completa y el selector de FPS en horizontal', () => {
     const options = html.slice(html.indexOf('<div id="options"'), html.indexOf('id="options-leave"'))

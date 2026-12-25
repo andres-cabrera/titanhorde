@@ -73,7 +73,7 @@ test('Compuerta · al volver al Pueblo se abre sin esperar el cierre visual',asy
     assert.equal(town.children.length,0)
 })
 test('Compuerta · emblema de Titan Horde precargado y compartido por ambas hojas',()=>{
-    const html=fs.readFileSync('public/index.html','utf8')
+    const html=fs.readFileSync('public/play/index.html','utf8')
     const css=fs.readFileSync('public/transitions.css','utf8')
     const game=fs.readFileSync('public/titan-horde.js','utf8')
     const asset='./assets/ui/titan-gate.webp'

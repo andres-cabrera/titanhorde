@@ -53,7 +53,7 @@ window.coverGallery = function({t, ui, context, setupBack, mountEliteRule, data,
   main.innerHTML = `
     <header>
       <div class="brand"><img src="./assets/ui/icono-yelmo.png" alt="">TITAN HORDE</div>
-      <nav><a id="catalog" href="?bestiario=1">${t('Bestiario completo','Bestiário completo','Bestiaire complet','Full bestiary','魔物図鑑一覧')}</a><a class="exit" id="backLink" href="./">${ui.back}</a></nav>
+      <nav><a id="catalog" href="./play/?bestiario=1">${t('Bestiario completo','Bestiário completo','Bestiaire complet','Full bestiary','魔物図鑑一覧')}</a><a class="exit" id="backLink" href="./play/">${ui.back}</a></nav>
     </header>
     <div class="folio"><button id="prev" aria-label="${t('Criatura anterior','Criatura anterior','Créature précédente','Previous creature','前の魔物')}">${ico('left')}</button>
       <h1 id="title" aria-live="polite"></h1>
@@ -167,8 +167,8 @@ window.coverGallery = function({t, ui, context, setupBack, mountEliteRule, data,
     if(mode!=='detalle')p.set('modo',mode)
     if(flipped)p.set('lado','izq')
     if(facing)p.set('giro','1')
-    history.replaceState(null,'','?'+p)
-    $('catalog').href='?'+new URLSearchParams({bestiario:1,a:data[index][0],el0:element,arm,...context})
+    history.replaceState(null,'','./play/?'+p)
+    $('catalog').href='./play/?'+new URLSearchParams({bestiario:1,a:data[index][0],el0:element,arm,...context})
     $('note').textContent=notes[mode]
     if(loaded)portraits()
     dirty=true
