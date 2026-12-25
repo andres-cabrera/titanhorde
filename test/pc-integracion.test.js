@@ -30,7 +30,7 @@ function setup(){
         inArena:()=>true,introHold:()=>false,rollCooldown:()=>2000,clock:()=>s.now,
         hasDash:()=>true,lightningDash:(actor,angle,ts)=>{events.push(['slide',angle,ts]);return true},
         Combat:{canUltimate:()=>true},castUltimate:(actor,ts)=>events.push(['skill',ts]),queueMicrotask:f=>f()}
-    const input=cut('        const pad=globalThis.ControlesPC?.play','    if (p.dead && p.dash)')
+    const input=cut('        const duel = state.berserker\n        const pad =','    if (p.dead && p.dash)')
     vm.runInNewContext(source('mando')+'\n;'+source('controles-pc')+'\n;'+cut('function roll(now = clock())','// Botón 🌀:')+
         cut('function useUltimate()','// ================= 3. MAPA')+'\nfunction tick(){'+input,s)
     return {p,state,joy,events,s,doc:document,listeners,tick:()=>s.tick()}
@@ -104,4 +104,27 @@ test('Mejoras · cruceta cambia el foco y A confirma una sola vez sin activar el
     state.choice=null;tick()
     assert.deepEqual(picks,[1])
     assert.equal(events.length,0)
+})
+
+test('Duelo · recuperar cuadros conserva el rumbo sin adelantar ni repetir A y X',()=>{
+    const {p,state,joy,events,tick,s}=setup()
+    state.berserker={catchingUp:false}
+    state.demo={manual:true}
+    joy.axes=[0,-1]
+    tick()
+    joy.axes=[1,0]
+    joy.buttons[0]=joy.buttons[2]=1
+    state.berserker.catchingUp=true
+    for(let i=0;i<5;i++)tick()
+    assert.equal(p.vy,-1)
+    assert.equal(events.length,0)
+    state.berserker.catchingUp=false
+    s.now=1100
+    tick()
+    assert.equal(p.vx,1)
+    assert.deepEqual(events,[['slide',0,1100],['skill',1100]])
+    state.berserker.catchingUp=true
+    s.now=4000
+    tick()
+    assert.equal(events.length,2)
 })

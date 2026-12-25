@@ -19,8 +19,11 @@ window.codexText = {
   unavailable:"Unavailable · Design archive",
   guide:"La Última Campana is the available BOSSFIGHT design. Play or watch the automatic duel. Fauces is retained as a non-selectable archived design. The titan has rage phases.",
   element:"Elemental variant",
-  waveTitle:"Test 6 · Meadows progression",
-  waveNote:"These timings, sizes and values belong to development test 6 and are not yet live in all modes. Variants spawn when the horde has room. Elites bear an animated crown of embers.",
+  waveTitle:'First appearances in the Meadows',
+  waveNote:'Species are listed by increasing base health and damage. Each variant joins when there is room in the horde. A crown of amber embers marks the ground beneath each elite.',
+  eliteBase:'Compared with a common creature of the same species and level.',
+  vsRat:'Compared with a common rat of the same level · {power}',
+  town:'You can explore the 16-bit village from the square. Head south to the Meadows or north to the Expedition Portal for Bossfight and Demo Abyss. AFK mode is under maintenance.',
   entries:[
     ['Rat','Common','It runs straight at the Paladin. Roll through a pack to escape. The nature rat is the same size as a common rat and its bite can poison you.'],
     ['Large rat','Large','It is a little larger and slower than a common rat. Keep an escape route open before the others surround you.'],
@@ -51,3 +54,4 @@ window.codexText = {
   sets:['Dawn Vestment','Aurora Plate','Oathbound Armor','Eternal Sun Glory','Crimson Sun Armor'],
   credit:'Music by', original:'Original title', home:'Back to the game'
 }
+

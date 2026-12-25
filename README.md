@@ -4,8 +4,8 @@
 
 ## Novedades de la versión 0.40.8
 
-- **Nueva partida** abre Praderas. Sobreviví a la horda y derrotá a los tres reflejos. El último llega a los 15 minutos. La versión de escritorio estrena un terreno más detallado, con los mismos caminos y obstáculos. Las ratas comunes son más chicas y las mejoras entran desde abajo.
-- En **BOSSFIGHT** te espera **La Última Campana**. Fauces queda visible como segundo rival, temporalmente deshabilitado. Elegí **Jugar duelo** para controlar al Paladín de nivel 60 o **Ver duelo** para seguir el combate automático. El duelo usa equipo temporal y conserva tu progreso local sin otorgar XP de Master.
+- **Entrar al Pueblo** abre la plaza en 16 bits. Al sur se accede a Praderas y al norte, al Portal de expediciones (Bossfight, Demo Abyss y AFK en mantenimiento). Al salir de una partida volvés a la entrada correspondiente. Sobreviví a la horda y derrotá a los tres reflejos. El último llega a los 15 minutos. La versión de escritorio estrena un terreno más detallado, con los mismos caminos y obstáculos. Las ratas comunes son más chicas y las mejoras entran desde abajo.
+- En el portal, **BOSSFIGHT** te espera **La Última Campana**. Fauces queda visible como segundo rival, temporalmente deshabilitado. Elegí **Jugar duelo** para controlar al Paladín de nivel 60 o **Ver duelo** para seguir el combate automático. El duelo usa equipo temporal y conserva tu progreso local sin otorgar XP de Master.
 - En **Ver animaciones** podés estudiar el tajo, la embestida y la onda circular en cámara lenta. La espada, las flechas y los anillos anticipan el tipo de ataque. Las fases cambian al 66 % y al 33 % de vida. En la tercera fase, la velocidad de persecución sube gradualmente hasta un 12 % extra al llegar al 15 %. El daño y el tiempo de aviso se mantienen.
 - **Demo · Abyss** permite jugar o mirar la partida automática. El modo AFK sigue en mantenimiento.
 - La cámara fija de PC mantiene la misma porción de terreno al cambiar el zoom del navegador, el tamaño de la ventana o la pantalla completa. El juego conserva sus cambios de cámara durante el duelo.
@@ -17,6 +17,10 @@ En PC, usá WASD o las flechas para moverte, Shift para esquivar y Espacio para 
 El duelo empieza con los dos combatientes a vida completa. Podés rodear las botas del Titán, pasar por detrás o atravesarlo con Shift. Los golpes apartan a las criaturas y la explosión del clon puede hacer retroceder al jefe. Cuando el Titán suelta una onda, el anillo rojo se expande desde el punto de lanzamiento.
 
 El tema del duelo es «Just a Little Longer…» ([Raid3](https://peritune.com/blog/2016/09/16/raid3/)) de PeriTune (Sei Mutsuki), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se adaptaron la duración, los empalmes y el volumen para el combate y se separó el cierre de guitarra.
+
+- Las élites de Praderas tienen ×4 de vida y ×3 de daño respecto de la criatura común de su especie al mismo nivel; se diferencian por su aura de brasas. Las variantes y los reflejos siguen una progresión de 15 minutos.
+- Compás de combate fijo en Bossfight, rendimiento de arranque y menú de mejoras optimizados, compuerta ancestral con sonido, música continua y controles independientes de música, efectos y ambiente.
+- Música del Pueblo: [Windmill_Village](https://peritune.com/blog/2021/12/29/windmill_village/) de PeriTune (Sei Mutsuki), publicada el 29 de diciembre de 2021 con [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), se usa en una versión adaptada para bucle continuo. Ambiente y sonido de compuerta originales para el juego.
 
 ## Cambios en la v0.40.7
 

@@ -19,8 +19,11 @@ window.codexText = {
   unavailable:"Indisponível · Arquivo de design",
   guide:"La Última Campana é o modelo disponível no BOSSFIGHT. Jogue ou assista ao duelo automático. Fauces permanece no arquivo e não pode ser selecionado. O titã tem fases de fúria.",
   element:"Variante elemental",
-  waveTitle:"Teste 6 · Progressão das Pradarias",
-  waveNote:"Estes tempos, proporções e valores pertencem ao teste de desenvolvimento 6 e ainda não estão publicados em todos os modos. As variantes surgem quando há espaço na horda. As elites têm uma coroa animada de brasas.",
+  waveTitle:'Quando cada criatura aparece nas Pradarias',
+  waveNote:'As espécies estão em ordem crescente de vida e dano base. Cada variante entra quando há espaço na horda. Uma coroa de brasas âmbar marca o chão sob cada criatura de elite.',
+  eliteBase:'Em relação à variante comum da mesma espécie e do mesmo nível.',
+  vsRat:'Em relação ao rato comum do mesmo nível · {power}',
+  town:'Explore o vilarejo em 16 bits a partir da praça. A saída sul leva às Pradarias. Ao norte, o Portal de Expedições dá acesso a Bossfight e Demo Abyss. O modo AFK está em manutenção.',
   entries:[
     ['Rato','Comum','Corre direto para o Paladino. Use o rolamento para escapar do bando. O rato de natureza tem o mesmo tamanho do comum e sua mordida pode envenenar você.'],
     ['Rato grande','Grande','É um pouco maior e mais lento que o comum. Deixe uma saída livre antes que os outros cerquem você.'],
@@ -51,3 +54,4 @@ window.codexText = {
   sets:['Vestes da Alvorada','Peitoral da Aurora','Armadura do Juramento','Glória do Sol Eterno','Armadura do Sol Carmesim'],
   credit:'Música de', original:'Título original', home:'Voltar ao jogo'
 }
+

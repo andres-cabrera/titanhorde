@@ -54,9 +54,39 @@ for (const cover of [true, false]) {
         assert.ok(meadow.s < original.s && meadow.u < original.u)
     })
 
-    test(name + ' · las otras criaturas mantienen su escala', () => {
+    test(name + ' · las ratas mayores conservan los pies y se distinguen de la común', () => {
+        const common = render(cover)
+        assert.equal(render(cover,{special:true}).w,common.w)
+        for (const [attrs, factor] of [
+            [{ big: true, size: 0.0675 }, .75], [{ elite: true, size: 0.06 }, .65]
+        ]) {
+            const meadow = render(cover,attrs)
+            const original = render(cover,attrs,false)
+            assert.ok(Math.abs(meadow.w/common.w-factor/.52)<.04)
+            assert.ok(meadow.w<original.w*.58)
+            assert.equal(meadow.cx,original.cx)
+            assert.equal(meadow.feet,original.feet)
+            const preview = render(cover,{...attrs,previewMeadow:true},false)
+            assert.equal(preview.w,meadow.w)
+        }
+    })
+
+    test(name + ' · grandes y élites visibles sin agrandar a las tropas del duelo', () => {
+        for (const [kind,size] of [['bat',.045],['slime',.055],['mimic',.065]]) {
+            const ordinary = render(cover,{kind,size})
+            const big = render(cover,{kind,size,big:true})
+            const elite = render(cover,{kind,size,elite:true})
+            const duel = render(cover,{kind,size,elite:true},false)
+            assert.ok(Math.abs(big.w/ordinary.w-1.3)<.02)
+            assert.ok(Math.abs(elite.w/ordinary.w-1.15)<.02)
+            assert.equal(ordinary.w,duel.w)
+            assert.equal(ordinary.feet,big.feet)
+            assert.equal(ordinary.feet,elite.feet)
+        }
+    })
+
+    test(name + ' · los jefes y las demás especies comunes mantienen su escala', () => {
         for (const attrs of [
-            { big: true, size: 0.0675 }, { elite: true, size: 0.06 }, { special: true },
             { boss: true }, { kind: 'bat' }, { kind: 'slime' }, { kind: 'mimic' }
         ]) {
             const meadow = render(cover, attrs)

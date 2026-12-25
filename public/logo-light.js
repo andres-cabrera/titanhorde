@@ -4,6 +4,30 @@
     const logos = [...document.querySelectorAll('.game-logo .logo-art')]
     if (!logos.length || new URLSearchParams(location.search).has('bestiario')) return
     const active = new Map()
+    const letterEffects = new WeakMap()
+    // Versión Brillo-Letras aprobada en 05. El alfa es el de las dos piezas
+    // originales del juego (450×89 y 455×95) en el lienzo lógico 905×286.
+    // No usa las máscaras de captura ni toca las alas.
+    function prepareLetters(logo){
+        const titan=logo.querySelector('.logo-titan'),horde=logo.querySelector('.logo-horde')
+        if(!titan||!horde||typeof crearBrilloTitular!=='function')return
+        const ready=()=>{
+            if(letterEffects.has(logo)||!titan.naturalWidth||!horde.naturalWidth||!logo.isConnected)return
+            const mask=document.createElement('canvas')
+            mask.width=455;mask.height=190
+            const mg=mask.getContext('2d')
+            mg.drawImage(titan,1,0,450,89)
+            mg.drawImage(horde,0,95,455,95)
+            const canvas=document.createElement('canvas')
+            canvas.width=455;canvas.height=190;canvas.className='crest-letter-glint'
+            canvas.setAttribute('aria-hidden','true')
+            logo.append(canvas)
+            letterEffects.set(logo,{ctx:canvas.getContext('2d'),paint:crearBrilloTitular(mask)})
+        }
+        titan.addEventListener('load',ready,{once:true})
+        horde.addEventListener('load',ready,{once:true})
+        ready()
+    }
     let animation=0, last=0
     function paint(c,ms){
         const g=c.getContext('2d')
@@ -55,9 +79,17 @@
     function draw(now){
         if(!active.size||reduced.matches){animation=0;return}
         if(now-last>32){
+            const boot=document.getElementById('boot-screen')
             for(const [logo,c] of active){
-                if(logo.isConnected)paint(c,now)
-                else active.delete(logo)
+                if(!logo.isConnected){active.delete(logo);continue}
+                // El login opaco cubre el lobby: solo animar el emblema visible.
+                if(boot&&!boot.classList.contains('is-out')&&!boot.contains(logo))continue
+                paint(c,now)
+                const letters=letterEffects.get(logo)
+                if(letters){
+                    letters.ctx.clearRect(0,0,455,190)
+                    letters.paint(letters.ctx,now,0,0)
+                }
             }
             last=now
         }
@@ -81,6 +113,7 @@
             glint.className='logo-wing--'+side+' crest-glint'
             logo.append(glint)
         }
+        prepareLetters(logo)
         observer.observe(logo)
     }
     reduced.addEventListener('change',wake)

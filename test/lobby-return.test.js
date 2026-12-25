@@ -52,7 +52,7 @@ for (const full of ['fullscreenElement','webkitFullscreenElement','window']) {
             assert.deepEqual(updates,[[marker,'https://titanhorde.com/?app=android#duel']])
             assert.equal(document.fullscreenElement,full==='fullscreenElement'?root:undefined)
             assert.equal(document.webkitFullscreenElement,full==='webkitFullscreenElement'?root:undefined)
-            assert.deepEqual(events,[87,'release','clear','menu','optionsfalse','master','lobby-bossfight'])
+            assert.deepEqual(events,[87,'release','clear','menu','optionsfalse','master','lobby-stage'])
             assert.ok(screens.mode.classList.contains('is-active'))
             assert.ok(!screens.map.classList.contains('is-active'))
             assert.ok(!root.classList.contains('in-game') && !body.classList.contains('duel-open'))

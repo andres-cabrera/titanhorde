@@ -19,6 +19,7 @@ const ENABLE_FULL_MODE = false // modo completo (sin el final de la prueba) y Ne
 // PC: rectángulo lógico fijo. La ventana solo elige su escala de presentación.
 // El zoom del juego (por ejemplo al entrar el Berserker) sigue en coordenadas del mundo.
 const VIEW = { byH: 2.23, refHalfW: 0.52, pcWidth: 1600, pcHeight: 800 }
+const DUEL_HZ = 60
 const worldScale = (w, h, wrap = Terrain.wraps(), camK = 1, free = false) => {
     if (wrap) {
         const z = Math.max(Math.min(w, h) * VIEW.byH * camK, (h / Terrain.MAP_H) * 1.15)
@@ -65,8 +66,7 @@ const KNIGHT = { name: 'Knight', element: 'HOLY' }
 // (sin elemento); cada tanto aparece una rata especial (SPECIAL), que se reconoce por el color, y su mordida deja
 // un efecto (HEX): el hielo congela, el fuego quema un rato, etc.
 // El mapa es grande y fijo, y da la vuelta por los bordes como Pac-Man (wrapWorld), con un minimapa en una esquina.
-// Tipos de rata (RAT_TIER): normal, grande (x2 vida y daño) y élite con aro rojo (x3), en todos los mapas.
-// La vieja bonificación del escenario (ARENA_FOE) ya no se usa en el daño: el aro rojo ahora marca a la élite.
+// En Praderas, MeadowBalance define los rangos de cada especie. Las brasas identifican a las élites.
 // Los enemigos no disparan: te persiguen y te sacan vida mientras te tocan.
 // Vos atacás solo con la espada al más cercano; el rayo de luz se desbloquea como pieza al subir de nivel.
 // La vida no se recupera sola en Play: solo comiendo la comida (FOOD) que aparece muy de vez en cuando.
@@ -359,7 +359,8 @@ const shuffled = (list) => {
     return a
 }
 /** Reloj del juego: no avanza mientras elegís una pieza (la partida queda en pausa). */
-const clock = () => performance.now() - (state.pausedMs || 0)
+// Durante el duelo, las recargas, los contactos y el dibujo leen el mismo instante.
+const clock = () => state.berserker?.simNow ?? (performance.now() - (state.pausedMs || 0))
 
 // Sprites: el caballero del pack "2D HD Character Knight" (Small Scale Interactive, licencia comercial),
 // procesado con scripts/build-champions.py. Una hoja por etapa de armadura: una fila por animación
@@ -525,8 +526,7 @@ const invActive = (c) => Boolean(c && c === state.player && state.waves)
 const runInv = () => (state.demo ? DEMO_INV : inventory)
 const invDmgK = (c) => (invActive(c) ? 1 + invBonus(runInv()).dmg : 1)
 const invRed = (c) => (invActive(c) ? invBonus(runInv()).red : 0)
-// Vuelo de las Wings of Paladin (sin sprites nuevos): el caballero flota a 0,12 de su tamaño sobre su sombra y
-// sube y baja despacio; rodando o al morir baja al piso. También caminás un 18% más rápido.
+// Conservar los parámetros históricos de contacto y velocidad independientemente del dibujo.
 const FLIGHT = { lift: 0.09, bob: 0.03, hz: 0.5, speed: 0.18 } // Andres: con 0,12 no se notaba, con 0,3 subía demasiado y con 0,18 seguía alto
 // vuela siempre que tu caballero tenga alas: en Nueva partida y AFK con las Wings of Paladin, y en la demo desde que
 // le salen. El +18% de velocidad es solo de las Wings of Paladin.
@@ -617,6 +617,7 @@ const dom = {
     mapStatus: $('map-status'),
     ultimateButton: $('ultimate-button'),
     gearPick: $('gear-pick'),
+    gearPulse: $('gear-pulse'),
     gearCards: $('gear-pick-cards'),
     gearBar: $('gear-bar'),
     rollButton: $('roll-button'),
@@ -696,20 +697,25 @@ function getArenaFrames(mapId = state.mapId) {
     const key = arenaFrameKey(mapId, lights)
     let arenaFrames = arenaFramesCache[key]
     if (!arenaFrames && mapId === 'VILLAGE') {
-        // el pueblito del fondo del menú (adelanto de los Pueblos): se dibuja con VillageArt, no sale de una grilla
-        arenaFrames = arenaFramesCache[key] = []
-        for (let phase = 0; phase < ARENA_FRAMES; phase++) {
-            const canvas = document.createElement('canvas')
-            canvas.width = VillageArt.W
-            canvas.height = VillageArt.H
-            VillageArt.draw(canvas.getContext('2d'), phase, { lights })
-            arenaFrames.push(canvas)
+        // Durante la precarga, mostrar solo el suelo actual. Nunca resucitar
+        // el elenco viejo de VillageArt mientras llegan los nuevos actores.
+        const base=VillageArt.scene()
+        if(base)arenaFrames=arenaFramesCache[key]=[base]
+        else {
+            const canvas=document.createElement('canvas')
+            canvas.width=VillageArt.W*2;canvas.height=VillageArt.H*2
+            const g=canvas.getContext('2d');g.scale(2,2)
+            VillageArt.draw(g,0,{playable:true})
+            arenaFrames=arenaFramesCache[key]=[canvas]
         }
     }
     if (!arenaFrames) {
         arenaFrames = arenaFramesCache[key] = []
         for (let phase = 0; phase < ARENA_FRAMES; phase++) {
-            const art = ArenaArt.render(Terrain.MAPS[mapId].grid, phase, themeOf(mapId), { lights, duel: mapId === 'DARK' && Terrain.duelFloorActive(), abyss: mapId === 'DARK' && abyssFloor, wrap: Terrain.wraps(mapId) })
+            let art = ArenaArt.render(Terrain.MAPS[mapId].grid, phase, themeOf(mapId), { lights, duel: mapId === 'DARK' && Terrain.duelFloorActive(), abyss: mapId === 'DARK' && abyssFloor, wrap: Terrain.wraps(mapId) })
+            // Los mapas chicos se refinan al preparar; en caso de falta del
+            // worker, un mapa grande usa muestreo suave sin escalarlo en JS.
+            if (globalThis.MapVisual && art.width * art.height <= 160000) art = MapVisual.refine(art,Terrain.wraps(mapId))
             const canvas = document.createElement('canvas')
             canvas.width = art.width
             canvas.height = art.height
@@ -735,7 +741,7 @@ const arenaPrep = (() => {
         if (!Terrain.MAPS[mapId] || typeof Worker !== 'function' || typeof ImageData !== 'function') return Promise.resolve()
         pending[key] = new Promise((done) => {
             let w = null
-            try { w = new Worker('./arena-worker.js?v=40809') } catch (e) { done(); return }
+            try { w = new Worker('./arena-worker.js?v=40833') } catch (e) { done(); return }
             const frames = []
             let got = 0
             const finish = () => { try { w.terminate() } catch (e) { /* nada */ } delete pending[key]; done() }
@@ -774,7 +780,8 @@ function warmUp() {
     for (const el of Object.keys(AURA_COLORS)) if (el !== 'HOLY') imgs.push(ratSheet(el))
     for (const kind of Object.keys(MONSTER)) imgs.push(monsterSheet(kind))
     // La primera mejora ya encuentra la ilustración en memoria.
-    const sheets = new Set([TITAN_SHEET, './assets/ui/gear.jpg'])
+    const sheets = new Set([TITAN_SHEET, './assets/ui/gear.jpg', './assets/ui/divine.jpg', './assets/ui/marco-9slice.png?v=1800001600', './assets/ui/titan-gate.webp'])
+    gearCardShells()
     for (let st = 0; st <= 5; st++) sheets.add(sheetOf(st))
     if (typeof Image === 'function') for (const src of sheets) {
         const img = new Image()
@@ -793,8 +800,11 @@ function warmUp() {
     }
     const art = Promise.all([true, false].map(duel =>
         withFloor(duel, arenaPrep).then(() => withFloor(duel, getArenaFrames))))
+    // Compartir el Pueblo actual, no las antiguas figuras del fondo.
+    globalThis.VillageArt?.prepare?.().catch(()=>{})
     const lobby = Promise.resolve().then(()=>menuBackground.prepareMeadow()).catch(()=>{})
     const wings = Promise.resolve().then(()=>prepareDuelWings()).catch(()=>{})
+    const village = wings.then(()=>menuBackground.prepareVillage()).catch(()=>{})
     // El duelo omite el cartel de mapa que normalmente precalienta la navegación.
     // Preparar solo las dos máscaras de los primeros segundos y restaurar el mapa
     // en la misma tarea, sin dar oportunidad a un render con el mapa equivocado.
@@ -810,7 +820,7 @@ function warmUp() {
         // La armadura clásica sin alas queda como respaldo si falta una hoja.
         try { titanSheet() } catch (e) { /* se arma al aparecer */ }
     })
-    return Promise.all([art.catch(()=>{}), pics, creatures, lobby, wings])
+    return Promise.all([art.catch(()=>{}), pics, creatures, lobby, wings, village])
         .then(prepareDuelSurface).catch(() => {})
 }
 warmUp.keep = []
@@ -827,8 +837,15 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).get(
 }
 // Mantener el mismo documento conserva el modo de pantalla elegido en Chrome.
 // La barra, Opciones y el resultado comparten esta salida del combate.
+function visitTown(arrival='center') {
+    Town.enter({
+        arrival, fullscreen, stage: equippedArmor().stage, wings: wingsOn(), lights: xmasLights(),
+        launch: mode => startGame(mode), resume: () => menuBackground.showVillage()
+    })
+}
 function goToMenu() {
     if (!screens.map.classList.contains('is-active')) return
+    const arrival = state.berserker || state.demo || state.abyssReport ? 'portal' : 'meadow'
     cancelAnimationFrame(state.rafId)
     clearInput()
     state.angel?.el?.remove()
@@ -839,7 +856,7 @@ function goToMenu() {
     document.body.classList.remove('is-demo', 'is-demo-play', 'duel-open', 'abyss-open', 'abyss-demo')
     document.body.style.removeProperty('--duel-inset')
     // Cambiar de tema antes de liberar la pausa evita reanudar el duelo o el cierre de derrota.
-    sound?.music?.play?.('menu')
+    sound?.music?.play?.(globalThis.Town ? 'town' : 'menu')
     sound?.music?.intensity?.(0)
     sound?.music?.hold?.('options', false)
     if (demoLink()) {
@@ -852,7 +869,11 @@ function goToMenu() {
     showScreen('mode')
     screens.mode.scrollTop = 0
     heroKnight.repaint()
-    $('lobby-bossfight')?.focus({ preventScroll: true })
+    $('lobby-stage')?.focus({ preventScroll: true })
+    if (globalThis.Town) {
+        visitTown(arrival)
+        globalThis.GateTransition?.reveal()
+    }
 }
 
 function showScreen(name) {
@@ -893,78 +914,78 @@ const ringStill = (() => {
     const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)')
     return () => Boolean(mq && mq.matches)
 })()
-function drawHeroRing(cx, feet, s, time, t = 1, boost = 0) {
+function drawHeroRing(cx, feet, s, time, t = 1, boost = 0, ctx2 = ctx) {
     const rgb = AURA_COLORS.HOLY
     const still = ringStill()
     const sec = still ? 0 : time / 1000
     const pulse = still ? 0.6 : 0.5 + 0.5 * Math.sin(time / 380)
     if (t < 1) {
         // destello al aparecer: un óvalo que se abre y se apaga
-        ctx.save()
-        ctx.strokeStyle = `rgba(${rgb}, ${0.9 * (1 - t)})`
-        ctx.lineWidth = Math.max(2, s * 0.05)
-        ctx.shadowColor = `rgba(${rgb}, 1)`
-        ctx.shadowBlur = s * 0.3
-        ctx.beginPath()
-        ctx.ellipse(cx, feet, s * (0.6 + 1.2 * t), s * (0.18 + 0.36 * t), 0, 0, Math.PI * 2)
-        ctx.stroke()
-        ctx.restore()
+        ctx2.save()
+        ctx2.strokeStyle = `rgba(${rgb}, ${0.9 * (1 - t)})`
+        ctx2.lineWidth = Math.max(2, s * 0.05)
+        ctx2.shadowColor = `rgba(${rgb}, 1)`
+        ctx2.shadowBlur = s * 0.3
+        ctx2.beginPath()
+        ctx2.ellipse(cx, feet, s * (0.6 + 1.2 * t), s * (0.18 + 0.36 * t), 0, 0, Math.PI * 2)
+        ctx2.stroke()
+        ctx2.restore()
         s *= 1 + 0.5 * (1 - t)
     }
     s *= 1 + (CURSE.grow - 1) * boost // maldición de la ultimate al máximo: el anillo se agranda y brilla más
     const spin = (sec / RING.turnS) * Math.PI * 2 // giro lento de las puntas (el aro de trazos va al revés)
     const R = s * 0.58 // radio del aro principal (en el piso se ve como un óvalo)
     const lw = Math.max(1.5, s * 0.035)
-    ctx.save()
-    ctx.globalAlpha = t
-    ctx.translate(cx, feet)
-    ctx.scale(1, RING.flat)
-    ctx.globalCompositeOperation = 'lighter'
+    ctx2.save()
+    ctx2.globalAlpha = t
+    ctx2.translate(cx, feet)
+    ctx2.scale(1, RING.flat)
+    ctx2.globalCompositeOperation = 'lighter'
     // brillo de fondo que late
-    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 1.45)
+    const glow = ctx2.createRadialGradient(0, 0, 0, 0, 0, R * 1.45)
     glow.addColorStop(0, `rgba(${rgb}, ${(0.2 + 0.08 * pulse) * (1 + 1.6 * boost)})`)
     glow.addColorStop(0.7, `rgba(${rgb}, ${(0.08 + 0.04 * pulse) * (1 + 1.6 * boost)})`)
     glow.addColorStop(1, `rgba(${rgb}, 0)`)
-    ctx.fillStyle = glow
-    ctx.beginPath()
-    ctx.arc(0, 0, R * 1.45, 0, Math.PI * 2)
-    ctx.fill()
+    ctx2.fillStyle = glow
+    ctx2.beginPath()
+    ctx2.arc(0, 0, R * 1.45, 0, Math.PI * 2)
+    ctx2.fill()
     // ondas que nacen en el aro y se abren apagándose
     if (!still) {
         for (let i = 0; i < 2; i++) {
             const p = (sec / RING.rippleS + i / 2) % 1
-            ctx.strokeStyle = `rgba(${rgb}, ${0.4 * (1 - p) ** 2})`
-            ctx.lineWidth = lw * (1.4 - p) / RING.flat * 0.5
-            ctx.beginPath()
-            ctx.arc(0, 0, R * (0.75 + 0.6 * p), 0, Math.PI * 2)
-            ctx.stroke()
+            ctx2.strokeStyle = `rgba(${rgb}, ${0.4 * (1 - p) ** 2})`
+            ctx2.lineWidth = lw * (1.4 - p) / RING.flat * 0.5
+            ctx2.beginPath()
+            ctx2.arc(0, 0, R * (0.75 + 0.6 * p), 0, Math.PI * 2)
+            ctx2.stroke()
         }
     }
     // aro de trazos por dentro, girando al revés
-    ctx.save()
-    ctx.rotate(-spin * 1.6)
-    ctx.setLineDash([R * 0.16, R * 0.1])
-    ctx.strokeStyle = `rgba(${rgb}, ${0.35 + 0.2 * pulse})`
-    ctx.lineWidth = lw * 0.9 / RING.flat * 0.5
-    ctx.beginPath()
-    ctx.arc(0, 0, R * 0.8, 0, Math.PI * 2)
-    ctx.stroke()
-    ctx.restore()
-    ctx.restore()
+    ctx2.save()
+    ctx2.rotate(-spin * 1.6)
+    ctx2.setLineDash([R * 0.16, R * 0.1])
+    ctx2.strokeStyle = `rgba(${rgb}, ${0.35 + 0.2 * pulse})`
+    ctx2.lineWidth = lw * 0.9 / RING.flat * 0.5
+    ctx2.beginPath()
+    ctx2.arc(0, 0, R * 0.8, 0, Math.PI * 2)
+    ctx2.stroke()
+    ctx2.restore()
+    ctx2.restore()
     // aro principal (sin aplastar el trazo, así el grosor queda parejo), con brillo
-    ctx.save()
-    ctx.globalAlpha = t
-    ctx.strokeStyle = `rgba(${rgb}, ${Math.min(1, 0.5 + 0.3 * pulse + 0.4 * boost)})`
-    ctx.lineWidth = lw * 0.8 * (1 + 0.6 * boost)
-    ctx.shadowColor = `rgba(${rgb}, 0.9)`
-    ctx.shadowBlur = s * (0.12 + 0.08 * pulse) * (1 + boost)
-    ctx.beginPath()
-    ctx.ellipse(cx, feet, R * (1 + 0.04 * pulse), R * RING.flat * (1 + 0.04 * pulse), 0, 0, Math.PI * 2)
-    ctx.stroke()
+    ctx2.save()
+    ctx2.globalAlpha = t
+    ctx2.strokeStyle = `rgba(${rgb}, ${Math.min(1, 0.5 + 0.3 * pulse + 0.4 * boost)})`
+    ctx2.lineWidth = lw * 0.8 * (1 + 0.6 * boost)
+    ctx2.shadowColor = `rgba(${rgb}, 0.9)`
+    ctx2.shadowBlur = s * (0.12 + 0.08 * pulse) * (1 + boost)
+    ctx2.beginPath()
+    ctx2.ellipse(cx, feet, R * (1 + 0.04 * pulse), R * RING.flat * (1 + 0.04 * pulse), 0, 0, Math.PI * 2)
+    ctx2.stroke()
     // corona de puntas: conos que salen del borde hacia afuera, giran despacio y se estiran en ola (largos y cortos
     // alternados). Se apoyan en el óvalo pero apuntan menos aplastados (tilt), así se ven también adelante y atrás.
-    ctx.shadowBlur = 0
-    ctx.globalCompositeOperation = 'lighter'
+    ctx2.shadowBlur = 0
+    ctx2.globalCompositeOperation = 'lighter'
     const n = RING.spikes
     for (let i = 0; i < n; i++) {
         const a = spin + (i / n) * Math.PI * 2
@@ -977,22 +998,22 @@ function drawHeroRing(cx, feet, s, time, t = 1, boost = 0) {
         const [bx, by] = at(a, R * 0.97)
         const tx = bx + Math.cos(a) * len
         const ty = by + Math.sin(a) * len * RING.tilt
-        if (quality.low) ctx.fillStyle = `rgba(${rgb}, ${0.3 + 0.15 * wave})` // v0.33: calidad baja, color parejo
+        if (quality.low) ctx2.fillStyle = `rgba(${rgb}, ${0.3 + 0.15 * wave})` // v0.33: calidad baja, color parejo
         else {
-            const g = ctx.createLinearGradient(bx, by, tx, ty)
+            const g = ctx2.createLinearGradient(bx, by, tx, ty)
             g.addColorStop(0, `rgba(255, 250, 229, ${0.45 + 0.25 * wave})`)
             g.addColorStop(0.5, `rgba(${rgb}, ${0.4 + 0.2 * wave})`)
             g.addColorStop(1, `rgba(${rgb}, 0.05)`)
-            ctx.fillStyle = g
+            ctx2.fillStyle = g
         }
-        ctx.beginPath()
-        ctx.moveTo(x0, y0)
-        ctx.lineTo(tx, ty)
-        ctx.lineTo(x1, y1)
-        ctx.closePath()
-        ctx.fill()
+        ctx2.beginPath()
+        ctx2.moveTo(x0, y0)
+        ctx2.lineTo(tx, ty)
+        ctx2.lineTo(x1, y1)
+        ctx2.closePath()
+        ctx2.fill()
     }
-    ctx.restore()
+    ctx2.restore()
 }
 
 /** Fuerza del aura: 0 en nivel 1, 1 en nivel 2 y crece parejo hasta 2,9 en el nivel 40 (el máximo). */
@@ -1426,33 +1447,51 @@ function makeChampionSprite(sheet, duelHero) {
 }
 let primedHero = null
 function prepareDuelSurface() {
-    // Solo durante la carga inicial, con el mapa oculto. No iniciar música,
-    // consumir números aleatorios ni ejecutar reglas o mediciones del duelo.
-    if (!(globalThis.TH_APK || globalThis.TITAN_ANDROID) || state.player || state.berserker) return
-    const sheet = sheetOf(lookStage(DEMO.maxLevel))
-    primedHero = {sheet, el:makeChampionSprite(sheet,true)}
+    // Una tarea por refresco de carga o menú. Al entrar, incluso si el
+    // usuario se adelantó a la precarga, ya no se toca el lienzo del juego.
+    if (state.player || state.berserker || !ctx) return
     const w = dom.canvas.width, h = dom.canvas.height
-    if (!ctx || !w || !h) return
-    ctx.save()
-    try {
-        const x=w/2, y=h/2, d=52
-        const floor=getArenaFrames('DARK')
-        for (const tile of floor) ctx.drawImage(tile,0,0,Math.min(w,160),Math.min(h,100))
-        drawHeroRing(x,y+24,36,16)
-        drawWings(ctx,x,y,d,lookWingsMax(),0,2)
-        if (typeof Ascension!=='undefined' && Ascension.enabled)
-            Ascension.draw(ctx,x,y,d,16,15,{dir:2},false)
-        drawEnergyAura(x,y,d,1,AURA_COLORS[KNIGHT.element],0,0)
-        ctx.font=PIXEL_FONT(10)
-        const title='BERSERKER · '+duelText('PRESAGIO','OMEN','PRESSÁGIO','PRÉSAGE','開戦')
-        ctx.strokeText(title,4,18)
-        ctx.fillText(title,4,18)
-        // Primer uso de la fuente y del formato regional de daño.
-        damageBitmap({damage:1234,excellent:true},{top:'#fff',bottom:'#ffba64'},16)
-    } finally {
-        ctx.restore()
-        ctx.clearRect(0,0,w,h)
+    if (!w || !h) return
+    const x = w/2, y = h/2, d = 52
+    const tasks = [
+        () => {
+            const sheet = sheetOf(INV.armor[INV.armor.length - 1].stage)
+            primedHero = {sheet, el:makeChampionSprite(sheet,true)}
+        },
+        // Preparar la campana alzada y terminar con la pose del primer cuadro.
+        () => { if (typeof ABCArt !== 'undefined') ABCArt.prime?.(true) },
+        () => { if (typeof ABCArt !== 'undefined') ABCArt.prime?.() },
+        () => {
+            drawHeroRing(x,y+24,36,16)
+            drawEnergyAura(x,y,d,1,AURA_COLORS[KNIGHT.element],0,0)
+        },
+        () => {
+            drawWings(ctx,x,y,d,lookWingsMax(),0,2)
+            if (typeof Ascension !== 'undefined' && Ascension.enabled)
+                Ascension.draw(ctx,x,y,d,16,15,{dir:2},quality.low)
+        },
+        () => {
+            // En vertical el ancho del lienzo determina el tamaño del título.
+            // Si la vista cambia, mapIntroArt lo vuelve a preparar a su medida.
+            const width = Math.max(240, Math.floor(window.innerWidth - 30))
+            const px = pixelFit(ctx,'BERSERKER',Math.round(Math.round(width*.09)*.5),width*.8)
+            drawPixelTitle(ctx,'BERSERKER',x,y,px,ALERT_TITLE.INVASION,bossArt)
+            damageBitmap({damage:1234,excellent:true},{top:'#fff',bottom:'#ffba64'},16)
+        },
+    ]
+    // Solo subir las texturas ya disponibles. Si el worker falló no generar
+    // otra arena de forma síncrona mientras se navega por el menú.
+    const floor = arenaFramesCache[arenaFrameKey('DARK', xmasLights())] || []
+    for (const tile of floor) tasks.push(() => ctx.drawImage(tile,0,0,Math.min(w,160),Math.min(h,100)))
+    function next() {
+        if (state.player || state.berserker || document.hidden) return
+        ctx.save()
+        try { tasks.shift()() }
+        catch (_) { /* Si un recurso falta se dibujará por el camino normal. */ }
+        finally { ctx.restore(); ctx.clearRect(0,0,w,h) }
+        if (tasks.length) requestAnimationFrame(next)
     }
+    requestAnimationFrame(next)
 }
 class Champion {
     constructor(name, { id = null, label = name, x, y, level = 1 } = {}) {
@@ -1572,7 +1611,7 @@ class Champion {
         const cx = px + s / 2
         const feet = py + s * 0.95
         // con las Wings of Paladin vuela: flota un poco sobre su sombra, subiendo y bajando despacio
-        const lift = this === state.player ? flightLift(this, s * vs, view.time) : 0
+        const lift = 0 // El anclaje visual no altera el cálculo de contacto con el titán.
 
         // alas detrás del caballero (los hombros quedan a media altura del cuadro de la hoja)
         // (de espaldas van delante del cuerpo: las dibuja drawWingsFront más abajo, dentro del sprite)
@@ -1623,6 +1662,14 @@ class Champion {
 
         // caballero animado (hoja de sprites) y nombre, en el DOM encima del canvas
         const duelHero = (state.berserker || state.abyssReport) && this === state.player
+        // Al crear el campeón, el modo demo todavía puede no estar activo.
+        // Resolver la armadura antes de escoger el nodo preparado en el menú.
+        const stage = lookStage(this.level)
+        if (stage !== this.stage) {
+            this.stage = stage
+            this.sheet = sheetOf(stage)
+            if (this.el) this.el.firstChild.style.backgroundImage = `url(${this.sheet})`
+        }
         if (!this.el) {
             if (duelHero && primedHero?.sheet === this.sheet) {
                 this.el = primedHero.el
@@ -1634,13 +1681,6 @@ class Champion {
         const d = s * vs // tamaño de referencia del personaje
         const k = view.cssScale
         const img = this.el.firstChild
-        // la armadura cambia de etapa al subir de nivel
-        const stage = lookStage(this.level)
-        if (stage !== this.stage) {
-            this.stage = stage
-            this.sheet = sheetOf(stage)
-            img.style.backgroundImage = `url(${this.sheet})`
-        }
         // brillo de la armadura y, si una rata especial te mordió, el color de su efecto (hielo, fuego…)
         let glow = [knightGlow(stage), this === state.player ? hexFilter(this, view.time) : ''].filter(Boolean).join(' ')
         // v0.33: con la calidad baja (celular que no da) sin el brillo difuminado alrededor, como en el lienzo
@@ -1776,7 +1816,9 @@ function startGame(mode, ng = null, demoArt = CreatureArt.preferred) {
     if (mode === 'full' && !ENABLE_FULL_MODE) return
     sound?.music?.crisis?.(false)
     // música: el tema del mapa (pradera: Prairie3; oscuridad, o sea la demo: Crisis), en la demo a toda intensidad
-    if (!berserker) sound?.music?.play?.(themeOf(demo ? DEMO.map : LEVEL_1.map) === 'SHADOW' ? 'dark' : 'level1')
+    const musicTheme=themeOf(demo ? DEMO.map : LEVEL_1.map) === 'SHADOW' ? 'dark' : 'level1'
+    if (abyss && sound?.music?.enterAbyss) sound.music.enterAbyss(musicTheme)
+    else if (!berserker) sound?.music?.play?.(musicTheme)
     sound?.music?.intensity?.(demo ? 1 : 0)
     quality.begin(berserker ? 'duel' : abyss ? 'abyss' : 'meadow')
     sound?.unsheath?.() // arranca la partida: desenvainás la espada
@@ -2653,6 +2695,13 @@ function drawDashResidue(d, view, g) {
 }
 
 /** Número pseudoaleatorio fijo para cada rayo (así el zigzag no tiembla entre cuadros). */
+// Los destellos y el menú tienen su propia secuencia. El número de dibujos
+// y la calidad de las chispas no deben elegir un crítico o una esquiva.
+let visualSeed = Date.now() >>> 0
+function visualRandom() {
+    visualSeed = (Math.imul(1664525, visualSeed) + 1013904223) >>> 0
+    return visualSeed / 4294967296
+}
 const seeded = (seed, k) => { const v = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v) }
 
 /** Rayos del cielo: aviso dorado en el piso, el rayo en zigzag blanco con brillo dorado, destello y marca quemada. */
@@ -3095,7 +3144,7 @@ function drawOneStab(view, st) {
         const c = Math.cos(r.a)
         const s = Math.sin(r.a)
         const far = start + r.len * world
-        const flick = 0.75 + Math.random() * 0.25 // parpadeo
+        const flick = 0.75 + visualRandom() * 0.25 // parpadeo
         let head, tail, fade, side = 0
         if (r.fwd) {
             // sigue hacia adelante desde la espalda cuando se cierran las de atrás, y las de los costados se juntan en la punta
@@ -3123,7 +3172,7 @@ function drawOneStab(view, st) {
             const f = i / ZAP.segs
             const along = head + (tail - head) * f
             const lat = r.fwd ? side * (1 - clamp((along + start) / (far + start), 0, 1)) : 0 // en punta: se juntan adelante
-            const off = lat + (i === 0 ? 0 : (Math.random() - 0.5) * 2 * w * (0.5 + ZAP.jag * f))
+            const off = lat + (i === 0 ? 0 : (visualRandom() - 0.5) * 2 * w * (0.5 + ZAP.jag * f))
             pts.push([x + c * along - s * off, y + s * along + c * off])
         }
         const path = () => {
@@ -3146,9 +3195,9 @@ function drawOneStab(view, st) {
         // chispitas que saltan de la corriente
         ctx.fillStyle = `rgba(225, 245, 255, ${0.9 * fade})`
         for (let k = 0; k < (lite ? Math.ceil(ZAP.sparks / 2) : ZAP.sparks); k++) {
-            const q = pts[1 + Math.floor(Math.random() * (pts.length - 1))]
-            const sz = w * (0.5 + Math.random() * 0.6)
-            ctx.fillRect(q[0] + (Math.random() - 0.5) * w * 4 - sz / 2, q[1] + (Math.random() - 0.5) * w * 4 - sz / 2, sz, sz)
+            const q = pts[1 + Math.floor(visualRandom() * (pts.length - 1))]
+            const sz = w * (0.5 + visualRandom() * 0.6)
+            ctx.fillRect(q[0] + (visualRandom() - 0.5) * w * 4 - sz / 2, q[1] + (visualRandom() - 0.5) * w * 4 - sz / 2, sz, sz)
         }
         // punta brillante
         const pw = w * 0.9
@@ -3353,13 +3402,56 @@ function gemRules(now, dt) {
     gainXp(gotXp)
 }
 
-const GEM_ART = ['..1..', '.122.', '12223', '.233.', '..3..'] // un rombo de 5x5: 1 brillo, 2 color, 3 sombra
-const shade = (hex, k) => {
-    const n = parseInt(hex.slice(1), 16)
-    const f = (c) => Math.max(0, Math.min(255, Math.round(c * k)))
-    return `rgb(${f(n >> 16)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`
+// Cristales de experiencia. Cada talla tiene su propio corte y seis cuadros de luz.
+// El contorno oscuro los separa del césped y el borde claro destaca en ABYSS.
+const GEM_ART = {
+    small: [
+        '...k...', '..kwk..', '.kwlak.', 'kwlladk', 'klaccdk',
+        'klacbsk', 'kacbbsk', '.kcbsk.', '..kak..', '...k...'
+    ],
+    mid: [
+        '...kkk...', '..kwllk..', '.kwlllak.', 'kwlaaaadk', 'kllaccbdk',
+        'klaccbbsk', '.klacbsk.', '.kacbbsk.', '..kcbsk..', '...kak...', '....k....'
+    ],
+    big: [
+        '....kkk....', '...kwllk...', '..kwlllak..', '.kwlaaaadk.', 'kllacccbbdk',
+        'kwllllaaadk', 'klacccbbbdk', '.klacbbbdk.', '.klacbbssk.', '..kacbbsk..',
+        '...kacsk...', '....kak....', '.....k.....'
+    ]
 }
-const GEM_COLORS = Object.fromEntries(Object.entries(GEM.tiers).map(([t, hex]) => [t, { 1: '#ffffff', 2: hex, 3: shade(hex, 0.55) }]))
+const GEM_COLORS = {
+    small: ['#b5ffff','#26aaff','#3456d6','#253383','#191347'],
+    mid:   ['#dcff98','#1eda89','#009475','#0f575c','#122340'],
+    big:   ['#ffdf94','#ff3387','#ba2069','#782070','#320f45']
+}
+const stillGems = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+function crystalFrames(tier) {
+    const [l,a,b,d,s] = GEM_COLORS[tier]
+    const art = GEM_ART[tier], width = art[0].length
+    const colors = { k:'#100d28', w:'#ffffff', c:GEM.tiers[tier], l,a,b,d,s,
+        h:'rgba(16,7,29,.48)', e:'rgba(18,9,30,.25)' }
+    return Array.from({length:6}, (_,i) => {
+        const rise = [0,1,2,2,1,0][i]
+        const rows = Array.from({length:art.length+6},()=>Array(width+6).fill('.'))
+        art.forEach((line,y)=>{
+            for(let x=0;x<width;x++){
+                const ch=line[x]
+                const shine=i>=2 && i<=4 && x+y===3+(i-2)*3
+                rows[2-rise+y][x+3]=shine && 'lacb'.includes(ch) ? (ch==='l'?'w':'l') : ch
+            }
+        })
+        const cx=(width+5)/2
+        for(let x=-cx+4;x<=cx-4;x++)rows[art.length+3][cx+x]=rise===2?'e':'h'
+        if(i===2 || i===4) rows[3][width+3]='w'
+        if(i===3){
+            rows[2][width+3]=rows[4][width+3]='l'
+            rows[3][width+2]=rows[3][width+4]='l'
+            rows[3][width+3]='w'
+        }
+        return {art:rows.map(row=>row.join('')),colors,key:'xp:'+tier+':'+i}
+    })
+}
+const crystals = Object.fromEntries(Object.keys(GEM_ART).map(tier=>[tier,crystalFrames(tier)]))
 /** v0.31: un dibujo de píxeles (filas de letras, '.' vacío) en un lienzo chico, guardado por nombre y tamaño. */
 const PIXEL_SPRITES = new Map()
 function pixelSprite(art, colors, u, name) {
@@ -3389,11 +3481,12 @@ function drawGems(view) {
         const x = Math.round(g.x * view.world - view.camX)
         const y = Math.round(g.y * view.world - view.camY)
         if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue
-        const big = g.tier === 'big' ? 2 : 1
-        const bob = g.fly ? 0 : Math.round(Math.sin(view.time / 260 + g.seed) * 1.2) * u
-        const uu = u * big
-        // v0.31: la gema se dibuja una vez por color y tamaño y después se pega (antes, hasta 13 cuadraditos cada una)
-        ctx.drawImage(pixelSprite(GEM_ART, GEM_COLORS[g.tier], uu, `gem:${g.tier}`), x - 2 * uu, y + bob - 2 * uu)
+        const frame = stillGems?.matches ? 0 : g.fly ? 2 : Math.floor(view.time / 155 + g.seed * 6) % 6
+        const tile = crystals[g.tier][frame]
+        const sprite = pixelSprite(tile.art, tile.colors, u, tile.key)
+        // Al volar se recorta la sombra para que no se desplace por el aire.
+        const h = g.fly ? sprite.height - 3 * u : sprite.height
+        ctx.drawImage(sprite, 0, 0, sprite.width, h, x - (sprite.width >> 1), y - (sprite.height >> 1), sprite.width, h)
     }
     // imán: herradura azul y roja con las puntas grises, que late y brilla blanco
     const mu = Math.max(2, Math.round((SIZE * view.world) / 14))
@@ -3451,7 +3544,7 @@ function contactRules(now) {
         e.biteAt = now + FOE.tickMs
         if (!Combat.canBeHit(p, now)) continue // rodando o recién reaparecido: no te toca
         p.mercyUntil = now + (state.demo ? FOE.demoMercyMs : FOE.mercyMs * earlyK(now, EARLY.mercy))
-        // el daño extra de las grandes y las élites ya viene en e.dmg (RAT_TIER)
+        // El daño por rango ya está incluido en e.dmg al crear al enemigo.
         const power = (e.boss ? BOSS.power : 1) * (e.dmg || 1) * (1 - gearBonus(p, 'shield')) * (1 - invRed(p))
         // en la demo el caballero está al máximo y las ratas son de nivel bajo: cada mordida saca una parte fija
         // de su vida, así la barra baja de verdad cuando lo rodean
@@ -3539,22 +3632,54 @@ function ascensionTitle(label, auto, count = 1) {
     const title = dom.gearPick.querySelector('.gear-pick-title')
     const hint = dom.gearPick.querySelector('.ascension-hint')
     title.textContent = label
-    if (state.choice?.god) {
-        const split = label.indexOf(' ')
-        const upper = document.createElement('span')
-        const lower = document.createElement('span')
-        upper.textContent = label.slice(0, split)
-        lower.textContent = label.slice(split + 1)
-        title.replaceChildren(upper, ' ', lower)
-    }
     hint.textContent = (auto ? L('Automatic selection', 'Elección automática', '自動でえらぶ') :
         L('Choose an upgrade', 'Elegí una mejora', '強化を1つ選んでください')) +
         (count > 1 ? L(messageKey` · ${count} left`, ' · Quedan ' + count, ' · 残り' + count) : '')
 }
-const godGlyph = {
-    guardian: 'M16 2L20 12L29 15L20 18L16 30L12 18L3 15L12 12Z M16 9V22 M6 4V10M3 7H9 M26 21V27M23 24H29',
-    thrust: 'M9 19L22 5L29 3L27 10L13 23Z M16 16L26 6 M5 16L16 27 M10 22L4 28 M3 26L6 29',
-    roll: 'M26 11A12 12 0 1 0 27 21 M26 11L25 4M26 11L19 10 M23 17A7 7 0 1 1 14 10 M12 17L16 13L20 17L16 21Z',
+// Construir tres controles una sola vez fuera del combate. No se vuelven a
+// parsear iconos SVG, medir tarjetas ni crear listeners al ganar experiencia.
+function gearCardShells() {
+    if (!dom.gearCards) return []
+    if (dom.gearCards._shells) return dom.gearCards._shells
+    const shells = Array.from({length:GEAR_CHOICES}, (_,i) => {
+        const btn = document.createElement('button')
+        btn.type = 'button'
+        btn.className = 'gear-card'
+        for (const name of ['key','icon','name','note']) {
+            const span = document.createElement('span')
+            span.className = 'gear-' + name
+            if (name === 'icon') span.setAttribute('aria-hidden','true')
+            if (name === 'key') span.textContent = i + 1
+            btn.appendChild(span)
+        }
+        btn.addEventListener('click', () => {
+            if (!state.choice?.[i] || (state.choice.god ? demoAuto() : afkOn())) return
+            pickGear(i)
+        })
+        return btn
+    })
+    dom.gearCards.replaceChildren(...shells)
+    dom.gearCards._shells = shells
+    return shells
+}
+function presentGearCards(choice, entries, automatic) {
+    const cards = gearCardShells()
+    for (let i=0;i<cards.length;i++) {
+        const btn=cards[i], entry=entries[i]
+        btn.hidden = !entry
+        if (!entry) continue
+        btn.className = 'gear-card' + (choice.god ? ' gear-card--god' : '')
+        btn.dataset.art = entry.id
+        btn.children[2].textContent = entry.name
+        btn.children[3].textContent = entry.note
+    }
+    dom.gearPick.classList.toggle('is-god',!!choice.god)
+    dom.gearPick.hidden = false
+    if (!automatic) requestAnimationFrame(() => {
+        if (state.choice !== choice || state.options || dom.gearPick.hidden ||
+            dom.gearCards.contains?.(document.activeElement)) return
+        cards[0]?.focus?.({preventScroll:true})
+    })
 }
 function openGodPick() {
     const g = state.demo?.god
@@ -3563,27 +3688,15 @@ function openGodPick() {
     g.ups ??= {}
     state.choice = GOD_UPS.map((u) => ({ god: u.id }))
     state.choice.god = true
-    dom.gearCards.textContent = ''
-    GOD_UPS.forEach((u, i) => {
+    const choice = state.choice
+    const entries = GOD_UPS.map(u => {
         const now = g.ups[u.id] || 0
-        const btn = document.createElement('button')
-        btn.type = 'button'
-        btn.className = 'gear-card gear-card--god'
-        btn.dataset.art = u.id
-        btn.style.setProperty('--el-rgb', '255, 190, 70')
-        btn.innerHTML = `<span class="gear-key">${i + 1}</span>`
-            + `<span class="gear-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${godGlyph[u.id]}"/></svg></span>`
-            + `<span class="gear-name">${u.name()}</span>`
-            + `<span class="gear-note">${L(messageKey`Up to god level ${now + 1}`, `Sube a Nivel Dios ${now + 1}`, `神レベル${now + 1}へ`)}</span>`
-        btn.addEventListener('click', () => { if (!demoAuto()) pickGod(i) }) // en la Demo elige el bot
-        dom.gearCards.appendChild(btn)
+        return {id:u.id, name:u.name(), note:L(messageKey`Up to god level ${now + 1}`, `Sube a Nivel Dios ${now + 1}`, `神レベル${now + 1}へ`)}
     })
     ascensionTitle(L('God level', 'Nivel Dios', '神レベル') + ' ' + roman(g.lv), demoAuto())
     if (!demoAuto()) dom.gearPick.querySelector('.ascension-hint').textContent =
-        duelText('Elegí una mejora visual','Choose a visual upgrade','Escolha uma melhoria visual','Choisis un effet visuel','エフェクトを選択')
-    dom.gearPick.classList.add('is-god')
-    dom.gearPick.hidden = false
-    if (!demoAuto()) dom.gearCards.firstChild?.focus?.({preventScroll:true})
+        duelText('Elegí una mejora visual','Choose a visual upgrade','Escolha uma melhoria visual','Choisis un effet visuel','見た目を選択')
+    presentGearCards(choice,entries,demoAuto())
 }
 
 /** Elige una mejora de Nivel Dios (solo visual por ahora) y sigue la partida. */
@@ -3801,7 +3914,7 @@ function drawShadowKnight(view) {
     }
     if (alpha <= 0.01) return
     // flota como el caballero y lleva sus mismas alas, de luz; muriendo, se eleva (Andres v0.27)
-    const lift = flightLift(p, s * vs, t) + s * vs * 0.28 * dk ** 1.5
+    const lift = s * vs * 0.28 * dk ** 1.5
     if (dk > 0 && !sh.died) { // rayos de luz que le salen del cuerpo, cada vez más largos, y el centro que se enciende
         const by = feet - lift - s * vs * 0.55
         ctx.save()
@@ -4435,20 +4548,16 @@ const HORDE = {
     ringEveryMs: 45000,
     ring: (m) => Math.round(2 + 2.6 * m),
     bigEvery: 9, // uno de cada tantos es una rata grande (RAT_TIER.big)
-    eliteEvery: 25, // y uno de cada tantos, una rata élite con brasas (RAT_TIER.elite), en todos los mapas
+    eliteEvery: 25, // frecuencia clásica de élites fuera de Praderas
     duringBoss: 0.5, // con el jefe en el mapa, la mitad de manadas
 }
-// Tres tipos de rata en todos los mapas: la normal; la grande, con el doble de vida y de daño; y la élite,
-// con brasas en el suelo y el triple de vida y de daño. Encima de esto va la dificultad que sube con el tiempo.
+// Valores clásicos de otros modos. Praderas comparte los ajustes de XP y velocidad.
 const RAT_TIER = {
     big: { hp: 2, dmg: 2, size: 1.35, xp: 4, speed: 0.85 },
     elite: { hp: 3, dmg: 3, size: 1.2, xp: 8, speed: 0.95 },
 }
-/** Qué tipo de rata sale en el lugar n de la horda: 'elite', 'big' o null (normal). */
-// Los otros tres bichos del mismo pack que la rata (luizmelo, CC0), sin elemento y sin tipos, que van
-// apareciendo con el tiempo: desde el minuto 1 el murciélago (vuela por encima de árboles y rocas, rápido y
-// frágil); desde el 2 el slime (avanza a saltos, aguanta y pega un poco más que una rata); y desde el 3 el
-// mímico, un cofre con dientes: lento, muy duro y muerde fuerte.
+// Perfiles originales de ABYSS y geometría compartida con el duelo.
+// Praderas aplica su jerarquía y su calendario más abajo.
 const FOE_KINDS = {
     bat: { hp: 0.5, dmg: 0.6, size: 0.9, xp: 2, speed: 1.55, flies: true, every: 6, from: 1, get label() { return L('Bat', 'un murciélago') } },
     slime: { hp: 1.6, dmg: 1.2, size: 1.1, xp: 3, speed: 1.05, hops: true, every: 11, from: 2, get label() { return L('Slime', 'un slime') } },
@@ -4463,6 +4572,109 @@ const ratTier = (n, m = 10) => (eliteSlot(n) ? 'elite'
     : n % FOE_KINDS.slime.every === 0 && m >= FOE_KINDS.slime.from ? 'slime'
     : n % FOE_KINDS.bat.every === 0 && m >= FOE_KINDS.bat.from ? 'bat'
     : null)
+// Praderas · minutos de juego, sin estirar con curveMin. A los 3, 9 y 15
+// minutos entra un reflejo. Cada especie conserva su forma de desplazarse.
+const MEADOW_FOES = MeadowBalance.species
+const MEADOW_LINEUP = [null, 'big', 'elite'].map((rank, group) =>
+    Object.keys(MEADOW_FOES).map(kind => ({
+        minute: MEADOW_FOES[kind].minutes[group], kind, rank
+    }))
+)
+const MEADOW_DEBUTS = MEADOW_LINEUP.flat()
+
+function meadowStats(kind, rank) {
+    const base = MEADOW_FOES[kind]
+    const body = FOE_KINDS[kind]
+    const tier = RAT_TIER[rank]
+    const { hp, dmg } = MeadowBalance.stats(kind, rank)
+    return {
+        hp, dmg,
+        xp: base.xp + (tier ? tier.xp - 1 : 0),
+        speed: base.speed * (tier ? tier.speed : 1),
+        size: body?.size ?? tier?.size ?? 1,
+        flies: body?.flies, hops: body?.hops
+    }
+}
+
+function announceMeadowFoe({kind,rank}) {
+    const name = {
+        rat: duelText('Rata','Rat','Rato','Rat','ネズミ'),
+        bat: duelText('Murciélago','Bat','Morcego','Chauve-souris','コウモリ'),
+        slime: duelText('Slime','Slime','Slime','Slime','スライム'),
+        mimic: duelText('Mímico','Mimic','Mímico','Mimique','ミミック')
+    }[kind]
+    const tag = rank === 'elite' ? duelText('Élite','Elite','Elite','Élite','エリート') :
+        rank === 'big' ? duelText('Grande','Large','Grande','Grand','大きい') :
+        duelText('Común','Common','Comum','Commun','通常')
+    meadowNotice(name + ' · ' + tag, rank)
+}
+
+function meadowNotice(text, rank) {
+    state.waves.notice = { text, rank, until: clock() + 2500 }
+    showMapMessage(text, 2500)
+}
+
+// En las pantallas chicas se oculta la barra del mapa. Conservar el aviso
+// bajo el HUD y dejar sitio para la vida de un reflejo que siga en combate.
+function drawMeadowNotice(view) {
+    const notice = state.waves.notice
+    const left = notice.until - view.time
+    if (left <= 0) { state.waves.notice = null; return }
+    if (window.innerWidth > 640 || state.match.darkWarnAt || state.match.boss) return
+    const {width, height} = dom.canvas
+    const c = topCtx()
+    c.save()
+    const px = pixelFit(c, notice.text, 15 / view.cssScale, width * .83)
+    const boss = state.match.darkCopy && !state.match.darkCopy.dead
+    const y = topClear(width, height, width * .43) + px * (boss ? 4 : 1.45)
+    c.globalAlpha = Math.min(1, left / 320)
+    const tone = notice.rank === 'elite' ? ALERT_TITLE.DARK : ALERT_TITLE.INVASION
+    drawPixelTitle(c, notice.text, width / 2, y, px, tone, notice)
+    c.restore()
+}
+
+// La primera plaza libre de una manada o un anillo presenta la novedad.
+// Si la arena está llena, el cursor conserva todos los estrenos pendientes.
+function meadowTier(w, realMin) {
+    const minute = Math.floor(realMin)
+    const cursor = w.debuts || 0
+    const debut = MEADOW_DEBUTS[cursor]
+    const n = w.meadowN = (w.meadowN || 0) + 1
+    if (debut && minute >= debut.minute) {
+        w.debuts = cursor + 1
+        if (debut.rank === 'big') w.lastBig = n
+        if (debut.rank === 'elite') w.lastElite = n
+        if (cursor && !state.match.darkWarnAt && !state.match.boss) announceMeadowFoe(debut)
+        return debut
+    }
+    if (minute >= 14 && !w.finalMix && !state.match.darkWarnAt && !state.match.boss) {
+        w.finalMix = true
+        meadowNotice(duelText('Horda completa','Full horde','Horda completa','Horde complète','全種出現'), 'elite')
+    }
+    // Separación entre rangos, contada solo en plazas de la horda
+    // (sin las ratas de naturaleza). Dentro de cada rango rotan las especies.
+    const eliteGap = Math.max(20, 52 - 8 * (minute - 10))
+    const bigGap = Math.max(8, 16 - 2 * (minute - 5))
+    if (minute >= 10 && n - w.lastElite >= eliteGap) {
+        w.lastElite = n
+        const i = w.eliteIndex || 0
+        w.eliteIndex = i + 1
+        return MEADOW_LINEUP[2][i % Math.min(4, minute - 9)]
+    }
+    if (minute >= 5 && n - w.lastBig >= bigGap) {
+        w.lastBig = n
+        const i = w.bigIndex || 0
+        w.bigIndex = i + 1
+        return MEADOW_LINEUP[1][i % Math.min(4, minute - 4)]
+    }
+    // Las comunes siguen siendo la base del grupo hasta el final.
+    const slot = w.commonN = (w.commonN || 0) + 1
+    const index = minute >= 4 && slot % 25 === 0 ? 3 :
+        minute >= 2 && slot % 8 === 0 ? 2 : minute >= 1 && slot % 5 === 0 ? 1 : 0
+    return MEADOW_LINEUP[0][index]
+}
+
+
 // Comida: la única forma de curarse en Play. Muy rara: aparece sola en el campo cada tanto y alguna rata la suelta
 // al morir (las especiales y las grandes un poco más). Con poca vida (bajo lowHp) hay una chance extra, chica.
 const FOOD = {
@@ -4543,22 +4755,22 @@ function ashesSheet() {
     }
     return ashAtlas
 }
-function drawEliteAshes(cx, feet, s, time, seed) {
+function drawEliteAshes(cx, feet, s, time, seed = 0, surface = ctx) {
     const img = ashesSheet()
     if (img?.complete && img.naturalWidth === 1280 && img.naturalHeight === 672) {
         const tick = ringStill() ? 0 : time * (48 * 95 / 240000)
         const frame = Math.floor(tick + seed * 4.8) % 48
         const k = s * 3.12 / 160
-        ctx.drawImage(img, (frame % 8) * 160, Math.floor(frame / 8) * 112, 160, 112,
+        surface.drawImage(img, (frame % 8) * 160, Math.floor(frame / 8) * 112, 160, 112,
             cx - 80 * k, feet - 71 * k, 160 * k, 112 * k)
         return
     }
     // Si la hoja no llegó, conservar la señal de peligro sin depender de WebP.
-    ctx.strokeStyle = '#ff812b'
-    ctx.lineWidth = Math.max(2, .09 * s)
-    ctx.beginPath()
-    ctx.ellipse(cx, feet, .93 * s, .36 * s, 0, 0, Math.PI * 2)
-    ctx.stroke()
+    surface.strokeStyle = '#ff812b'
+    surface.lineWidth = Math.max(2, .09 * s)
+    surface.beginPath()
+    surface.ellipse(cx, feet, .93 * s, .36 * s, 0, 0, Math.PI * 2)
+    surface.stroke()
 }
 
 /** Enemigo de las oleadas: una rata común o, si es especial, del color de su elemento (el jefe es el Paladín Titán, con su propio dibujo). */
@@ -4572,16 +4784,20 @@ class Foe {
         this.special = special // rata especial: su mordida deja el efecto de su elemento (HEX)
         this.label = ELEMENTS[element] ? L(messageKey`${ELEMENTS[element].label} rat`, `rata de ${ELEMENTS[element].label.toLowerCase()}`, `${ELEMENTS[element].label}のネズミ`) : L('Rat', 'una rata')
         this.level = level
-        const t = RAT_TIER[tier] || FOE_KINDS[tier] || null
-        this.kind = FOE_KINDS[tier] ? tier : 'rat' // rata, murciélago o mímico
+        // Los identificadores simples conservan los perfiles de ABYSS y
+        // el duelo. En Praderas se eligen por separado la especie y el rango.
+        const profile = tier && typeof tier === 'object' ? tier : null
+        const rank = profile ? profile.rank : tier
+        const t = profile ? meadowStats(profile.kind, rank) : RAT_TIER[tier] || FOE_KINDS[tier] || null
+        this.kind = profile ? profile.kind : FOE_KINDS[tier] ? tier : 'rat'
         if (this.kind !== 'rat') {
-            this.element = PLAIN // sin elemento
-            this.label = FOE_KINDS[tier].label
+            this.element = PLAIN
+            this.label = FOE_KINDS[this.kind].label
         }
         this.flies = Boolean(t && t.flies)
         this.hops = Boolean(t && t.hops)
-        this.big = tier === 'big'
-        this.elite = tier === 'elite' // brasas a los pies: el triple de vida y de daño en la rata
+        this.big = rank === 'big'
+        this.elite = rank === 'elite'
         this.size = SIZE * (t ? t.size : 1)
         const tough = toughness()
         this.pw = powerScale(state.player?.level) // nace con la escala de tu nivel (vida y mordida)
@@ -4696,6 +4912,12 @@ class Foe {
         }
     }
 
+    // El Bestiario usa las mismas proporciones que la partida.
+    meadowScale() {
+        if (this.kind === 'rat') return this.big ? .75 : this.elite ? .65 : .52
+        return this.big ? 1.30 : this.elite ? 1.15 : 1
+    }
+
     draw(_color, view) {
         // Las tres pasadas comparten cámara y posición. Si no hubo sombra este
         // cuadro, el enemigo quedó fuera del margen de dibujo.
@@ -4711,19 +4933,18 @@ class Foe {
         if (px < -s * 2 || py < -s * 2 || px > dom.canvas.width + s * 2 || py > dom.canvas.height + s * 2) return
         const cx = px + Math.round(s / 2)
         const feet = py + Math.round(s * 0.95)
-        // En Praderas, la rata común llega a un cuarto de la altura del Paladín.
-        // El centro y los pies siguen anclados a la caja física. Solo se escalan
-        // el dibujo, la sombra y la barra en ambas hojas (Oficial y Retro).
-        const smallRat = this.kind === 'rat' && !this.big && !this.elite && !this.special &&
-            !this.boss && state.match && state.mapId === LEVEL_1.map
-        const visual = smallRat ? s * 0.52 : s
+        // El centro y los pies quedan anclados al cuerpo físico. La rata
+        // de naturaleza es una común de otro color, no una grande temprana.
+        const meadow = !this.boss && (this.previewMeadow || (state.match && state.mapId === LEVEL_1.map))
+        const scale = meadow ? this.meadowScale() : 1
+        const visual = scale * (meadow && this.kind === 'rat' ? SIZE * view.world : s)
         const u = Math.max(2, Math.round(visual / 12))
         const rgb = AURA_COLORS[this.element]
-        return this.drawRat(view, visual, cx, feet, u, rgb) // el jefe tiene su propio dibujo (Boss.draw)
+        return this.drawRat(view, visual, cx, feet, u, rgb, scale) // el jefe tiene su propio dibujo (Boss.draw)
     }
 
     /** Rata: corre hacia vos, muerde cuando está pegada, se sacude al recibir un golpe y cae al morir. */
-    drawRat(view, s, cx, feet, u, rgb) {
+    drawRat(view, s, cx, feet, u, rgb, scale = 1) {
         const pass = foePass
         // v0.33: lo que se calcula de cada rata (cuadro de la animación, tamaño…) se hace una vez por cuadro, en la
         // pasada de las sombras, y las otras dos pasadas lo reusan
@@ -4742,7 +4963,8 @@ class Foe {
             // el murciélago va en el aire: su sombra queda en el piso y él flota arriba, subiendo y bajando
             const lift = cfg.hover && !this.dead ? Math.round(s * cfg.hover * (1 + 0.15 * Math.sin(view.time / 160 + this.seed))) : 0
             if (view.coverArt && CreatureArt.kinds[this.kind]) {
-                r = CreatureArt.pose(this, this.kind === 'rat' ? s : SIZE * view.world, view.time, anim, t, lift)
+                const unit = this.kind === 'rat' ? s : SIZE * view.world * scale
+                r = CreatureArt.pose(this, unit, view.time, anim, t, lift)
             } else {
                 const img = this.kind === 'rat' ? ratSheet(this.element) : monsterSheet(this.kind)
                 const [row, count, ms] = cfg.rows[anim]
@@ -5784,41 +6006,68 @@ function drawAlertBand(c, width, top, h, glow, px) {
 function drawBossIntro() {
     const now = clock()
     const t = (now - (state.bossIntroAt ?? -1e9)) / (state.berserker ? 2100 : BOSS.introMs)
-    if (t < 0 || t >= 1) return
+    if (t < 0 || t >= 1) {
+        if (bossArt.strip) bossArt.strip = null
+        return
+    }
     const { width, height } = dom.canvas
     const c = topCtx()
-    c.save()
     const a = t < 0.15 ? t / 0.15 : t > 0.75 ? (1 - t) / 0.25 : 1
     const big = Math.round(Math.min(width * 0.09, height * 0.12))
-    c.globalAlpha = a
+    const small = Math.max(9, Math.round(big * 0.2))
+    const top = height * 0.34
     const cfg = ALERT_TITLE.INVASION
     const intro = state.bossIntro || BOSS
     const name = intro.name.toUpperCase()
     const title = intro.title.toUpperCase()
-    // v0.29: letra pixel con franjas violetas, borde y sombra, como el cartel del mapa
-    const px = pixelFit(c, name, Math.round(big * 0.5), width * 0.8)
-    const small = Math.max(9, Math.round(big * 0.2))
-    const top = height * 0.34
-    const bandH = px * 1.5 + small * 2.4
-    drawAlertBand(c, width, top, bandH, cfg.glow, px)
-    drawPixelTitle(c, name, width / 2, top + px * 1.0, px, cfg, bossArt)
-    c.font = SUB_FONT(small)
-    if ('letterSpacing' in c) c.letterSpacing = `${Math.round(small * 0.45)}px`
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.lineJoin = 'round'
-    // como "ORIGINAL SOUNDTRACK": marfil, borde de 1 px, sombra 0,+1 al 50% y los filetes dorados del kit
-    const sy = top + px * 1.55 + small * 1.0
-    const sw = c.measureText(title).width
-    c.fillStyle = 'rgba(11, 8, 12, .5)'
-    c.fillText(title, width / 2, sy + 1)
-    c.lineWidth = 2
-    c.strokeStyle = 'rgba(15, 12, 20, .85)'
-    c.strokeText(title, width / 2, sy)
-    c.fillStyle = cfg.subColor
-    c.fillText(title, width / 2, sy)
-    drawKitLines(c, width / 2, sy, sw, Math.round(small * 3.4), Math.round(small * 0.6))
-    c.restore()
+    // Solo la franja totalmente visible es estática. En los fundidos cada
+    // capa conserva su propia mezcla, incluso donde se superponen los textos.
+    if (state.berserker && a === 1 && document.fonts?.status !== 'loading') {
+        const key = [width, height, name, title, bannerReady(), KIT_LINES.left?.naturalWidth, KIT_LINES.right?.naturalWidth].join('|')
+        const y = Math.floor(top) - 4
+        if (bossArt.strip?.key !== key) {
+            const strip = document.createElement('canvas')
+            strip.width = width
+            strip.height = Math.ceil(Math.max(8, Math.round(big * .5)) * 1.5 + small * 2.4) + 10
+            const g = strip.getContext('2d')
+            if (g) {
+                // Traslación entera y sin escalado, para conservar la misma cuadrícula.
+                g.translate(0, -y)
+                paint(g)
+                bossArt.strip = {key, canvas:strip}
+            }
+        }
+        if (bossArt.strip?.key === key) {
+            c.drawImage(bossArt.strip.canvas, 0, y)
+            return
+        }
+    }
+    paint(c)
+    function paint(c) {
+        c.save()
+        c.globalAlpha = a
+        const px = pixelFit(c, name, Math.round(big * 0.5), width * 0.8)
+        const bandH = px * 1.5 + small * 2.4
+        drawAlertBand(c, width, top, bandH, cfg.glow, px)
+        drawPixelTitle(c, name, width / 2, top + px * 1.0, px, cfg, bossArt)
+        c.font = SUB_FONT(small)
+        if ('letterSpacing' in c) c.letterSpacing = `${Math.round(small * 0.45)}px`
+        c.textAlign = 'center'
+        c.textBaseline = 'middle'
+        c.lineJoin = 'round'
+        // como "ORIGINAL SOUNDTRACK": marfil, borde de 1 px, sombra 0,+1 al 50% y los filetes dorados del kit
+        const sy = top + px * 1.55 + small * 1.0
+        const sw = c.measureText(title).width
+        c.fillStyle = 'rgba(11, 8, 12, .5)'
+        c.fillText(title, width / 2, sy + 1)
+        c.lineWidth = 2
+        c.strokeStyle = 'rgba(15, 12, 20, .85)'
+        c.strokeText(title, width / 2, sy)
+        c.fillStyle = cfg.subColor
+        c.fillText(title, width / 2, sy)
+        drawKitLines(c, width / 2, sy, sw, Math.round(small * 3.4), Math.round(small * 0.6))
+        c.restore()
+    }
 }
 
 function drawBossBar() {
@@ -5842,43 +6091,48 @@ function drawBossBar() {
         const fit = Math.round(2 * (mm.x - 10 * dpr) - width)
         if (fit >= Math.min(width * 0.45, 260 * dpr)) w = fit
     }
-    const shortHud=state.berserker && height*(state.cssScale||1)<380
-    const h = Math.max(10, Math.round(Math.min(width * 0.018, (shortHud?11:16) * dpr)))
+    const duel = state.berserker
+    const compact = duel && Berserker.compact()
+    const shortHud = compact && height*(state.cssScale||1)<380
+    // La cámara de PC conserva 1600 × 800 aunque la ventana se achique.
+    const unit = duel && state.camFree ? clamp(1 / (state.cssScale || 1), 1, 2.5) : 1
+    const h = duel ? Math.round(compact ? (shortHud ? 15 : 18) * unit : Math.max(22, 17 * unit))
+        : Math.max(10, Math.round(Math.min(width * 0.018, 16 * dpr)))
     const x = Math.round((width - w) / 2)
     // debajo del reloj de la partida y de todo lo fijo de arriba que le quede encima: cartel DEMO/AFK,
     // tira de equipo, minimapa (Andres: que no tape la vida de los titanes)
-    const label = Math.max(12, Math.round(h * 1.25))
-    const y = state.berserker && Berserker.compact() ? label+(shortHud?9:14) : Math.round(Math.max(84 * dpr, topClear(width, height, w / 2 + 3) + label + 10 * dpr))
+    const label = duel ? Math.round(compact ? (shortHud ? 12 : 16) * unit : Math.max(20, 16 * unit)) : Math.max(12, Math.round(h * 1.25))
+    const y = compact ? label + Math.round((shortHud ? 9 : 14) * unit) : Math.round(Math.max(84 * dpr, topClear(width, height, w / 2 + 3) + label + 10 * dpr))
     // en la invasión, una sola barra con la vida que les queda a todos los titanes juntos
     const inv = b.invader ? state.invasion : null
     const ratio = inv
         ? clamp(inv.titans.reduce((a, t) => a + Math.max(0, t.dead ? 0 : t.hp), 0) / (DEMO.invasion.count * b.maxHp), 0, 1)
         : clamp(b.hp / b.maxHp, 0, 1)
+    const fury = duel && duel.phase===3 && ratio<=Berserker.furyAt
+    const tone = duel && DUEL_BAR[fury ? 4 : duel.phase]
     ctx.save()
     // v0.34: marco de bronce y oro como las barras del kit, fondo violeta noche
     ctx.fillStyle = '#0b0612'
     ctx.fillRect(x - 5, y - 5, w + 10, h + 10)
     ctx.fillStyle = b.enraged ? '#ad3839' : '#88503b'
     ctx.fillRect(x - 4, y - 4, w + 8, h + 8)
-    ctx.fillStyle = b.enraged ? '#e37665' : '#ffba64'
+    ctx.fillStyle = fury ? '#ffda6a' : b.enraged ? '#e37665' : '#ffba64'
     ctx.fillRect(x - 4, y - 4, w + 8, 1)
     ctx.fillStyle = '#bb825c'
     ctx.fillRect(x - 3, y - 3, w + 6, h + 6)
     ctx.fillStyle = '#1a1425'
     ctx.fillRect(x - 1, y - 1, w + 2, h + 2)
-    const g = ctx.createLinearGradient(x, 0, x + w, 0)
-    g.addColorStop(0, '#5b2223')
-    g.addColorStop(1, b.enraged ? '#e37665' : b.copy ? '#c897f1' : '#ad3839')
+    const filled = Math.max(duel && ratio > 0 ? 1 : 0, Math.round(w * ratio))
+    const g = ctx.createLinearGradient(x, 0, x + (tone ? Math.max(1, filled) : w), 0)
+    g.addColorStop(0, tone ? tone[0] : '#5b2223')
+    g.addColorStop(1, tone ? tone[1] : b.enraged ? '#e37665' : b.copy ? '#c897f1' : '#ad3839')
     ctx.fillStyle = g
-    ctx.fillRect(x, y, Math.round(w * ratio), h)
+    ctx.fillRect(x, y, filled, h)
     ctx.fillStyle = 'rgba(255,255,255,.18)'
-    ctx.fillRect(x, y, Math.round(w * ratio), Math.max(2, Math.round(h * 0.3)))
+    ctx.fillRect(x, y, filled, Math.max(2, Math.round(h * 0.3)))
     ctx.fillStyle = 'rgba(255,255,255,.7)'
-    if (state.berserker) {
-        for (const mark of [.33,.66]) ctx.fillRect(Math.round(x+w*mark)-1,y-2,2,h+4)
-        ctx.fillStyle = '#ffda6a'
-        ctx.fillRect(Math.round(x+w*Berserker.furyAt)-1,y-2,2,h+4)
-    } else if (!inv) ctx.fillRect(Math.round(x + w * BOSS.rageAt) - 1, y - 2, 2, h + 4)
+    if (duel) drawDuelHp(duel, b, now, x, y, w, h, filled, ratio)
+    else if (!inv) ctx.fillRect(Math.round(x + w * BOSS.rageAt) - 1, y - 2, 2, h + 4)
     ctx.font = PIXEL_FONT(Math.round(label * 0.78))
     ctx.textAlign = 'center'
     ctx.textBaseline = 'bottom'
@@ -5906,7 +6160,6 @@ function drawBossBar() {
                 ctx.fillStyle='#82e7ff'
                 say(duelText('¡ESQUIVA!','DODGED!','ESQUIVA!','ESQUIVE !','回避！'),width/2,y-5)
             } else {
-                const fury=phase===3 && ratio<=Berserker.furyAt
                 if(fury) ctx.fillStyle='#ffda6a'
                 const name=fury ? Berserker.furyTitle() : 'BERSERKER'
                 say(name+' · '+(phase ? phaseLabel+phase+' · '+Math.max(b.hp>0 ? 1 : 0,Math.ceil(ratio*100-1e-8))+' %' : duelText('PRESAGIO','OMEN','PRESSÁGIO','PRÉSAGE','開戦')),width/2,y-5)
@@ -5914,6 +6167,62 @@ function drawBossBar() {
         } else say(`${BOSS.icon} ${BOSS.name.toUpperCase()}${rage}`,width/2,y-5)
     }
     ctx.restore()
+}
+
+// Presagio, desafío, furia, berserker y furia máxima. El color acompaña
+// la fase que anuncia el combate, sin introducir otros umbrales de vida.
+const DUEL_BAR = [
+    ['#223144','#547b88'], ['#0c464b','#1ba798'], ['#7c3919','#efa335'],
+    ['#781d20','#ed5638'], ['#670b21','#ff2146']
+]
+
+function drawDuelHp(duel, boss, now, x, y, w, h, filled, ratio) {
+    // La caché pertenece al duelo. El valor real y la barra cambian juntos,
+    // solo la franja del daño reciente tarda un instante en desaparecer.
+    const bar = duel.hpBar ??= {}
+    const locale = globalThis.I18n?.locale || 'es-UY'
+    if (bar.locale !== locale || bar.max !== boss.maxHp) {
+        bar.locale = locale
+        bar.numbers = new Intl.NumberFormat(locale)
+        bar.max = boss.maxHp
+        bar.total = bar.numbers.format(bar.max)
+        bar.hp = null
+        bar.trailing = 0
+    }
+    const hp = clamp(Math.ceil(boss.hp), 0, bar.max)
+    // Si dos golpes se solapan, el segundo nace en el extremo aún visible.
+    let lost = bar.trailing ? bar.trailing * clamp(1 - (now - bar.hitAt) / 380, 0, 1) : 0
+    if (hp !== bar.hp) {
+        lost = hp < bar.hp ? lost + (bar.hp - hp) / bar.max : 0
+        bar.hitAt = now
+        bar.trailing = lost
+        bar.hp = hp
+        bar.text = bar.numbers.format(hp) + ' / ' + bar.total
+    }
+    if (lost > 0 && !ringStill()) {
+        const end = Math.min(w, Math.round(w * (ratio + lost)))
+        ctx.fillStyle = '#ffe2a0'
+        if (end > filled) ctx.fillRect(x + filled, y, end - filled, h)
+    } else bar.trailing = 0
+    // Las muescas permanecen en el marco, fuera de los dígitos.
+    for (const mark of [.33, .66, Berserker.furyAt]) {
+        const mx = Math.round(x + w * mark)
+        ctx.fillStyle = mark === Berserker.furyAt ? '#ffda6a' : '#fff2da'
+        ctx.fillRect(mx - 2, y - 3, 4, 2)
+        ctx.fillRect(mx - 1, y - 1, 2, 3)
+        ctx.fillRect(mx - 1, y + h - 2, 2, 3)
+        ctx.fillRect(mx - 2, y + h + 1, 4, 2)
+    }
+    ctx.font = `700 ${h - 3}px "TH Title", Georgia, serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = 3
+    ctx.strokeStyle = '#0b0612'
+    ctx.fillStyle = '#fff7e0'
+    const cx = Math.round(x + w/2), cy = Math.round(y + h/2)
+    ctx.strokeText(bar.text, cx, cy, w - 12)
+    ctx.fillText(bar.text, cx, cy, w - 12)
 }
 
 // ================= TIEMPO DE LA PARTIDA (modo Play) =================
@@ -5977,7 +6286,10 @@ function updateMatchTimer(now) {
         dom.matchTimer._max.textContent = `${max0}${ng}`
     }
     if (dom.killCount && state.berserker?.waves) setHudCell(dom.killCount, String(state.berserker.waves.number),duelText('OLEADA','WAVE','ONDA','VAGUE','ウェーブ'))
-    else if (dom.killCount) setHudCell(dom.killCount, m || state.demo ? fmtNum(state.kills) : '', L('Rats', 'Ratas', 'ネズミ'))
+    else if (dom.killCount) {
+        const tag = m && state.mapId === LEVEL_1.map ? duelText('Bajas','Kills','Abates','Élim.','撃破') : L('Rats', 'Ratas', 'ネズミ')
+        setHudCell(dom.killCount, m || state.demo ? fmtNum(state.kills) : '', tag)
+    }
     // Andres v0.27: DPS promedio desde el principio de la partida (daño total / tiempo jugado, sin pausas), el daño total al lado y la experiencia ganada
     if (dom.runStats) {
         const r = state.run || { dmg: 0, xp: 0 }
@@ -6354,10 +6666,20 @@ function spotNear(range, others = []) {
     return Terrain.randomSpot(SIZE)
 }
 
+function spawnMeadowFoe(w, realMin, level, spot) {
+    const tier = meadowTier(w, realMin)
+    const foe = new Foe(w.n, level, PLAIN, spot, tier)
+    if (!foe.flies && !Terrain.canStand(foe.x, foe.y, foe.size)) {
+        Object.assign(foe, Terrain.nearestSpot(foe.x, foe.y, foe.size))
+    }
+    state.enemies.push(foe)
+    if (foe.elite) sound?.ratHiss?.()
+}
+
 function spawnPack(now) {
     const w = state.waves
     const m = curveMin(now - state.match.at)
-    const realMin = (now - state.match.at) / 60000 // murciélagos, slimes y mímicos salen en minutos reales fijos (1, 2 y 3)
+    const realMin = (now - state.match.at) / 60000
     const alive = state.enemies.filter((e) => e.foe && !e.dead).length
     const limit = Math.round(HORDE.maxAlive(m) * earlyK(now, EARLY.alive))
     const room = (hordeC ? Math.min(DEMO.horde, limit) : limit) - alive
@@ -6365,9 +6687,12 @@ function spawnPack(now) {
     // Las especiales se incorporan de a una. El resto de la manada sigue neutral.
     const affinity = specialAffinity(state.mapId)
     w.specialAt ??= state.match.at + SPECIAL.firstMs
-    const special = affinity && now >= w.specialAt
-    if (special) w.specialAt = now + SPECIAL.every(m)
     const n = Math.min(room, HORDE.pack(m))
+    // Con una sola plaza, dar paso al estreno y dejar la elemental para la
+    // próxima manada. No reducir la cantidad de rivales ni borrar uno vivo.
+    const debut = state.mapId === LEVEL_1.map && MEADOW_DEBUTS[w.debuts || 0]
+    const special = affinity && now >= w.specialAt && !(n === 1 && debut && realMin >= debut.minute)
+    if (special) w.specialAt = now + SPECIAL.every(m)
     const level = Math.min(Combat.MAX_LEVEL, HORDE.level(m))
     const at = spotNear(spawnRange(), [])
     for (let i = 0; i < n; i++) {
@@ -6377,8 +6702,9 @@ function spawnPack(now) {
         if (special && i === 0) {
             state.enemies.push(new Foe(w.n, level, affinity, spot, false, true))
             sound?.ratHiss?.() // siseo: llegó una rata especial
-        }
-        else {
+        } else if (state.mapId === LEVEL_1.map) {
+            spawnMeadowFoe(w, realMin, level, spot)
+        } else {
             const tier = ratTier(w.n, realMin)
             state.enemies.push(new Foe(w.n, level, PLAIN, spot, tier))
             if (tier === 'elite') sound?.ratHiss?.() // siseo: llegó una rata élite
@@ -6405,15 +6731,17 @@ function spawnRing(now) {
     if (n <= 0 || !p) return
     const level = Math.min(Combat.MAX_LEVEL, HORDE.level(m))
     const r = 0.36 / CAMERA_ZOOM
+    const realMin = (now - state.match.at) / 60000
     for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2
         const spot = { x: clampX(p.x + Math.cos(a) * r, SIZE), y: clampY(p.y + Math.sin(a) * r, SIZE) }
         if (!Terrain.canStand(spot.x, spot.y, SIZE)) continue
         w.n++
-        state.enemies.push(new Foe(w.n, level, PLAIN, spot))
+        if (state.mapId === LEVEL_1.map) spawnMeadowFoe(w, realMin, level, spot)
+        else state.enemies.push(new Foe(w.n, level, PLAIN, spot))
         w.spawned = (w.spawned || 0) + 1
     }
-    showMapMessage(L('The horde surrounds you!', '¡La horda te rodea!'), 2000)
+    if (!(w.notice?.until > now) && !state.match.darkWarnAt) showMapMessage(L('The horde surrounds you!', '¡La horda te rodea!'), 2000)
 }
 
 // ================= MAPA QUE DA LA VUELTA (modo Play) =================
@@ -6829,6 +7157,11 @@ function invasionRules(now) {
     const cfg = DEMO.invasion
     if (!inv) return
     if (!inv.active) {
+        // Preparar el bucle lejos del arranque y antes del aviso de los titanes.
+        if (!inv.musicPrepared && now >= inv.nextAt - cfg.warnMs - 12000) {
+            inv.musicPrepared = true
+            sound?.music?.prepareInvasion?.()
+        }
         if (inv.warnAt === null && now >= inv.nextAt - cfg.warnMs) {
             // el aviso: cuerno de guerra, tambores, la tierra que tiembla cada vez más y la pantalla que late en rojo
             inv.warnAt = now
@@ -6851,7 +7184,7 @@ function invasionRules(now) {
             inv.titans = []
             inv.n++
             inv.spawnAt = now
-            sound?.music?.play?.('boss') // la invasión pelea con la música del jefe
+            sound?.music?.beginInvasion?.() // el tema del mapa continúa hasta disponer del bucle
             state.bossIntro = { name: L('Titan invasion', 'Invasión de titanes'), title: L(messageKey`${cfg.count} Titans are coming`, `Llegan ${cfg.count} titanes`, `タイタンが${cfg.count}体やって来る`) }
             state.bossIntroAt = now
             state.flash = { at: now, ms: 650, rgb: '120, 10, 30' }
@@ -7171,31 +7504,14 @@ function openGearPick() {
     if (!state.picks || !p || !dom.gearPick) return
     clearInput()
     const choice = state.choice = rollGearChoices()
-    const cards = choice.map((opt, i) => {
+    const entries = choice.map(opt => {
         const slot = GEAR_SLOTS[opt.slot]
         const lv = gearLv(p, opt.slot) + 1
-        const btn = document.createElement('button')
-        btn.type = 'button'
-        btn.className = 'gear-card'
-        btn.dataset.art = opt.slot
-        btn.style.setProperty('--el-rgb', AURA_COLORS.HOLY)
-        btn.innerHTML = `<span class="gear-key">${i + 1}</span>`
-            + `<span class="gear-icon">${slot.icon}</span>`
-            + `<span class="gear-name">${slot.label} ${lv > 1 ? `Lv ${lv}` : ''}</span>`
-            + `<span class="gear-note">${slot.text(gearValue(p, opt.slot, lv), lv)}${lv > 1 ? L(' (upgrade)', ' (mejora)') : L(' (new)', ' (nueva)')}</span>`
-        btn.addEventListener('click', () => { if (state.choice === choice && !afkOn()) pickGear(i) })
-        return btn
+        return {id:opt.slot, name:slot.label + (lv > 1 ? ` Lv ${lv}` : ''),
+            note:slot.text(gearValue(p,opt.slot,lv),lv) + (lv > 1 ? L(' (upgrade)',' (mejora)') : L(' (new)',' (nueva)'))}
     })
-    dom.gearCards.replaceChildren(...cards)
     ascensionTitle(L('Level', 'Nivel', 'レベル') + ' ' + p.level, afkOn(), state.picks)
-    dom.gearPick.hidden = false
-    // El panel ya no necesita medir el viejo pergamino. Dejar el foco
-    // para el siguiente cuadro evita recalcularlo en mitad del combate.
-    if (!afkOn()) requestAnimationFrame(() => {
-        if (state.choice !== choice || state.options || dom.gearPick.hidden ||
-            dom.gearCards.contains?.(document.activeElement)) return
-        cards[0]?.focus?.({preventScroll:true})
-    })
+    presentGearCards(choice,entries,afkOn())
 }
 
 function closeGearPick() {
@@ -7669,6 +7985,7 @@ function gameStep(ts) {
         if (state.choice && !state.options && !state.over && !document.hidden) {
             lowHpRules(state.lastFrame - state.pausedMs, ts)
         }
+        const pausedChoice = state.choice
         if (state.choice?.god && !state.options && demoAuto()) demoGodPick(ts) // Demo: el bot elige la mejora de Nivel Dios
         else if (state.choice && !state.options && afkOn()) afkPick(ts) // AFK: elige la pieza solo (la partida está quieta)
         if (state.over && state.revive && ts >= state.revive.at) {
@@ -7687,7 +8004,7 @@ function gameStep(ts) {
         state.lastFrame = ts
         // Basta un fotograma de la arena mientras se elige equipo. Al cambiar
         // el tamaño hay que recomponer el fondo aunque el combate esté quieto.
-        if (state.pendingCanvasResize || (!state.choice?.drawn && (!profile || (!state.options && !state.over)))) {
+        if (state.pendingCanvasResize || (!pausedChoice?.drawn && (!profile || (!state.options && !state.over)))) {
             const beforeDraw = profile ? performance.now() : 0
             draw()
             if (profile) profile.drawMs = performance.now() - beforeDraw
@@ -7697,11 +8014,9 @@ function gameStep(ts) {
     }
     const now = ts - state.pausedMs
     quality.frame(ts - state.lastFrame, ts) // v0.31: en el celular, si va lento, baja los brillos (ver QUALITY)
-    const dt = Math.min((ts - state.lastFrame) / 1000, 0.05)
+    const frameMs = ts - state.lastFrame
     state.lastFrame = ts
     const t0 = (PERF.on || profile) ? performance.now() : 0
-
-    const p = state.player
     if (state.match?.winAt) {
         // Durante la celebración no aparecen enemigos ni se abre otra elección de nivel.
         matchRules(now)
@@ -7709,11 +8024,74 @@ function gameStep(ts) {
         state.rafId = requestAnimationFrame(gameLoop)
         return
     }
+    if (state.berserker) advanceDuel(state.berserker, now)
+    else advanceWorld(now, Math.min(frameMs / 1000, 0.05), ts)
+    if (PERF.on) PERF.add('update', performance.now() - t0)
+
+    // Medir solo el trabajo síncrono. El navegador puede rasterizar más tarde.
+    const beforeDraw = profile ? performance.now() : 0
+    draw()
+    if (profile) {
+        profile.updateMs = beforeDraw - t0
+        profile.drawMs = performance.now() - beforeDraw
+    }
+    const hudTime = state.berserker?.simNow ?? now
+    updateMapStatus()
+    updateUltimateButton(hudTime)
+    updateXpBar()
+    updateRollButton(hudTime)
+    state.rafId = requestAnimationFrame(gameLoop)
+}
+
+// Un cuadro puede mostrar cero, uno o varios pasos. El índice entero evita acumular
+// errores en los plazos de ataque. Acotar el lote evita bloquear la interfaz tras
+// una suspensión larga. Los pasos pendientes siguen debiéndose en el próximo cuadro.
+const DUEL_BATCH = 72
+function advanceDuel(b, target) {
+    const due = Math.floor((target - b.at) * DUEL_HZ / 1000 + 1e-7)
+    if (due <= b.ticks) return
+    const end = Math.min(due, b.ticks + DUEL_BATCH)
+    // Una lectura por cuadro. Durante la recuperación no entregar al primer paso
+    // la posición del último, ni inventar avances de una pista detenida o ausente.
+    const position = sound?.music?.position || 0
+    const start = b.ticks
+    const outro = b.ending
+    while (b.ticks < end) {
+        const previous = b.simNow
+        const now = b.at + (++b.ticks * 1000) / DUEL_HZ
+        b.simNow = now
+        b.stepMusic = Math.min(position, Math.max(b.stepMusic || 0, position - (target - now) / 1000))
+        b.catchingUp = b.ticks < due
+        while (b.inputs.length && b.inputs[0].at <= now) b.inputs.shift().run()
+        advanceWorld(now, (now - previous) / 1000, now + state.pausedMs)
+        if (state.over || state.options || (!outro && b.ending)) break
+    }
+    if (!outro) b.maxBatch = Math.max(b.maxBatch, b.ticks - start)
+}
+
+// No adelantar al pasado una tecla o un gesto que llegó durante un cuadro largo.
+function controlAt(event, run) {
+    const b = state.berserker
+    if (!b) { run(); return }
+    if (state.options || state.over || b.ending) return
+    const real = performance.now()
+    const stamp = event.timeStamp > 0 && event.timeStamp <= real ? event.timeStamp : real
+    const at = Math.max(stamp - state.pausedMs, b.inputs.at(-1)?.at ?? b.simNow)
+    b.inputs.push({at, run})
+}
+
+function advanceWorld(now, dt, ts) {
+    const p = state.player
     if (afkOn()) afkThink(now) // AFK: aprieta las teclas por vos (después todo sigue como una partida normal)
     // Demo automática (Andres): juega con la IA del AFK Experto, pero se va poniendo torpe y cae a los pocos minutos
     if (state.demo && !state.demo.manual && (!state.berserker || (state.berserker.phase && !state.berserker.ending))) afkThink(now, state.demo.bot, state.berserker ? {...afkCfg('expert'), ultNear:1, ultLateMs:120, roll:.96} : demoBotCfg(now))
     {
-        const pad=globalThis.ControlesPC?.play(!p.dead && !afkOn() && (!state.demo || state.demo.manual) && !state.berserker?.ending)
+        // El mando se sondea una vez. Entre sondeos conservar solo la dirección,
+        // nunca repetir A o X ni retrotraer un botón a un paso pendiente.
+        const duel = state.berserker
+        const pad = duel?.catchingUp ? duel.padDirection :
+            globalThis.ControlesPC?.play(!p.dead && !afkOn() && (!state.demo || state.demo.manual) && !duel?.ending)
+        if (duel && !duel.catchingUp) duel.padDirection = pad?.x || pad?.y ? {x:pad.x, y:pad.y} : null
         let dx = (state.pressed.has('right') ? 1 : 0) - (state.pressed.has('left') ? 1 : 0)
         let dy = (state.pressed.has('down') ? 1 : 0) - (state.pressed.has('up') ? 1 : 0)
         let push = 1 // cuánto empujás el joystick táctil (1 con el teclado)
@@ -7767,20 +8145,6 @@ function gameStep(ts) {
     angelRules(now)
     demoDeathRules(now)
     demoGodRules(now)
-    if (PERF.on) PERF.add('update', performance.now() - t0)
-
-    // Medir solo el trabajo síncrono. El navegador puede rasterizar más tarde.
-    const beforeDraw = profile ? performance.now() : 0
-    draw()
-    if (profile) {
-        profile.updateMs = beforeDraw - t0
-        profile.drawMs = performance.now() - beforeDraw
-    }
-    updateMapStatus()
-    updateUltimateButton(now)
-    updateXpBar()
-    updateRollButton(now)
-    state.rafId = requestAnimationFrame(gameLoop)
 }
 
 // Barra de experiencia abajo del mapa: un nivel cada DEMO.killsPerLevel eliminaciones; llena en el nivel máximo
@@ -7918,13 +8282,12 @@ function lowHpRules(now, pulseTime = now) {
     else if (lo.on && (hp > LOW_HP.leave || state.over) && (now - lo.since >= LOW_HP.minMs || hp > LOW_HP.jump || state.over)) lo.on = false
     const music = sound?.music
     if (!music?.crisis) return
-    const want = !state.berserker && lo.on && music.track !== 'menu'
+    const want = !state.berserker && !state.invasion?.active && lo.on && music.track !== 'menu'
     if (want !== music.inCrisis) music.crisis(want)
     lo.pulseTime = pulseTime
     if (lo.on) heartCycle(lo, pulseTime, hp, music.crisisTime || 0)
     else { lo.at = null; lo.rise = 0; lo.tint = 0 }
-    if (state.choice && !state.choice.god) updateGearPulse(lo)
-    else if (state.choice && !lo.on) dom.gearPick.style.removeProperty('--blood')
+    if (state.choice) updateGearPulse(lo)
 }
 
 // La alerta de las cartas y la del mapa siguen el mismo latido, incluso
@@ -7955,7 +8318,8 @@ function updateGearPulse(lo) {
     // El degradado solo cambia con la gravedad de la alerta. Para cada
     // latido el navegador puede componer la misma textura a otra escala.
     const inner = Math.max(LOW_HP.clear, 0.79 - 0.44 * pressure - 0.095)
-    layer.style.setProperty('--clear', Math.round(65 * inner) + '%')
+    const clear = Math.round(65 * inner) + '%'
+    if (layer._clear !== clear) { layer._clear = clear; layer.style.setProperty('--clear',clear) }
     layer.style.opacity = (0.28 + 0.42 * pressure + 0.18 * beat).toFixed(3)
     layer.style.transform = 'scale(' + Math.max(1, edge / inner).toFixed(3) + ')'
 }
@@ -7983,10 +8347,6 @@ function drawLowHp({ time }) {
     if (lo?.on) {
         const rise = lo.tint || 0
         const {beat, pressure, edge} = lowHpPulse(lo)
-        if (state.choice?.god) {
-            dom.gearPick.style.setProperty('--blood', (0.28 + 0.42 * pressure + 0.18 * beat).toFixed(3))
-            dom.gearPick.style.setProperty('--clear', Math.round(65 * edge) + '%')
-        }
         paint(edge, edge + (1 - edge) * 0.48, 0.32 + 0.34 * pressure + 0.15 * beat)
         // Oscurecer las esquinas, sin tapar al jugador ni hacer destellar el centro.
         if (rise > 0) {
@@ -8396,17 +8756,13 @@ function drawArenaFrame(mapId, view) {
     const fw = Math.ceil(W), fh = Math.ceil(H)
     for (let y = y0; y < dom.canvas.height; y += H) for (let x = x0; x < dom.canvas.width; x += W) {
         const tx=Math.round(x),ty=Math.round(y)
-        if(!state.berserker) {
-            ctx.drawImage(frame,tx,ty,fw,fh)
-            if (mapId === 'MEADOW') globalThis.Praderas16?.draw(ctx,frame,tx,ty,fw,fh,view.time)
-            continue
-        }
         // El fondo se repite. En el alejamiento solo se rasteriza la porción visible de cada mosaico.
         const left=Math.max(0,tx), top=Math.max(0,ty)
         const w=Math.min(dom.canvas.width,tx+fw)-left,h=Math.min(dom.canvas.height,ty+fh)-top
         if(w<=0||h<=0) continue
         const kx=frame.width/fw,ky=frame.height/fh
         ctx.drawImage(frame,(left-tx)*kx,(top-ty)*ky,w*kx,h*ky,left,top,w,h)
+        if (mapId === 'MEADOW') globalThis.Praderas16?.draw(ctx,frame,tx,ty,fw,fh,view.time)
     }
 }
 
@@ -8498,7 +8854,8 @@ function drawArenaEdge(view) {
 // Arena actual; durante un cambio, la nueva se abre en un círculo que crece desde el centro de la pantalla
 function drawArena(view) {
     const { width, height } = dom.canvas
-    ctx.imageSmoothingEnabled = false // pixel art: píxeles nítidos al agrandar
+    ctx.imageSmoothingEnabled = true // suavizado de la textura refinada; sprites conservan su filtro
+    ctx.imageSmoothingQuality = 'low'
     drawArenaFrame(state.mapId, view)
     const t = state.mapTransition
     const k = t ? (view.time - t.at) / MAP_TRANSITION_MS : 1
@@ -8605,10 +8962,11 @@ function draw() {
     placeTopBadge(view.time)
     overlayBegin() // antes de los avisos: sus textos van en la capa de arriba
     drawBossBar()
+    if (state.waves?.notice) drawMeadowNotice(view)
     drawBossIntro()
     drawHurtNumbers(view)
     drawMapIntro()
-    if (state.choice && !state.choice.god) state.choice.drawn = true
+    if (state.choice) state.choice.drawn = true
     // quita del DOM a los campeones que ya no están en el mapa
     for (const el of [...dom.sprites.children]) {
         if (el._frame !== view.frame) el.remove()
@@ -8705,7 +9063,7 @@ function setupControls() {
         }
         if (isSpace(e) && inArena() && !state.choice) {
             e.preventDefault()
-            if (!e.repeat) useUltimate()
+            if (!e.repeat) controlAt(e, useUltimate)
             return
         }
         // M: sonido sí / no
@@ -8716,7 +9074,7 @@ function setupControls() {
         // Shift: rodada
         if (e.key === 'Shift' && inArena()) {
             e.preventDefault()
-            if (!e.repeat) roll()
+            if (!e.repeat) controlAt(e, roll)
             return
         }
         // eligiendo una pieza: 1-3 la eligen; el resto de las teclas no mueve al caballero
@@ -8730,37 +9088,37 @@ function setupControls() {
         if (!dir || !state.rafId) return
         e.preventDefault()
         if (introHold()) return // durante el cartel del mapa no se guarda nada para después
-        state.pressed.add(dir)
+        controlAt(e, () => state.pressed.add(dir))
     })
     window.addEventListener('keyup', (e) => {
         if (isSpace(e) && inArena()) e.preventDefault()
         const dir = KEY_DIRS[e.key]
-        if (dir) state.pressed.delete(dir)
+        if (dir) controlAt(e, () => state.pressed.delete(dir))
     })
     window.addEventListener('blur', clearInput)
 
     dom.ultimateButton.addEventListener('pointerdown', (e) => {
         e.preventDefault() // no toma el foco, así Espacio sigue siendo el ultimate
         if (afkOn() || (state.abyssReport && !state.abyssReport.manual)) return // modo de observación
-        useUltimate()
+        controlAt(e, useUltimate)
     })
     dom.ultimateButton.addEventListener('contextmenu', (e) => e.preventDefault())
     if (dom.rollButton) {
         dom.rollButton.addEventListener('pointerdown', (e) => {
             e.preventDefault()
             if (afkOn() || (state.abyssReport && !state.abyssReport.manual)) return
-            roll()
+            controlAt(e, roll)
         })
         dom.rollButton.addEventListener('contextmenu', (e) => e.preventDefault())
     }
 
     document.querySelectorAll('.dpad-btn[data-dir]').forEach((btn) => {
         const dir = btn.dataset.dir
-        const release = () => { state.pressed.delete(dir); btn.classList.remove('is-pressed') }
+        const release = (e) => { controlAt(e, () => state.pressed.delete(dir)); btn.classList.remove('is-pressed') }
         btn.addEventListener('pointerdown', (e) => {
             e.preventDefault()
             btn.setPointerCapture(e.pointerId)
-            state.pressed.add(dir)
+            controlAt(e, () => state.pressed.add(dir))
             btn.classList.add('is-pressed')
         })
         btn.addEventListener('pointerup', release)
@@ -8889,6 +9247,21 @@ const menuBackground = (() => {
     let bg = canvas?.getContext('2d')
     let meadowFrames = null
     let meadowLoad = null
+    let villageLoad = null
+    function prepareVillage(){
+        if(!globalThis.TownLife||!globalThis.VillageArt)return Promise.resolve()
+        if(!villageLoad){
+            const lights=Boolean(xmasLights()),key=arenaFrameKey('VILLAGE',lights)
+            villageLoad=TownLife.lobbyFrames(lights,ARENA_FRAMES,ARENA_FRAME_MS).then(frames=>{
+                if(frames?.length){arenaFramesCache[key]=frames;last=''}
+            }).catch(()=>{
+                // En caso de fallo mantener el mapa actual, sin sprites viejos.
+                if(VillageArt.scene())arenaFramesCache[key]=[VillageArt.scene()]
+                last=''
+            })
+        }
+        return villageLoad
+    }
 
     // Las cuatro fases completas se comparten entre menú y partida. Así
     // Nueva partida evita generar los 1,76 millones de píxeles al primer toque.
@@ -8966,7 +9339,7 @@ const menuBackground = (() => {
         let sy = (frame.height - sh) / 2
         if (!drift || crop <= 1) {
             bg.drawImage(frame, sx, sy, sw, sh, (width - w) / 2, (height - h) / 2, w, h)
-            return { ox: (width - w) / 2, oy: (height - h) / 2, sx, sy, k } // pantalla = o + (mapa - s) * k
+            return mapId === 'VILLAGE' ? {ox:(width-w)/2,oy:(height-h)/2,sx:sx/2,sy:sy/2,k:k*2} : { ox: (width - w) / 2, oy: (height - h) / 2, sx, sy, k }
         }
         sx += drift.x * Math.min(sx - 1, sw * PAN.x)
         sy += drift.y * Math.min(sy - 1, sh * PAN.y)
@@ -8975,93 +9348,7 @@ const menuBackground = (() => {
         const ox = Math.round((width - w) / 2 - (sx - ix) * k)
         const oy = Math.round((height - h) / 2 - (sy - iy) * k)
         bg.drawImage(frame, ix, iy, sw + 1, sh + 1, ox, oy, w + k, h + k)
-        return { ox, oy, sx: ix, sy: iy, k }
-    }
-
-    // Andres (v0.27): en el pueblo, los vecinos con bandera alientan a su país, de a uno, con un globito. Las frases
-    // quedan en su idioma original en los tres idiomas del juego (así se canta en la tribuna). Van en el canvas del
-    // fondo, que está detrás del menú: nunca tapan botones ni textos.
-    const CHANT_MS = 2800
-    const CHANT_GAP_MS = 700
-    const chant = { folk: -1, text: '', from: 0, until: 0, lastFolk: -1, said: {} }
-    function uiRects() {
-        const rects = []
-        const active = Object.values(screens).find((el) => el.classList.contains('is-active'))
-        const vw = window.innerWidth * window.innerHeight
-        for (const el of [...(active?.querySelectorAll(':scope > *, :scope > * > *') || []), document.querySelector('.rank-card')]) {
-            const r = el?.getBoundingClientRect?.()
-            if (r && r.width > 0 && r.height > 0 && r.width * r.height < vw * 0.6) rects.push(r)
-        }
-        return rects
-    }
-    function pickChant(view, now) {
-        const folks = VillageArt.FOLKS
-        const { width, height } = canvas
-        const rects = uiRects()
-        const free = (x, y) => x > 40 && x < width - 40 && y > 70 && y < height - 20 &&
-            !rects.some((r) => x > r.left - 20 && x < r.right + 20 && y > r.top - 40 && y < r.bottom + 10)
-        const options = []
-        folks.forEach((f, n) => {
-            if (!f.flag || !VillageArt.CHANTS[f.flag] || n === chant.lastFolk) return
-            const x = view.ox + (f.x + 2 - view.sx) * view.k
-            const y = view.oy + (f.y - 14 - view.sy) * view.k
-            if (x > 0 && x < width && y > 0 && y < height) options.push({ n, ok: free(x, y) })
-        })
-        const best = options.filter((o) => o.ok)
-        const list = best.length ? best : options
-        if (!list.length) { chant.folk = -1; chant.until = now + 600; return }
-        const n = list[Math.floor(Math.random() * list.length)].n
-        const lines = VillageArt.CHANTS[folks[n].flag]
-        let i = Math.floor(Math.random() * lines.length)
-        if (lines.length > 1 && i === chant.said[folks[n].flag]) i = (i + 1) % lines.length
-        chant.said[folks[n].flag] = i
-        Object.assign(chant, { folk: n, lastFolk: n, text: lines[i], from: now, until: now + CHANT_MS })
-    }
-    function drawChant(view, now, still) {
-        if (!globalThis.VillageArt?.CHANTS || !view) return
-        if (now >= chant.until + CHANT_GAP_MS) pickChant(view, now)
-        if (chant.folk < 0 || now >= chant.until) return
-        const f = VillageArt.FOLKS[chant.folk]
-        const { width } = canvas
-        const ax = Math.round(view.ox + (f.x + 2 - view.sx) * view.k)
-        const ay = Math.round(view.oy + (f.y - 15 - view.sy) * view.k)
-        const px = Math.max(9, Math.min(13, Math.round(width / 115)))
-        const pop = still ? 1 : Math.min(1, (now - chant.from) / 140)
-        const fade = Math.min(1, (chant.until - now) / 220)
-        bg.save()
-        bg.globalAlpha = fade
-        bg.font = `${px}px "Press Start 2P", "TH Japanese", monospace`
-        bg.textAlign = 'center'
-        bg.textBaseline = 'middle'
-        const tw = Math.ceil(bg.measureText(chant.text).width)
-        const bw = Math.round((tw + px * 1.6) * (0.6 + 0.4 * pop))
-        const bh = Math.round(px * 2.2)
-        const tail = Math.round(px * 0.7)
-        let bx = Math.round(ax - bw / 2)
-        bx = Math.max(8, Math.min(width - bw - 8, bx))
-        const by = Math.max(4, ay - bh - tail)
-        const u = Math.max(2, Math.round(px / 6)) // el "pixel" del globito
-        bg.fillStyle = '#1b1b24'
-        bg.fillRect(bx - u, by, bw + u * 2, bh)
-        bg.fillRect(bx, by - u, bw, bh + u * 2)
-        bg.fillStyle = '#fffaf0'
-        bg.fillRect(bx, by, bw, bh)
-        bg.fillStyle = '#e6dcc4'
-        bg.fillRect(bx, by + bh - u, bw, u)
-        // la colita apunta al vecino, hecha de escalones
-        const tx = Math.max(bx + u * 2, Math.min(bx + bw - u * 4, ax - u))
-        for (let j = 0; j < 3; j++) {
-            const ww = u * (3 - j)
-            bg.fillStyle = '#1b1b24'
-            bg.fillRect(tx - u, by + bh + j * u, ww + u * 2, u + 1)
-            bg.fillStyle = j === 0 ? '#e6dcc4' : '#fffaf0'
-            if (ww > 0) bg.fillRect(tx, by + bh + j * u - (j === 0 ? u : 0), ww, u + (j === 0 ? u : 0))
-        }
-        if (pop >= 1) {
-            bg.fillStyle = '#2a2230'
-            bg.fillText(chant.text, bx + bw / 2, by + bh / 2 + 1)
-        }
-        bg.restore()
+        return mapId === 'VILLAGE' ? {ox,oy,sx:ix/2,sy:iy/2,k:k*2} : { ox, oy, sx: ix, sy: iy, k }
     }
 
     // paseo de la cámara: dos ondas por eje, para que no se note la vuelta. PAN es cuánto se aleja del centro
@@ -9080,6 +9367,12 @@ const menuBackground = (() => {
         raf = null
         if (!running()) return
         const still = reduced?.matches
+        if (globalThis.ViajePueblo?.draw(bg, now, still)) {
+            last = ''
+            since = now
+            raf = requestAnimationFrame(frame)
+            return
+        }
         const t = now - since
         if (t >= SHOW_MS + SWITCH_MS) {
             index = target ?? nextIndex()
@@ -9093,14 +9386,13 @@ const menuBackground = (() => {
         const phase = still ? 0 : Math.floor(now / ARENA_FRAME_MS)
         // con la cámara paseando se redibuja a ~30 cuadros por segundo; con "reducir movimiento", quieta
         const drift = still ? null : driftAt(now)
-        const key = switching || drift ? `s${Math.floor(now / 33)}` : `${index}:${phase}:${chant.folk}:${now < chant.until}`
+        const key = switching || drift ? `s${Math.floor(now / 33)}` : `${index}:${phase}`
         if (key !== last) {
             last = key
             const { width, height } = canvas
-            bg.imageSmoothingEnabled = false
-            const view = paint(order[index], phase, drift)
-            if (order[index] === 'VILLAGE' && !switching) drawChant(view, now, still)
-            else chant.until = Math.min(chant.until, now)
+            bg.imageSmoothingEnabled = true
+            bg.imageSmoothingQuality = 'low'
+            paint(order[index], phase, drift)
             if (switching) {
                 const next = order[target]
                 const ease = 1 - Math.pow(1 - k, 3)
@@ -9137,13 +9429,14 @@ const menuBackground = (() => {
 
     // quieto con la pestaña oculta y durante la partida (ahí el fondo casi no se ve)
     const inGame = () => screens.map.classList.contains('is-active')
-    const running = () => Boolean(bg) && !document.hidden && !inGame()
+    const running = () => Boolean(bg) && !document.hidden && !inGame() && !globalThis.Town?.active
 
     // En la partida, lo que asoma alrededor del mapa (arriba y abajo) es el mismo mapa que se juega
     // (pradera en New Game, oscuridad en la demo), quieto, y no la arena del menú que haya quedado.
     function paintGame() {
         if (!bg || !Terrain.MAPS[state.mapId]) return
-        bg.imageSmoothingEnabled = false
+        bg.imageSmoothingEnabled = true
+        bg.imageSmoothingQuality = 'low'
         paint(state.mapId, 0)
         last = 'game'
     }
@@ -9164,7 +9457,12 @@ const menuBackground = (() => {
         refresh()
     }
 
-    return { start, refresh, prepareMeadow }
+    function showVillage(){
+        const v=order.indexOf('VILLAGE')
+        if(v>=0){index=v;target=null;since=performance.now();last=''}
+        refresh()
+    }
+    return { start, refresh, prepareMeadow, prepareVillage, showVillage }
 })()
 
 // ================= SELECTOR DE NIVELES =================
@@ -9210,7 +9508,7 @@ function cardStage({ screen, box, cardSel, canvas, looks, onPick }) {
         const { w, h } = st
         const rc = Math.min(w, h) * 0.22
         const sw = Math.max(0, w - 2 * rc), sh = Math.max(0, h - 2 * rc), arc = Math.PI * rc / 2
-        let d = Math.random() * (2 * (sw + sh) + 4 * arc)
+        let d = visualRandom() * (2 * (sw + sh) + 4 * arc)
         const corner = (cx, cy, a0) => {
             const t = a0 + (d / arc) * (Math.PI / 2)
             return { x: cx + Math.cos(t) * rc, y: cy + Math.sin(t) * rc, nx: Math.cos(t), ny: Math.sin(t) }
@@ -9259,11 +9557,11 @@ function cardStage({ screen, box, cardSel, canvas, looks, onPick }) {
     const layer = document.createElement('canvas')
     function addPuff(st, age) {
         const p = edgePoint(st)
-        const sp = 6 + Math.random() * 10
+        const sp = 6 + visualRandom() * 10
         st.puffs.push({
-            x: p.x + p.nx * Math.random() * 3, y: p.y + p.ny * Math.random() * 3,
-            vx: p.nx * sp + (Math.random() - 0.5) * 6, vy: p.ny * sp - 2 - Math.random() * 4,
-            r: 14 + Math.random() * 14, life: 2.6 + Math.random() * 1.6, age: age || 0, alt: Math.random() < 0.35,
+            x: p.x + p.nx * visualRandom() * 3, y: p.y + p.ny * visualRandom() * 3,
+            vx: p.nx * sp + (visualRandom() - 0.5) * 6, vy: p.ny * sp - 2 - visualRandom() * 4,
+            r: 14 + visualRandom() * 14, life: 2.6 + visualRandom() * 1.6, age: age || 0, alt: visualRandom() < 0.35,
         })
     }
     function paintOne(g, st, now, dt, W, H) {
@@ -9273,7 +9571,7 @@ function cardStage({ screen, box, cardSel, canvas, looks, onPick }) {
         // la tarjeta enfocada tiene el aura completa; las otras, más suave
         const dim = st.el.classList.contains('is-focus') ? 1 : 0.55
         const target = Math.round((st.w + st.h) / 3.4)
-        if (!st.puffs.length) for (let i = 0; i < target; i++) addPuff(st, Math.random() * 3)
+        if (!st.puffs.length) for (let i = 0; i < target; i++) addPuff(st, visualRandom() * 3)
         if (moving) while (st.puffs.length < target) addPuff(st, 0)
         g.save()
         g.translate(st.x, st.y)
@@ -9295,9 +9593,9 @@ function cardStage({ screen, box, cardSel, canvas, looks, onPick }) {
             g.beginPath(); g.arc(p.x, p.y, r, 0, Math.PI * 2); g.fill()
             return true
         })
-        if (moving && st.motes.length < look.motes && Math.random() < dt * look.rate) {
+        if (moving && st.motes.length < look.motes && visualRandom() < dt * look.rate) {
             const p = edgePoint(st)
-            st.motes.push({ x: p.x + p.nx * 6, y: p.y + p.ny * 6, vx: (Math.random() - 0.5) * 8, vy: -10 - Math.random() * 10, age: 0, life: 1.4 + Math.random() })
+            st.motes.push({ x: p.x + p.nx * 6, y: p.y + p.ny * 6, vx: (visualRandom() - 0.5) * 8, vy: -10 - visualRandom() * 10, age: 0, life: 1.4 + visualRandom() })
         }
         st.motes = st.motes.filter((m) => {
             if (moving) { m.age += dt; m.x += m.vx * dt; m.y += m.vy * dt }
@@ -9444,7 +9742,8 @@ const levelSelect = (() => {
             canvas.width = Math.round(sw)
             canvas.height = Math.round(sh)
             const g = canvas.getContext('2d')
-            g.imageSmoothingEnabled = false
+            g.imageSmoothingEnabled = true
+            g.imageSmoothingQuality = 'low'
             g.drawImage(frame, (frame.width - sw) / 2, (frame.height - sh) / 2, sw, sh, 0, 0, canvas.width, canvas.height)
         })
     }
@@ -9624,7 +9923,7 @@ const classSelect = (() => {
     }
     function edgePoint(st) {
         const { w, h } = st, per = 2 * (w + h)
-        let d = Math.random() * per
+        let d = visualRandom() * per
         if (d < w) return { x: d, y: 0, nx: 0, ny: -1 }
         d -= w
         if (d < h) return { x: w, y: d, nx: 1, ny: 0 }
@@ -9635,19 +9934,19 @@ const classSelect = (() => {
     }
     function addPuff(st, age) {
         const p = edgePoint(st)
-        const sp = 6 + Math.random() * 10
+        const sp = 6 + visualRandom() * 10
         st.puffs.push({
-            x: p.x + p.nx * Math.random() * 3, y: p.y + p.ny * Math.random() * 3, // pegada al borde
-            vx: p.nx * sp + (Math.random() - 0.5) * 6, vy: p.ny * sp - 2 - Math.random() * 4, // sube un poco
-            r: 14 + Math.random() * 14, life: 2.6 + Math.random() * 1.6, age: age || 0,
-            alt: Math.random() < 0.35,
+            x: p.x + p.nx * visualRandom() * 3, y: p.y + p.ny * visualRandom() * 3, // pegada al borde
+            vx: p.nx * sp + (visualRandom() - 0.5) * 6, vy: p.ny * sp - 2 - visualRandom() * 4, // sube un poco
+            r: 14 + visualRandom() * 14, life: 2.6 + visualRandom() * 1.6, age: age || 0,
+            alt: visualRandom() < 0.35,
         })
     }
     function paintAura(g, st, now, dt) {
         const look = AURA[st.kind] || AURA.dark
         const moving = !still()
         const target = Math.round((st.w + st.h) / 3.4)
-        if (!st.puffs.length) for (let i = 0; i < target; i++) addPuff(st, Math.random() * 3)
+        if (!st.puffs.length) for (let i = 0; i < target; i++) addPuff(st, visualRandom() * 3)
         if (moving) while (st.puffs.length < target) addPuff(st, 0)
         g.save()
         g.translate(st.x, st.y)
@@ -9675,9 +9974,9 @@ const classSelect = (() => {
         })
         // chispitas que suben
         const maxMotes = st.kind === 'light' ? 10 : 6
-        if (moving && st.motes.length < maxMotes && Math.random() < dt * (st.kind === 'light' ? 4 : 2.5)) {
+        if (moving && st.motes.length < maxMotes && visualRandom() < dt * (st.kind === 'light' ? 4 : 2.5)) {
             const p = edgePoint(st)
-            st.motes.push({ x: p.x + p.nx * 6, y: p.y + p.ny * 6, vy: -10 - Math.random() * 10, age: 0, life: 1.4 + Math.random() })
+            st.motes.push({ x: p.x + p.nx * 6, y: p.y + p.ny * 6, vy: -10 - visualRandom() * 10, age: 0, life: 1.4 + visualRandom() })
         }
         st.motes = st.motes.filter((m) => {
             if (moving) { m.age += dt; m.y += m.vy * dt }
@@ -10377,7 +10676,7 @@ const invDialog = (() => {
             drawWings(g, W / 2, H * 0.62 - bob, d, lookWingsMax(), now / 1000)
         }
     }
-    /** El caballero de arriba: la armadura puesta y, con las alas puestas, volando sobre su sombra. */
+    /** El caballero de arriba: la armadura puesta y, con las alas puestas, apoyado en el suelo. */
     function previewPainter(canvas) {
         const g = canvas.getContext('2d')
         return (now) => {
@@ -10390,7 +10689,7 @@ const invDialog = (() => {
             const cx = W / 2
             const feet = H * 0.95
             const wings = wingsOn()
-            const lift = wings ? d * (FLIGHT.lift + FLIGHT.bob * Math.sin((now / 1000) * Math.PI * 2 * FLIGHT.hz)) : 0
+            const lift = 0
             if (wings) {
                 g.fillStyle = 'rgba(0,0,0,.28)'
                 g.beginPath()
@@ -11259,15 +11558,16 @@ const touchStick = (() => {
         el.style.left = `${ox - r.left}px`
         el.style.top = `${oy - r.top}px`
     }
-    function release() {
+    function release(event) {
         id = null
-        state.stick = null
+        if (event) controlAt(event, () => { state.stick = null })
+        else state.stick = null
         if (el) {
             el.hidden = true
             if (knob) knob.style.transform = ''
         }
     }
-    function move(x, y) {
+    function move(x, y, event) {
         let vx = x - ox
         let vy = y - oy
         let d = Math.hypot(vx, vy)
@@ -11281,7 +11581,8 @@ const touchStick = (() => {
         }
         if (knob) knob.style.transform = `translate(${Math.round(vx)}px, ${Math.round(vy)}px)`
         const m = d / STICK.radius
-        state.stick = m < STICK.dead ? null : { x: vx / d, y: vy / d, push: stickPush(m) }
+        const stick = m < STICK.dead ? null : { x: vx / d, y: vy / d, push: stickPush(m) }
+        controlAt(event, () => { state.stick = stick })
     }
     function init() {
         el = typeof document !== 'undefined' ? document.getElementById('touch-stick') : null
@@ -11309,10 +11610,10 @@ const touchStick = (() => {
         wrap.addEventListener('pointermove', (e) => {
             if (e.pointerId !== id) return
             e.preventDefault()
-            move(e.clientX, e.clientY)
+            move(e.clientX, e.clientY, e)
         })
         for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-            wrap.addEventListener(type, (e) => { if (e.pointerId === id) release() })
+            wrap.addEventListener(type, (e) => { if (e.pointerId === id) release(e) })
         }
     }
     return { init, release }
@@ -11346,6 +11647,10 @@ function minimapTap(e) {
 function clearInput() {
     globalThis.ControlesPC?.reset()
     state.bigMap = false
+    if (state.berserker?.inputs) {
+        state.berserker.inputs.length = 0
+        state.berserker.padDirection = null
+    }
     state.pressed.clear()
     touchStick.release()
 }
@@ -11585,8 +11890,15 @@ const fullscreen = (() => {
         const show = supported() && (on || !installed())
         document.querySelectorAll('[data-fullscreen]').forEach((btn) => {
             btn.hidden = !show
-            btn.dataset.i18n = on ? 'fullscreen.exit' : 'fullscreen.enter'
-            btn.textContent = I18n.t(btn.dataset.i18n)
+            const key = on ? 'fullscreen.exit' : 'fullscreen.enter'
+            if (btn.classList?.contains('v-full')) {
+                btn.title = I18n.t(key)
+                btn.setAttribute('aria-label', btn.title)
+                btn.textContent = on ? '↙' : '⛶'
+            } else {
+                btn.dataset.i18n = key
+                btn.textContent = I18n.t(key)
+            }
             btn.setAttribute('aria-pressed', String(on))
         })
     }
@@ -11610,9 +11922,10 @@ const fullscreen = (() => {
         document.addEventListener('fullscreenchange', paint)
         document.addEventListener('webkitfullscreenchange', paint)
         I18n.onChange?.(paint)
+        globalThis.matchMedia?.('(display-mode: fullscreen)')?.addEventListener?.('change', paint)
         paint()
     }
-    return { init, toggle, get on() { return Boolean(current()) } }
+    return { init, toggle, paint, get on() { return Boolean(current()) } }
 })()
 
 /** Service worker: hace instalable el juego. No se registra dentro de un marco (vista previa) ni sin https. */
@@ -11694,7 +12007,7 @@ function init() {
     setupOptions()
     heroKnight.start()
     menuBackground.start()
-    window.TitanBoot?.whenShown?.(() => globalThis.DuelReport?.startLobby?.())
+    window.TitanBoot?.whenShown?.(() => { menuBackground.showVillage(); globalThis.DuelReport?.startLobby?.() })
     setupControls()
     globalThis.PhoneView?.bind(blocked => {
         const profile = state.berserker || state.abyssReport || state.stageReport
@@ -11714,13 +12027,20 @@ function init() {
     globalThis.DuelReport?.bind(() => {
         const duel = state.berserker || state.abyssReport || state.stageReport
         if (!duel || !(state.options || state.over)) return null
+        if (duel === state.abyssReport) duel.audio = sound?.music?.abyssDiagnostics || null
         return { duel, canvas: dom.canvas, version: GAME_VERSION }
     })
     CreaturePicker.setup()
     // El resto de las tarjetas solo abre el aviso de mantenimiento en lobby.js.
     for (const btn of dom.modeButtons) {
-        if (btn.id === 'lobby-stage' || ['berserker','berserker-auto','demoplay','demo'].includes(btn.dataset.mode)) {
-            btn.addEventListener('click',()=>startGame(btn.dataset.mode))
+        if (btn.id === 'lobby-stage') {
+            btn.addEventListener('click', () => {
+                if (globalThis.PhoneView?.blocked) return
+                if (!globalThis.Town) return startGame('single')
+                if (globalThis.GateTransition) GateTransition.run(() => visitTown())
+                else visitTown()
+            })
+
         }
     }
     dom.leaveButton.addEventListener('click', goToMenu)
@@ -12153,26 +12473,26 @@ const Berserker = (() => {
     function firstPulse(beats) {
         return beats<1 ? ease(beats) : 1-ease((beats-1)/3)
     }
-    // Abismo: cuatro cortinas de sombra, dos fisuras de amatista y polvo
-    // que se desprende hacia dentro. Quedan debajo de enemigos, avisos y HUD.
-    function drawAbyss(w,now) {
-        const beats=w.introAt===null ? (w.time-firstWaveMs)/beatMs : (now-w.introAt)/beatMs
-        if(beats<=-3) return
-        const still=ringStill()
+    // Atrio del Titán. La primera oleada enciende el jade y el bronce del
+    // sello en el mismo cuadro que los murciélagos, incluso con audio tardío.
+    function drawWaveEdges({time:now}) {
+        const w=state.berserker?.waves
+        if(w?.introAt==null || now<w.introAt) return
         const end=state.berserker.ending
         const fade=end ? 1-ease((now-end.at)/1750) : 1
-        if (fade<=0) return
-        // Las grietas permanecen incluso sin enemigos vivos. Cada formación
-        // ilumina los bordes sin volver a acercar la cámara. Al resolver el
-        // duelo, el brillo se disuelve durante el regreso del encuadre.
-        const attack=ease((beats+3)/3)*(1-ease((beats-.85)/4.15))
-        const before=w.next-w.time
-        const lead=w.number ? ease(1-before/(2*beatMs)) : 0
+        if(fade<=0) return
+        const beats=(now-w.introAt)/beatMs
+        const still=ringStill()
+        // El filo prende al instante y avanza con la cámara durante un pulso.
+        // Las otras oleadas avivan la grieta sin repetir el primer impacto.
+        const strike=1-ease(beats)
+        const attack=1-ease((beats-1)/3)
+        const lead=ease(1-(w.next-w.time)/(2*beatMs))
         const hit=w.number>1 ? 1-ease((now-w.openAt)/(2.5*beatMs)) : 0
         const pulse=Math.max(lead,hit)
-        const base=still ? .55 : .55+.035*Math.cos(beats*Math.PI/2)
-        const power=fade*(base*ease((beats+3)/3)+(1-base)*Math.max(attack,.86*pulse))
-        const push=still ? .45 : Math.max(firstPulse(beats),.62*pulse)
+        const base=.56+.035*Math.cos(beats*Math.PI/2)
+        const power=fade*(still ? .68 : base+(1-base)*Math.max(attack,.85*pulse))
+        const push=still ? .45 : Math.max(.55*strike+firstPulse(beats),.62*pulse)
         const flow=still ? 0 : beats
         const {width,height}=dom.canvas
         const unit=Math.min(width,height)
@@ -12184,36 +12504,48 @@ const Berserker = (() => {
         for(let k=0;k<4;k++) {
             const flank=k<2
             const length=flank?tall:wide
-            const depth=unit*(flank ? .19 : .115)*(.76+push*.36)
+            const depth=unit*(flank ? .205 : .09)*(.72+push*.4)
+            const intensity=power*(flank ? .98 : .58)
             ctx.save()
             if(!flank) {ctx.translate(wide,0);ctx.rotate(Math.PI/2)}
             if(k%2) {ctx.translate(flank?wide:tall,length);ctx.rotate(Math.PI)}
             const glow=ctx.createLinearGradient(0,0,depth,0)
-            glow.addColorStop(0,'#08031d')
-            glow.addColorStop(.16,'#391174')
-            glow.addColorStop(.32,'rgba(136,49,255,.86)')
-            glow.addColorStop(.59,'rgba(81,25,181,.48)')
-            glow.addColorStop(1,'rgba(66,11,150,0)')
-            ctx.globalAlpha=power*(flank ? .96 : .77)
+            glow.addColorStop(0,'#050e19')
+            glow.addColorStop(.14,'#0a3446')
+            glow.addColorStop(.26,'rgba(26,202,188,.9)')
+            glow.addColorStop(.48,'rgba(4,116,131,.66)')
+            glow.addColorStop(1,'rgba(3,38,60,0)')
+            ctx.globalAlpha=intensity
             ctx.fillStyle=glow
             ctx.fillRect(0,0,depth,length)
-            // Lenguas de sombra que se desprenden de las grietas.
+            // Puntas de basalto y un reflejo de bronce en cada flanco.
             const jets=lite ? 7 : 13
             for(let j=0;j<jets;j++) {
                 const drift=flow*1.4+j*4.34+k*2
                 const y=((j+.5)/jets)*length
-                const tip=depth*(.52+.18*Math.sin(drift)+.15*Math.cos(j*24.7))
-                const base=depth*(.056+.055*Math.sin(j+1)**2)
-                const bend=Math.sin(drift*.87)*base*1.55
-                ctx.globalAlpha=power*(flank ? .64 : .32)
-                ctx.fillStyle=j%2 ? '#461390' : '#220347'
+                const tip=depth*(.49+.15*Math.sin(drift)+.12*Math.cos(j*24.7))
+                const half=depth*(.06+.05*Math.sin(j+1)**2)
+                const bend=Math.sin(drift*.87)*half*1.4
+                ctx.globalAlpha=intensity*.78
+                ctx.fillStyle=j%2 ? '#0a3446' : '#061825'
                 ctx.beginPath()
-                ctx.moveTo(0,y-base)
-                ctx.quadraticCurveTo(tip*.39,y+base+bend,tip,y-bend)
-                ctx.quadraticCurveTo(tip*.44,y+base*2.45+bend,0,y+base)
+                ctx.moveTo(0,y-half)
+                ctx.lineTo(tip*.48,y+bend-half*.5)
+                ctx.lineTo(tip,y-bend)
+                ctx.lineTo(tip*.44,y+bend+half)
+                ctx.lineTo(0,y+half)
                 ctx.fill()
+                if(flank && j%2===0) {
+                    ctx.globalAlpha=intensity*(still ? .62 : .5+.5*strike)
+                    ctx.fillStyle='#ffbe60'
+                    ctx.beginPath()
+                    ctx.moveTo(tip*.44,y+bend+half)
+                    ctx.lineTo(tip,y-bend)
+                    ctx.lineTo(tip*.44,y+bend+half-px*1.5)
+                    ctx.fill()
+                }
             }
-            ctx.globalAlpha=power*(flank ? .96 : .77)
+            ctx.globalAlpha=intensity
             // El borde quebrado respira con la música. Usar pasos de píxel
             // sin desenfoques ni lecturas del lienzo en dispositivos móviles.
             const n=Math.min(lite?48:112,Math.ceil(length/(px*3)))
@@ -12230,13 +12562,13 @@ const Berserker = (() => {
                 ctx.lineTo(x,Math.round((i+1)*length/n))
             }
             ctx.lineTo(0,length)
-            ctx.fillStyle='#100728'
+            ctx.fillStyle='#07131e'
             ctx.fill()
             ctx.lineWidth=px*3
-            ctx.strokeStyle='#761fcc'
+            ctx.strokeStyle=flank?'#a36631':'#135963'
             ctx.stroke()
             ctx.lineWidth=px
-            ctx.strokeStyle=flank?'#ce91ff':'#965be8'
+            ctx.strokeStyle=flank?'#ffda86':'#58e0d3'
             ctx.stroke()
             const specks=flank?(lite?24:52):(lite?14:28)
             for(let j=0;j<specks;j++) {
@@ -12244,8 +12576,8 @@ const Berserker = (() => {
                 const x=Math.round(depth*(.18+u*(.65+.07*(j%5))))
                 const y=Math.round(length*((j*.382+k*.23)%1)+Math.sin(j+phase*.56)*unit*.014)
                 const bright=j%6===0
-                ctx.globalAlpha=power*Math.sin(u*Math.PI)*(flank ? 1 : .71)
-                ctx.fillStyle=bright?'#fff5ff':j%2?'#d2a0ff':'#ba99ff'
+                ctx.globalAlpha=intensity*Math.sin(u*Math.PI)
+                ctx.fillStyle=bright?'#ffdf93':j%2?'#58e0d3':'#dcf8e5'
                 ctx.fillRect(x,y,px*(1+j%3),px)
                 if(bright) {
                     ctx.fillRect(x,y-2*px,px,5*px)
@@ -12255,10 +12587,6 @@ const Berserker = (() => {
             ctx.restore()
         }
         ctx.restore()
-    }
-    function drawWaveEdges(view) {
-        const w=state.berserker?.waves
-        if(w) drawAbyss(w,view.time)
     }
     function start(now,mode) {
         const p=state.player, size=SIZE*BOSS.sizeK*.82
@@ -12272,6 +12600,11 @@ const Berserker = (() => {
         p.nextUltimateAt=now; p.ultimate=1
         state.demo.startAt=clock(); state.hudAt=null; state.mapIntro=null; state.food=[]; state.gems=[]; state.magnets=[]; state.shadowPreview=null
         state.berserker={mode,cam,distance,titan,at:clock(),phase:0,zoom:1,samples:[],events:[],last:0,hudAt:0,ending:null,cue:null,viewW:innerWidth,viewH:innerHeight}
+        state.berserker.ticks=0
+        state.berserker.tickRate=DUEL_HZ
+        state.berserker.maxBatch=0
+        state.berserker.simNow=state.berserker.at
+        state.berserker.inputs=[]
         state.berserker.screenMode=screenMode()
         state.berserker.screenStats={}
         state.berserker.resizeAt=-Infinity
@@ -12306,7 +12639,7 @@ const Berserker = (() => {
             }
             return
         }
-        const elapsed=now-b.at, mp=sound?.music?.position||0
+        const elapsed=now-b.at, mp=b.stepMusic ?? (sound?.music?.position||0)
         if(!b.phase && elapsed<alertDelayMs) waveClock(b.waves,elapsed,mp)
         if(!b.phase && elapsed>=alertDelayMs) {
             b.cue='tiempo'
@@ -12355,12 +12688,12 @@ const Berserker = (() => {
     function finish(now,won){
         const b=state.berserker
         if(!b||b.ending)return
-        b.ending={at:now,won,zoom:b.zoom}
+        b.ending={at:now,won,zoom:b.zoom,ticks:b.ticks}
         for(const e of state.enemies) if(e.duelMinion&&!e.dead){e.dead=true;e.diedAt=now}
         state.enemies=state.enemies.filter(e=>!e.duelMinion)
         state.hudAt=null
         updateMatchTimer(now)
-        b.events.push({type:won?'victory':'defeat',time:now-b.at,music:sound?.music?.position||0})
+        b.events.push({type:won?'victory':'defeat',time:now-b.at,music:b.stepMusic ?? (sound?.music?.position||0)})
         state.projectiles=[]; state.gems=[]; clearInput()
         sound?.music?.finishDuel?.(won)
         if(won) sound?.fanfare?.()
@@ -12510,7 +12843,7 @@ const Berserker = (() => {
 // arranca cuando la persona aprieta "Conectar al servidor" (v0.28, Andres); sin esa pantalla, enseguida
 if (new URLSearchParams(location.search).has('bestiario')) {
     const book = document.createElement('script')
-    book.src = './bestiario.js?v=3993'
+    book.src = './bestiario.js?v=40837'
     document.head.append(book)
 } else if (window.TitanBoot) window.TitanBoot.start(init)
 else init()

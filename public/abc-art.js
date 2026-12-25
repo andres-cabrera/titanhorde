@@ -41,7 +41,7 @@ const ABCArt=(()=>{
             if(typeof img.decode==='function')await img.decode()
             if(ticket!==generation)return false
             art=img;status='ready'
-            prime()
+            // El juego prepara las poses en la cola de dibujo del menú.
             ui();return true
         }catch(e){
             if(ticket===generation){status='error';ui()}
@@ -118,12 +118,14 @@ const ABCArt=(()=>{
     }
     // Obtener el primer fotograma con el mismo render y la misma caché del duelo.
     // Un actor descartable no afecta a los pasos ni al reloj del Titán real.
-    function prime(){
-        if(!ready() || !(globalThis.TH_APK || globalThis.TITAN_ANDROID)) return false
+    function prime(cry=false){
+        if(!ready())return false
         try{
             const dst=document.createElement('canvas')
             dst.width=dst.height=128
-            return draw(dst.getContext('2d'),{abcModel:model,abcPhase:1,dir:2,bornAt:0},16,64,111,1,1,false)
+            const actor={abcModel:model,abcPhase:1,dir:cry?3:2,bornAt:0}
+            if(cry)actor.abcCryAt=0
+            return draw(dst.getContext('2d'),actor,cry?300:16,64,111,1,1,false)
         }catch(_){
             // Si no hay superficie temporal disponible se reintenta al jugar.
             lastKey=-1;buffer=null;return false
@@ -137,7 +139,7 @@ const ABCArt=(()=>{
         const label=()=> {
             const language=globalThis.I18n?.lang||'es'
             const note=document.getElementById('abc-unavailable')
-            if(note)note.textContent=({en:'Unavailable',pt:'Indisponível',fr:'Indisponible',ja:'選択できません'})[language]||'No disponible'
+            if(note)note.textContent=({en:'Unavailable',pt:'Indisponível',fr:'Indisponible',ja:'選べない'})[language]||'No disponible'
             const title=panel.querySelector('legend')
             if(title)title.textContent=({en:'Rivals',pt:'Rivais',fr:'Adversaires',ja:'対戦相手'})[language]||'Rivales'
         }

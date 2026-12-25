@@ -1,6 +1,6 @@
 'use strict'
 // Comparación de los diseños que se pueden probar en la demo.
-window.coverGallery = function({t, ui, context, setupBack, data, elems, names, hero, armor, canvas, build, draw, measure}) {
+window.coverGallery = function({t, ui, context, setupBack, mountEliteRule, data, elems, names, hero, armor, canvas, build, draw, measure, bounds, portraitUnit}) {
   const $ = id => document.getElementById(id)
   const official=t('Oficial','Oficial','Officiel','Official','正規版')
   const retro=t('Retro','Retrô','Rétro','Retro','レトロ版')
@@ -99,13 +99,14 @@ window.coverGallery = function({t, ui, context, setupBack, data, elems, names, h
       </div>
     </dialog>`
   setupBack($('backLink'))
+  const syncEliteRule=mountEliteRule()
   $('ratChoice').append(elementSelect)
   $('equipment').append(armorSelect)
   $('scene').prepend(canvas)
   main.hidden = false
   const kinds = CreatureArt.kinds
   const sheets = CreatureArt.sheets()
-  const keyOf = id => id<3?'rat':data[id][0]
+  const keyOf = id => data[id][2]
   const current = () => kinds[keyOf(index)]
   const getRow = id => CreatureArt.row(keyOf(id), elementSelect.value)
   const thumbs = data.map(([key,name],i) => {
@@ -125,21 +126,20 @@ window.coverGallery = function({t, ui, context, setupBack, data, elems, names, h
     c.drawImage(cfg.img,frame*cfg.w,row*cfg.h,cfg.w,cfg.h,-Math.round(w/2),-Math.round(cfg.foot*scale),w,h)
     c.restore()
   }
-  function coverBody(obj,x,feet,unit,clock){
-    const cfg=kinds[obj.kind], scale=cfg.width*unit*(obj.kind==='rat'?obj.size/SIZE:1)/cfg.w
-    sprite(ctx,cfg,CreatureArt.frame(cfg,clock),getRow(index),x,feet-obj.rd.lift,scale,obj.faceLeft)
+  // El retrato usa el mismo anclaje, hoja de brasas y tamaño de rango de la partida.
+  function portrait(c,i,left=false,detail=false){
+    const {width:w,height:h}=c.canvas
+    const obj=build(i,elementSelect.value), cfg=kinds[obj.kind]
+    const {span,height,below,shadow,scale}=bounds(obj)
+    const unit=detail?Math.min(w*.96/span,h*.96/(height+below)):portraitUnit(obj.kind,w,h)
+    const feet=(h+(height-below)*unit)/2
+    const lift=(MONSTER[obj.kind]?.hover||0)*shadow*unit
+    c.clearRect(0,0,w,h)
+    if(obj.elite)drawEliteAshes(w/2,feet,shadow*unit,1900,0,c)
+    sprite(c,cfg,obj.flies?0:2,getRow(i),w/2,feet-lift,cfg.width*scale*unit/cfg.w,left)
   }
   function portraits(){
-    thumbs.forEach((btn,i)=>{
-      const c=btn.firstChild.getContext('2d'), cfg=kinds[keyOf(i)]
-      c.clearRect(0,0,300,150)
-      const scale=[1.56,2.08,1.87,1.55,1.93,1.5][i]
-      if(i===2) {
-        c.strokeStyle='#ff654d'; c.lineWidth=4
-        c.beginPath();c.ellipse(150,126,78,13,0,0,Math.PI*2);c.stroke()
-      }
-      sprite(c,cfg,i===3?0:2,getRow(i),150,[122,136,127,150,142,145][i],scale)
-    })
+    thumbs.forEach((btn,i)=>portrait(btn.firstChild.getContext('2d'),i))
   }
   function sync(){
     const name=data[index][1], element=elementSelect.value, arm=armorSelect.value
@@ -160,7 +160,7 @@ window.coverGallery = function({t, ui, context, setupBack, data, elems, names, h
     })
     thumbs.forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
     models=[0,1].map(()=>build(index,element))
-    for(const obj of models)obj.seed=0
+    syncEliteRule(models)
     const p=new URLSearchParams({bestiario:1,vista:'portada',a:data[index][0],...context})
     if(index<3&&element!==PLAIN)p.set('el0',element)
     if(arm!=='5')p.set('arm',arm)
@@ -216,11 +216,9 @@ window.coverGallery = function({t, ui, context, setupBack, data, elems, names, h
     Object.assign($('crop').style,{left:percent(x-margin),top:percent(y),width:percent(w),height:percent(h)})
     const src=$('source').getContext('2d'),prop=$('proposal').getContext('2d')
     src.clearRect(0,0,480,260)
-    prop.clearRect(0,0,480,260)
     const s=Math.min(480/w,260/h)
     src.drawImage(poster,x,y,w,h,(480-w*s)/2,(260-h*s)/2,w*s,h*s)
-    const cfg=current(),scale=Math.min(460/cfg.w,252/cfg.h)
-    sprite(prop,cfg,0,getRow(index),240,130+(cfg.foot-cfg.h/2)*scale,scale,index<3||index===4)
+    portrait(prop,index,keyOf(index)==='rat'||keyOf(index)==='slime',true)
     $('proposalText').textContent=data[index][1]+(index<3&&elementSelect.value!==PLAIN?' · '+names[elementSelect.value]:'')+' · '+official
     $('cover').showModal()
   }
@@ -285,12 +283,13 @@ window.coverGallery = function({t, ui, context, setupBack, data, elems, names, h
   function render(w,h,d,ref){
     ctx.clearRect(0,0,w,h)
     const isField=mode==='praderas', close=mode==='detalle'
-    const span=[1.82,2.45,2.19,1.88,1.84,2.68][index]
-    const height=[.91,1.23,1.15,1.99,1.22,2.52][index]
-    const unit=close?Math.min(w*.417/span,h*.58/height):isField?
+    const {span,height,below}=bounds(models[0])
+    // Mantener libres las etiquetas superiores y la corona completa al pie.
+    const fit=h*.75/(height+below)
+    const unit=close?Math.min(w*.417/span,h*.58/height,fit):isField?
       Math.min(w*.246/span,h*.39/Math.max(ref,height),worldScale(innerWidth,innerHeight,true,VIEW.windowK,true)*SIZE*d):
-      Math.min(w*.312/span,w*.196,h*.58/Math.max(ref,height))
-    const base=h*(isField?.73:.825)
+      Math.min(w*.312/span,w*.196,h*.58/Math.max(ref,height),fit)
+    const base=isField?h*.73:Math.min(h*.825,h*.98-below*unit)
     if(isField)grass(w,h,unit)
     else stone(w,h,d)
     if(mode==='escala'){
@@ -300,14 +299,14 @@ window.coverGallery = function({t, ui, context, setupBack, data, elems, names, h
       ctx.restore()
     }
     if(!close)draw(hero,w*.5,base,unit,time+1800,facing?4:0)
-    const pairs=isField?[[.165,.47,0],[.34,.585,1],[.105,.75,2],[.268,.9,3]]:[[close?.25:.19,.825,0]]
+    const pairs=isField?[[.165,.47,0],[.34,.585,1],[.105,.75,2],[.268,.9,3]]:[[close?.25:.19,base/h,0]]
     for(const [X,Y,j] of pairs){
       const offset=isField?Math.sin(time/770-j*1.65)*.028:0
-      const x=(X+offset)*w
+      const x=Math.max((X+offset)*w,span*unit/2)
       for(let side=0;side<2;side++){
         const isCover=Boolean(side)!==flipped
         const dir=(Boolean(side)!==facing)?4:0
-        draw(models[side],side?w-x:x,h*Y,unit,time+j*163,dir,isCover?coverBody:null)
+        draw(models[side],side?w-x:x,Math.min(h*Y,h*.98-below*unit),unit,time+j*163,dir,isCover)
       }
     }
   }
@@ -329,7 +328,8 @@ window.coverGallery = function({t, ui, context, setupBack, data, elems, names, h
   document.addEventListener('visibilitychange',()=>{dirty=true})
   sync();pause(paused)
   $('original').disabled=true
-  Promise.all([...sheets,...armor,...elems.map(ratSheet),...Object.keys(FOE_KINDS).map(monsterSheet)].map(i=>i.decode()))
+  const images=[...sheets,...armor,...elems.map(ratSheet),...Object.keys(FOE_KINDS).map(monsterSheet)]
+  Promise.all([...images.map(i=>i.decode()),ashesSheet().decode().catch(()=>{})])
     .then(()=>{
       loaded=true;portraits();$('loading').hidden=true
       requestAnimationFrame(tick)

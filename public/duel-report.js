@@ -142,6 +142,11 @@ globalThis.DuelReport = (() => {
     }
     const format = (s,t) => s ? s.fps+' FPS · P95 '+s.p95+' ms · '+t.logic+' '+s.update+' ms · '+t.draw+' '+s.draw+' ms' : '—'
     const axis = (e,t) => (e.fronts==='y'?t.vertical:t.horizontal)
+    function audioTrace(a) {
+        if (!a) return []
+        return ['Audio · '+a.audible+' → '+a.wanted+' · '+a.context+(a.dropped?' · -'+a.dropped+' events':''),
+            ...a.events.map(e=>'Audio @ '+e.at.toFixed(2)+' s · '+e.event+' · '+e.track+' '+e.position.toFixed(2)+' s'+(e.detail?' · '+e.detail:''))]
+    }
     function details(data,report,t) {
         const {duel:b,version,canvas}=data, {all,groups,phases,events,worst}=report
         const env = globalThis.TH_APK ? 'APK' : 'Web'
@@ -150,6 +155,19 @@ globalThis.DuelReport = (() => {
         const mode = (report.demo ? !b.manual : b.mode==='berserker-auto') ? t.auto : t.manual
         const head = [env,mode,name,canvas.width+'×'+canvas.height].join(' · ')
         const lines = ['Titan Horde '+version+' '+release+' · Canvas 2D',head]
+        if (b.tickRate) {
+            const labels = {
+                es:['pasos','por cuadro','Victoria','Derrota'],
+                en:['steps','per frame','Victory','Defeat'],
+                pt:['passos','por quadro','Vitória','Derrota'],
+                fr:['pas','par image','Victoire','Défaite'],
+                ja:['ステップ','フレームあたり','勝利','敗北']
+            }
+            const [steps,perFrame,won,lost]=labels[globalThis.I18n?.lang]||labels.es
+            const end=b.ending
+            lines.push(t.logic+' · '+b.tickRate+' Hz · '+(end?.ticks ?? b.ticks)+' '+steps+
+                ' · '+t.peak+' '+b.maxBatch+' '+perFrame+(end?' · '+(end.won?won:lost)+' @ '+seconds(end.at-b.at):''))
+        }
         const l=report.lobby
         if(l) lines.push('Lobby · '+seconds(l.elapsed)+' · '+t.peak+' '+r(l.peak)+' ms @ '+seconds(l.peakAt)+' · ≥50 ms ×'+l.stutters)
         if(Number.isFinite(b.firstCpu)) lines.push('JS · #1 · '+r(b.firstCpu)+' ms')
@@ -190,6 +208,7 @@ globalThis.DuelReport = (() => {
             const names=phaseNames(t)
             phases.forEach((s,i)=>segment(t.phase+' '+i+' · '+names[i],s))
             groups.forEach((s,i)=>segment(t.alive+' '+ranges[i],s))
+            lines.push(...audioTrace(b.audio))
             return {head,text:lines.join('\n')}
         }
         for (const [k,v] of Object.entries(b.screenStats)) {
@@ -288,6 +307,12 @@ globalThis.DuelReport = (() => {
                         make(row,'span','',axis(e,t)+' · +'+e.spawned+' ('+e.elites+' '+t.elite+')')
                         make(row,'strong','',e.stat?e.stat.fps+' FPS':'—')
                     }
+                }
+                if (report.demo && data.duel.audio) {
+                    const trace=audioTrace(data.duel.audio)
+                    const details=make(body,'details','report-audio')
+                    make(details,'summary','',trace[0])
+                    make(details,'pre','report-note',trace.slice(1).join('\n'))
                 }
                 make(body,'p','report-note',t.note)
             } else make(body,'p','report-note',t.empty)

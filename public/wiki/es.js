@@ -19,8 +19,11 @@ window.codexText = {
   unavailable:"No disponible · Archivo de diseño",
   guide:"La Última Campana es el diseño disponible en BOSSFIGHT. Jugá el duelo o mirá el combate automático. Fauces se conserva como modelo de archivo no seleccionable. El titán tiene fases de furia.",
   element:"Variante elemental",
-  waveTitle:"Prueba 6 · Progresión de Praderas",
-  waveNote:"Estos tiempos, proporciones y valores corresponden a la prueba de desarrollo 6; todavía no están publicados en todos los modos. Las variantes aparecen cuando queda espacio en la horda. Las élites se distinguen por su corona animada de brasas.",
+  waveTitle:'Cuándo aparece cada criatura en Praderas',
+  waveNote:'Las especies están ordenadas de menor a mayor vida y daño base. Cada variante entra cuando queda lugar en la horda. Las élites llevan una corona de brasas ámbar a ras del suelo.',
+  eliteBase:'En comparación con la variante común de la misma especie y nivel.',
+  vsRat:'Frente a la rata común del mismo nivel · {power}',
+  town:'Podés recorrer el Pueblo en 16 bits desde la plaza. Al sur salís a Praderas. Al norte, el Portal de expediciones te lleva a Bossfight o a Demo Abyss. El modo AFK está en mantenimiento.',
   entries:[
     ['Rata','Común','Corre directo al Paladín. Si varias te cierran el paso, usá una rodada. La rata de naturaleza conserva el tamaño de la común y su mordida puede envenenarte.'],
     ['Rata grande','Grande','Es algo más grande que la común y más lenta. Mantené una salida libre para que las demás no te rodeen.'],
@@ -51,3 +54,4 @@ window.codexText = {
   sets:['Vestidura del Alba','Placas de la Aurora','Armadura del Juramento','Gloria del Sol Eterno','Armadura del Sol Carmesí'],
   credit:'Música de', original:'Título original', home:'Volver al juego'
 }
+

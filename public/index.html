@@ -22,9 +22,7 @@
             try {
                 var q = new URLSearchParams(location.search)
                 if (q.get('app') === 'android' || /^android-app:\/\/com\.andresoftgames\.titanhorde\b/.test(document.referrer)) sessionStorage.setItem('titanhorde.android', '1')
-                // La etiqueta del instalador solo se interpreta en un dispositivo Android.
-                var device = /Android/i.test(navigator.userAgent) || navigator.userAgentData?.platform === 'Android'
-                app = device && sessionStorage.getItem('titanhorde.android') === '1'
+                app = sessionStorage.getItem('titanhorde.android') === '1'
             } catch (e) { /* sin sessionStorage: como en la web */ }
             window.TITAN_ANDROID = app
             if (app) document.documentElement.classList.add('android-app')
@@ -34,39 +32,52 @@
     <link rel="preload" href="./assets/fonts/press-start-2p-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./assets/ui/divine.jpg" as="image">
     <link rel="preload" href="./assets/ui/gear.jpg" as="image">
-    <link rel="stylesheet" href="./styles.css?v=40812" />
-    <link rel="stylesheet" href="./abc.css?v=40812" />
-    <link rel="stylesheet" href="./lobby.css?v=40812" />
-    <link rel="stylesheet" href="./diagnostico.css?v=40812" />
-    <script src="./i18n-ja.js?v=40101" defer></script>
-    <script src="./i18n-pt.js?v=40101" defer></script>
-    <script src="./i18n-fr.js?v=40101" defer></script>
-    <script src="./i18n.js?v=40101" defer></script>
+    <link rel="preload" href="./assets/ui/titan-gate.webp" as="image">
+    <link rel="stylesheet" href="./styles.css?v=40836" />
+    <link rel="stylesheet" href="./abc.css?v=40811" />
+    <link rel="stylesheet" href="./town.css?v=40835" />
+    <link rel="stylesheet" href="./lobby.css?v=40822" />
+    <link rel="stylesheet" href="./beta408.css?v=40831" />
+    <script src="./i18n-ja.js?v=40824" defer></script>
+    <script src="./i18n-pt.js?v=40824" defer></script>
+    <script src="./i18n-fr.js?v=40824" defer></script>
+    <script src="./i18n.js?v=40824" defer></script>
     <script src="./terrain.js?v=40401" defer></script>
     <script src="./arena-art.js?v=40809" defer></script>
-    <script src="./village-art.js?v=40101" defer></script>
-    <script src="./audio.js?v=40701" defer></script>
+    <script src="./map-visual.js?v=40833" defer></script>
+    <script src="./village-art.js?v=40816" defer></script>
+    <script src="./audio.js?v=40836" defer></script>
+    <script src="./screen-awake.js?v=40830" defer></script>
     <script src="./combat.js?v=40601" defer></script>
     <script src="./bridge-body.js?v=40101" defer></script>
     <script src="./abc-sheets.js?v=40501" defer></script>
     <script src="./abc-rig.js?v=40501" defer></script>
-    <script src="./abc-art.js?v=40812" defer></script>
-    <script src="./abc-viewer.js?v=40812" defer></script>
+    <script src="./abc-art.js?v=40815" defer></script>
+    <script src="./abc-viewer.js?v=40811" defer></script>
     <script src="./bridge-titan.js?v=40809" defer></script>
     <script src="./ascension.js?v=40101" defer></script>
     <script src="./mastery.js?v=40101" defer></script>
-    <script src="./logo-light.js?v=40101" defer></script>
-    <script src="./creature-art.js?v=40809" defer></script>
-    <script src="./phone-view.js?v=40812" defer></script>
-    <script src="./duel-report.js?v=40812" defer></script>
-    <script src="./praderas-luces.js?v=40812" defer></script>
-    <script src="./praderas.js?v=40812" defer></script>
-    <script src="./avisos.js?v=40812" defer></script>
-    <link rel="stylesheet" href="./mando.css?v=40812" />
-    <script src="./mando.js?v=40812" defer></script>
-    <script src="./controles-pc.js?v=40812" defer></script>
-    <script src="./titan-horde.js?v=40812" defer></script>
-    <script src="./lobby.js?v=40812" defer></script>
+    <script src="./logo-letter-glint.js?v=40836" defer></script>
+    <script src="./logo-light.js?v=40836" defer></script>
+    <script src="./creature-art.js?v=40816" defer></script>
+    <script src="./phone-view.js?v=40809" defer></script>
+    <script src="./duel-report.js?v=40831" defer></script>
+    <script src="./praderas-luces.js" defer></script>
+    <script src="./praderas.js?v=40833" defer></script>
+    <script src="./avisos.js?v=40837" defer></script>
+    <script src="./viaje-pueblo.js?v=40835" defer></script>
+    <link rel="stylesheet" href="./mando.css" />
+    <link rel="stylesheet" href="./transitions.css?v=40834" />
+    <script src="./gate-transition.js?v=40836" defer></script>
+    <script src="./mando.js" defer></script>
+    <script src="./controles-pc.js?v=40822" defer></script>
+    <script src="./town-world.js?v=40824" defer></script>
+    <script src="./town-life.js?v=40835" defer></script>
+    <script src="./town-dialogue.js?v=40824" defer></script>
+    <script src="./town.js?v=40835" defer></script>
+    <script src="./meadow-balance.js?v=40817" defer></script>
+    <script src="./titan-horde.js?v=40837" defer></script>
+    <script src="./lobby.js?v=40824" defer></script>
 </head>
 <body class="lobby-bossfight">
 
@@ -182,11 +193,19 @@
                 finished = true
                 title.textContent = T.done
                 box.classList.add('is-done')
+                // El 100 % queda visible antes del cierre. El lobby se descubre
+                // únicamente cuando las dos hojas ya están juntas.
                 setTimeout(function () {
+                    var enter = function () {
+                        if (box.parentNode) box.parentNode.removeChild(box)
+                        showGame()
+                    }
+                    if (window.GateTransition && window.GateTransition.run(enter)) return
+                    // Respaldo si la compuerta no está disponible.
                     box.classList.add('is-out')
                     showGame()
                     setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box) }, reduce ? 50 : 500)
-                }, reduce ? 100 : 380)
+                }, reduce ? 100 : 260)
                 return
             }
             setTimeout(tick, 40)
@@ -355,7 +374,7 @@
                     <span id="lobby-master-value"></span>
                 </div>
             </div>
-            <button id="lobby-bossfight" class="btn btn-primary" type="button">
+            <button id="lobby-bossfight" hidden inert class="btn btn-primary" type="button">
                 <span class="lobby-titan" aria-hidden="true"></span>
                 <span class="lobby-title">BOSSFIGHT <span>Berserker</span></span>
                 <svg aria-hidden="true" viewBox="0 0 13 20" width="20" height="30" fill="currentColor">
@@ -364,7 +383,7 @@
             </button>
 
             <button class="btn btn-ghost btn-sm class-switch" type="button" data-class-change aria-label="Cambiar clase: Paladín">🛡️ Paladín 🔄</button>
-            <div class="bers-config">
+            <div class="bers-config" hidden inert>
                 <h2>Berserker · Oleadas</h2>
                 <p>Paladín Full Build · Tres fases · <strong>Muy difícil</strong></p>
                 <fieldset id="abc-select">
@@ -424,17 +443,17 @@
             </div>
             <div class="modes">
                 <button id="lobby-stage" class="mode-card" data-mode="single" type="button">
-                    <span class="mode-icon" aria-hidden="true"><img class="pix-icon mode-art" alt="" src="./assets/ui/icono-espadas.png?v=1800003419" width="32" height="32" draggable="false"></span>
-                    <span class="mode-name" data-i18n="mode.single.name">Nueva partida</span>
-                    <span class="mode-desc">Stage 1 · Praderas</span>
+                    <span class="mode-icon" aria-hidden="true"><img class="pix-icon mode-art" alt="" src="./assets/ui/icono-pueblo.png?v=40820" width="32" height="32" draggable="false"></span>
+                    <span class="mode-name">Entrar al Pueblo</span>
+                    <span class="mode-desc">Portal al norte · Praderas al sur</span>
                 </button>
-                <button id="lobby-abyss" class="mode-card" type="button" aria-controls="abyss-config">
+                <button id="lobby-abyss" hidden inert class="mode-card" type="button" aria-controls="abyss-config">
                     <span class="mode-icon" aria-hidden="true"><img class="pix-icon mode-art" alt="" src="./assets/ui/icono-yelmo.png?v=1800003902" width="32" height="32" draggable="false"></span>
                     <span class="mode-name">Demo · Abyss</span>
                     <span class="mode-desc">Jugar o ver demo</span>
                 </button>
 
-                <button class="mode-card" data-mode="afk" type="button" aria-disabled="true" aria-haspopup="dialog" aria-controls="maintenance-modal">
+                <button class="mode-card" hidden inert data-mode="afk" type="button" aria-disabled="true" aria-haspopup="dialog" aria-controls="maintenance-modal">
                     <span class="mode-icon" aria-hidden="true"><img class="pix-icon mode-art" alt="" src="./assets/ui/icono-afk.png?v=1800003419" width="32" height="32" draggable="false"></span>
                     <span class="mode-name" data-i18n="mode.afk.name">Modo AFK</span>
                     <span class="mode-desc"><img class="pix-icon" src="./assets/ui/icono-candado.png?v=1800003419" width="16" height="16" alt="" draggable="false">En mantenimiento</span>
@@ -447,7 +466,7 @@
                 </button>
             </div>
 
-            <div id="abyss-config" class="bers-config" role="group" aria-labelledby="abyss-title">
+            <div id="abyss-config" class="bers-config" hidden inert role="group" aria-labelledby="abyss-title">
                 <h2 id="abyss-title">Abyss</h2>
                 <p id="abyss-goal">Sobreviví 15 minutos. Cada invasión trae 5 titanes.</p>
                 <div class="abyss-actions">
@@ -493,6 +512,7 @@
                 <div class="volume-sliders" data-volumes>
                 <label class="volume-row"><span data-i18n="volume.sfx">💥 Efectos</span><input type="range" min="0" max="100" step="5" value="80" data-level="sfx" aria-label="Volumen de los efectos" data-i18n-aria="volume.sfx.aria" /><output data-level-out="sfx">80%</output></label>
                 <label class="volume-row"><span data-i18n="volume.music">🎵 Música</span><input type="range" min="0" max="100" step="5" value="100" data-level="music" aria-label="Volumen de la música" data-i18n-aria="volume.music.aria" /><output data-level-out="music">100%</output></label>
+                <label class="volume-row"><span data-i18n="volume.ambient">🌿 Ambiente</span><input type="range" min="0" max="100" step="5" value="80" data-level="ambient" aria-label="Volumen del ambiente" data-i18n-aria="volume.ambient.aria" /><output data-level-out="ambient">80%</output></label>
                 </div>
                 <button type="button" class="btn btn-sm btn-ghost" data-creature-style aria-haspopup="dialog" aria-controls="demo-picker"><span data-i18n="demo.changeStyle">Estilo de criaturas</span><strong data-current-style>Oficial</strong></button>
                 <div class="screen-extras"><button class="btn btn-ghost btn-sm" type="button" data-fullscreen hidden data-i18n="fullscreen.enter">⛶ Pantalla completa</button><label class="fps-switch"><input type="checkbox" data-fps-toggle /><span data-i18n="fps.label">📈 Mostrar FPS</span></label></div>
@@ -523,7 +543,7 @@
                 <div class="credits-roll">
                 <div class="credits-track">
                 <p id="credits-heading" class="howto-heading" data-i18n="credits.title">🎖️ Créditos</p>
-                <ul data-i18n-html="credits.list"><li><b>Titan Horde, un juego de</b> Andresoft Games.</li><li><b>Paladín y Titán:</b> sprites del pack "2D HD Character Knight" de Small Scale Interactive (licencia comercial), modificados y recoloreados para el juego.</li><li><b>Criaturas del estilo Retro</b> · Ratas, murciélagos, slimes y mímicos del pack "Monsters Creatures Fantasy 2" de <a href="https://luizmelo.itch.io/" target="_blank" rel="noopener">luizmelo</a> (CC0).</li><li><b>Música:</b> "<a href="https://peritune.com/blog/2018/01/26/prairie3/" target="_blank" rel="noopener">Prairie3</a>" de PeriTune, con licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (pasada a 128 kbps). "Epic", "Epic Battle", "BattleField4", "Crisis" y "Gothic Dark" de <a href="https://peritune.com/" target="_blank" rel="noopener">PeriTune</a>, del pack "<a href="https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection" target="_blank" rel="noopener">Battle Tracks - JRPG Battle Music Collection</a>".</li><li><b>Sonidos:</b> espada, armas, golpes, materiales y gemas de experiencia del "<a href="https://ci.itch.io/400-sounds-pack" target="_blank" rel="noopener">400 Sounds Pack</a>" de ci (CC0). "Level Up 08" de Universfield, en <a href="https://pixabay.com/" target="_blank" rel="noopener">Pixabay</a> (licencia de contenido de Pixabay).</li><li><b>Voces de los titanes, el guardián divino y el coro de ascenso:</b> Andrés Cabrera.</li><li><b>Letra del juego:</b> fuente <a href="https://fonts.google.com/specimen/Press+Start+2P" target="_blank" rel="noopener">Press Start 2P</a>, de The Press Start 2P Project Authors (SIL Open Font License 1.1).</li><li><b>Títulos y textos:</b> fuentes <a href="https://fonts.google.com/specimen/Arvo" target="_blank" rel="noopener">Arvo</a>, de Anton Koovit, <a href="https://fonts.google.com/specimen/Jost" target="_blank" rel="noopener">Jost</a>, de The Jost Project Authors, y <a href="https://fonts.google.com/specimen/Courier+Prime" target="_blank" rel="noopener">Courier Prime</a>, de The Courier Prime Project Authors (SIL Open Font License 1.1).</li><li><b>Nombres de mapa y avisos:</b> fuente <a href="https://fonts.google.com/specimen/Libre+Baskerville" target="_blank" rel="noopener">Libre Baskerville</a>, de Pablo Impallari (SIL Open Font License 1.1), recortada.</li><li><b>Números de daño:</b> fuente <a href="https://fonts.google.com/specimen/Oswald" target="_blank" rel="noopener">Oswald</a>, de The Oswald Project Authors (SIL Open Font License 1.1).</li><li><b>Letra en japonés:</b> <a href="https://fonts.google.com/specimen/DotGothic16" target="_blank" rel="noopener">DotGothic16</a>, de The DotGothic16 Project Authors (SIL Open Font License 1.1), recortada a los caracteres del juego.</li><li>¡Gracias a todos por compartir su trabajo!</li></ul>
+                <ul data-i18n-html="credits.list"><li><b>Titan Horde, un juego de</b> Andresoft Games.</li><li><b>Paladín y Titán:</b> sprites del pack "2D HD Character Knight" de Small Scale Interactive (licencia comercial), modificados y recoloreados para el juego.</li><li><b>Criaturas del estilo Retro</b> · Ratas, murciélagos, slimes y mímicos del pack "Monsters Creatures Fantasy 2" de <a href="https://luizmelo.itch.io/" target="_blank" rel="noopener">luizmelo</a> (CC0).</li><li><b>Música:</b> "<a href="https://peritune.com/blog/2018/01/26/prairie3/" target="_blank" rel="noopener">Prairie3</a>" de PeriTune, con licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (pasada a 128 kbps). "Epic", "Epic Battle", "BattleField4", "Crisis" y "Gothic Dark" de <a href="https://peritune.com/" target="_blank" rel="noopener">PeriTune</a>, del pack "<a href="https://peritune.itch.io/battle-tracks-jrpg-battle-music-collection" target="_blank" rel="noopener">Battle Tracks - JRPG Battle Music Collection</a>".</li><li><b>Pueblo</b> · <a href="https://peritune.com/blog/2021/12/29/windmill_village/" target="_blank" rel="noopener">Windmill_Village</a> · PeriTune (Sei Mutsuki) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Adaptación en bucle y ajuste de volumen.</li><li><b>Sonidos:</b> espada, armas, golpes, materiales y gemas de experiencia del "<a href="https://ci.itch.io/400-sounds-pack" target="_blank" rel="noopener">400 Sounds Pack</a>" de ci (CC0). "Level Up 08" de Universfield, en <a href="https://pixabay.com/" target="_blank" rel="noopener">Pixabay</a> (licencia de contenido de Pixabay).</li><li><b>Voces de los titanes, el guardián divino y el coro de ascenso:</b> Andrés Cabrera.</li><li><b>Letra del juego:</b> fuente <a href="https://fonts.google.com/specimen/Press+Start+2P" target="_blank" rel="noopener">Press Start 2P</a>, de The Press Start 2P Project Authors (SIL Open Font License 1.1).</li><li><b>Títulos y textos:</b> fuentes <a href="https://fonts.google.com/specimen/Arvo" target="_blank" rel="noopener">Arvo</a>, de Anton Koovit, <a href="https://fonts.google.com/specimen/Jost" target="_blank" rel="noopener">Jost</a>, de The Jost Project Authors, y <a href="https://fonts.google.com/specimen/Courier+Prime" target="_blank" rel="noopener">Courier Prime</a>, de The Courier Prime Project Authors (SIL Open Font License 1.1).</li><li><b>Nombres de mapa y avisos:</b> fuente <a href="https://fonts.google.com/specimen/Libre+Baskerville" target="_blank" rel="noopener">Libre Baskerville</a>, de Pablo Impallari (SIL Open Font License 1.1), recortada.</li><li><b>Números de daño:</b> fuente <a href="https://fonts.google.com/specimen/Oswald" target="_blank" rel="noopener">Oswald</a>, de The Oswald Project Authors (SIL Open Font License 1.1).</li><li><b>Letra en japonés:</b> <a href="https://fonts.google.com/specimen/DotGothic16" target="_blank" rel="noopener">DotGothic16</a>, de The DotGothic16 Project Authors (SIL Open Font License 1.1), recortada a los caracteres del juego.</li><li>¡Gracias a todos por compartir su trabajo!</li></ul>
                 </div>
                 </div>
                 <button class="btn btn-sm howto-close" type="button" data-i18n="howto.close">✕ Cerrar</button>
@@ -531,6 +551,15 @@
                 </div>
             </details>
 
+            <!-- web-only:apk -->
+            <a id="android-download" href="./descargas/Titan-Horde-0.40.8-Alpha.apk" download hidden>
+                <svg aria-hidden="true" viewBox="0 0 18 18" width="18" height="18" fill="currentColor">
+                    <path d="M7 1h4v7h4v2h-2v2h-2v2H7v-2H5v-2H3V8h4ZM1 13h2v2h12v-2h2v4H1Z"/>
+                </svg>
+                <span>Descargar para Android</span>
+                <small>APK</small>
+            </a>
+            <!-- /web-only:apk -->
             </div>
         </section>
 
@@ -652,7 +681,7 @@
                 <p id="map-status" class="muted" aria-live="polite"></p>
 
                 <button id="options-button" class="btn btn-ghost btn-sm" type="button" aria-label="Opciones (Esc)" data-i18n-aria="options.button.aria" data-i18n="options.button">⚙️ Opciones</button>
-                <button id="leave-button" class="btn btn-ghost btn-sm" type="button" data-i18n="menu.main">Menú principal</button>
+                <button id="leave-button" class="btn btn-ghost btn-sm" type="button" data-i18n="menu.main">Volver al Pueblo</button>
             </div>
             <div class="map-wrap"><div id="bers-hud" hidden></div>
                 <canvas id="map" aria-label="Mapa del juego" data-i18n-aria="map.canvas.aria"></canvas>
@@ -673,6 +702,7 @@
                 <div id="gear-bar" class="gear-bar" hidden></div>
 
                 <div id="gear-pick" class="gear-pick" role="dialog" aria-modal="true" aria-labelledby="gear-pick-title" hidden>
+                    <div id="gear-pulse" class="gear-pulse" aria-hidden="true" hidden></div>
                     <div class="gear-pick-box">
                         <div class="ascend-crest">
                         <p id="gear-pick-title" class="gear-pick-title">¡Subiste de nivel! Elegí una</p>
@@ -690,6 +720,7 @@
                         <div class="volume-sliders" data-volumes>
                             <label class="volume-row"><span data-i18n="volume.sfx">💥 Efectos</span><input type="range" min="0" max="100" step="5" value="80" data-level="sfx" aria-label="Volumen de los efectos" data-i18n-aria="volume.sfx.aria" /><output data-level-out="sfx">80%</output></label>
                             <label class="volume-row"><span data-i18n="volume.music">🎵 Música</span><input type="range" min="0" max="100" step="5" value="100" data-level="music" aria-label="Volumen de la música" data-i18n-aria="volume.music.aria" /><output data-level-out="music">100%</output></label>
+                            <label class="volume-row"><span data-i18n="volume.ambient">🌿 Ambiente</span><input type="range" min="0" max="100" step="5" value="80" data-level="ambient" aria-label="Volumen del ambiente" data-i18n-aria="volume.ambient.aria" /><output data-level-out="ambient">80%</output></label>
                         </div>
                         <button id="demo-change-style" type="button" class="btn btn-sm btn-ghost" data-creature-style aria-haspopup="dialog" aria-controls="demo-picker"><span data-i18n="demo.changeStyle">Estilo de criaturas</span><strong data-current-style>Oficial</strong></button>
                         <div class="lang-switch lang-drop" data-lang-drop>
@@ -712,7 +743,7 @@
                         <button type="button" class="report-open" data-report-open hidden aria-haspopup="dialog">Diagnóstico</button>
                         <div class="options-actions">
                             <button id="options-resume" class="btn" type="button" data-i18n="options.resume">Seguir</button>
-                            <button id="options-leave" class="btn btn-ghost" type="button" data-i18n="menu.main">Menú principal</button>
+                            <button id="options-leave" class="btn btn-ghost" type="button" data-i18n="menu.main">Volver al Pueblo</button>
                         </div>
                         <p class="gear-pick-legend" data-i18n="options.legend">El juego está en pausa · Esc para seguir</p>
                     </div>
@@ -749,7 +780,7 @@
                         <button type="button" class="report-open" data-report-open hidden aria-haspopup="dialog">Diagnóstico</button>
                         <div class="match-end-actions">
                             <button id="again-button" class="btn btn-primary btn-sm" type="button">Reintentar</button>
-                            <button id="menu-button" class="btn btn-ghost btn-sm" type="button" data-i18n="menu.main">Menú principal</button>
+                            <button id="menu-button" class="btn btn-ghost btn-sm" type="button" data-i18n="menu.main">Volver al Pueblo</button>
                         </div>
                     </div>
                 </div>

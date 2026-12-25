@@ -10,6 +10,20 @@
     const close = document.getElementById('maintenance-close')
     const play = lobby.querySelector('[data-mode="berserker"]')
     const stage = document.getElementById('lobby-stage')
+    const download = document.getElementById('android-download')
+    // El paquete Android omite el enlace. El iPad puede identificarse como Mac.
+    if (download && !window.TITAN_ANDROID && !window.TH_APK) {
+        const ua = navigator.userAgent
+        const apple = /iPad|iPhone|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)
+        // Mantenerlo oculto hasta que el servidor confirme que existe el instalador.
+        if (!apple && /^https?:$/.test(location.protocol)) {
+            fetch(download.href, { method:'HEAD', cache:'no-store', credentials:'same-origin' })
+                .then(res => {
+                    const type = res.headers.get('content-type') || ''
+                    if (res.ok && !res.redirected && !/^text\//i.test(type)) download.hidden = false
+                }).catch(() => {})
+        }
+    }
     const abyss = document.getElementById('lobby-abyss')
     const abyssConfig = document.getElementById('abyss-config')
     const abyssPlay = abyssConfig.querySelector('[data-mode="demoplay"]')
@@ -20,7 +34,7 @@
 
     const copy = {
         es: {
-            stage: 'Stage 1 · Praderas',
+            town: 'Entrar al Pueblo', stage: 'Portal al norte · Praderas al sur', download: 'Descargar para Android',
             heading: 'Berserker · Oleadas',
             abyss: 'Jugar o ver demo', abyssPlay: 'Jugar', abyssWatch: 'Ver demo',
             goal: 'Sobreviví 15 minutos. Cada invasión trae 5 titanes.',
@@ -41,7 +55,7 @@
             skill: 'Liberá una ráfaga de luz. Tu clon pelea 4,5 s y se sacrifica en una explosión que daña al titán si está cerca.',
         },
         en: {
-            stage: 'Stage 1 · Meadows',
+            town: 'Enter the Village', stage: 'Portal north · Meadows south', download: 'Download for Android',
             heading: 'Berserker · Waves',
             abyss: 'Play or watch', abyssPlay: 'Play', abyssWatch: 'Watch demo',
             goal: 'Survive for 15 minutes. Each invasion brings 5 titans.',
@@ -62,7 +76,7 @@
             skill: 'Release a burst of light. Your clone fights for 4.5 s, then sacrifices itself in an explosion that damages the titan if it’s nearby.',
         },
         pt: {
-            stage: 'Fase 1 · Pradarias',
+            town: 'Entrar na Vila', stage: 'Portal ao norte · Pradarias ao sul', download: 'Baixar para Android',
             heading: 'Berserker · Ondas',
             abyss: 'Jogar ou assistir', abyssPlay: 'Jogar', abyssWatch: 'Ver demo',
             goal: 'Sobreviva por 15 minutos. Cada invasão traz 5 titãs.',
@@ -83,7 +97,7 @@
             skill: 'Libere uma rajada de luz. Seu clone luta por 4,5 s e se sacrifica em uma explosão que causa dano ao titã se ele estiver por perto.',
         },
         fr: {
-            stage: 'Niveau 1 · Prairies',
+            town: 'Entrer au village', stage: 'Portail au nord · Prairies au sud', download: 'Télécharger pour Android',
             heading: 'Berserker · Vagues',
             abyss: 'Jouer ou regarder', abyssPlay: 'Jouer', abyssWatch: 'Voir la démo',
             goal: 'Survis 15 minutes. Chaque invasion amène 5 titans.',
@@ -104,14 +118,14 @@
             skill: 'Libère une rafale de lumière. Ton clone combat pendant 4,5 s puis se sacrifie dans une explosion qui blesse le titan s’il est à proximité.',
         },
         ja: {
-            stage: 'ステージ1・草原',
+            town: 'むらに入る', stage: '北はポータル · みなみは草原', download: 'Android 版をダウンロード',
             heading: 'バーサーカー・襲来',
             abyss: 'プレイ・デモを見る', abyssPlay: 'プレイ', abyssWatch: 'デモを見る',
             goal: '15分間生き延びよう。侵攻のたびに5体のタイタンが襲ってくる。',
             upgrade: '神レベルではカードをタップして見た目の効果を選ぼう。デモではパラディンが自動で選ぶ。',
             abyssControls: 'Abyssの操作方法',
             abyssDodge: '稲妻のように跳んで攻撃をかわす。着地すると無敵が切れる。',
-            abyssSkill: 'チャージが完了したら光を放とう。分身がともに戦い、敵の中で爆発する。',
+            abyssSkill: 'チャージが完了したら光を放とう。分身がいっしょに戦い、敵の中で爆発する。',
             status: 'メンテナンス中',
             title: mode => mode + 'はメンテナンス中です',
             message: '草原のプレイ、BOSSFIGHTでの対戦、Abyssのデモをお楽しみいただけます。',
@@ -132,13 +146,16 @@
         if (label) label.textContent = text
     }
     let current = copy.es
+    globalThis.expeditionText = lang => copy[lang] || copy.es
     let selectedCard = null
     function updateTitle() {
         title.textContent = current.title(selectedCard.querySelector('.mode-name').textContent.trim())
     }
     function translate(lang) {
         current = copy[lang] || copy.es
+        stage.querySelector('.mode-name').textContent = current.town
         stage.querySelector('.mode-desc').textContent = current.stage
+        if (download) download.querySelector('span').textContent = current.download
         abyss.querySelector('.mode-name').textContent = I18n.t('mode.demo.name') + ' · Abyss'
         abyss.querySelector('.mode-desc').textContent = current.abyss
         for (const card of cards) setLabel(card.querySelector('.mode-desc'), current.status)
@@ -184,26 +201,6 @@
         I18n.onChange?.(translate)
     }
 
-    function showDuel(active, isAbyss = document.body.classList.contains('abyss-open')) {
-        if (active && !isAbyss) globalThis.Sound?.music?.prepareDuel?.()
-        document.body.classList.toggle('duel-open', active)
-        document.body.classList.toggle('abyss-open', active && isAbyss)
-        if (active) {
-            const panel = isAbyss ? abyssConfig : config
-            if (controls.parentElement !== panel) {
-                panel.insertBefore(controls, panel.querySelector('.bers-credit'))
-                panel.append(back)
-            }
-            updateControls(isAbyss)
-        } else if (typeof heroKnight !== 'undefined') heroKnight.repaint()
-        lobby.scrollTop = 0
-        const target = active ? (isAbyss ? abyssPlay : play) : (isAbyss ? abyss : boss)
-        target.focus({ preventScroll: true })
-        target.scrollIntoView({ block: 'nearest' })
-    }
-    boss.addEventListener('click', () => showDuel(true, false))
-    abyss.addEventListener('click', () => showDuel(true, true))
-    back.addEventListener('click', () => showDuel(false))
     for (const card of cards) {
         card.addEventListener('click', () => {
             if (modal.open) return
@@ -224,10 +221,6 @@
             e.preventDefault()
             e.stopImmediatePropagation()
             modal.close()
-        } else if (document.body.classList.contains('duel-open')) {
-            e.preventDefault()
-            e.stopImmediatePropagation()
-            showDuel(false)
         }
     }, true)
 })()

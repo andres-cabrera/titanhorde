@@ -9,7 +9,7 @@ function fixture(search='') {
     for (const name of ['avisos','praderas-luces','praderas']) vm.runInNewContext(src(name),sandbox)
     return sandbox
 }
-test('Praderas 16 se decodifica a tamaño doble y mantiene la cámara de producción aunque se solicite la RC2',async()=>{
+test('Praderas 16 se decodifica a tamaño doble y permite volver al atlas original',async()=>{
     const s=fixture()
     const img=await loadImage('public/assets/lobby/praderas16.png')
     s.Image=class { constructor(){return {naturalWidth:img.width,naturalHeight:img.height,decode:async()=>{}}} }
@@ -19,9 +19,8 @@ test('Praderas 16 se decodifica a tamaño doble y mantiene la cámara de producc
     s.Praderas16.draw(c,frame,-460,-300,1590,1110,30)
     assert.ok(c.getImageData(0,0,650,490).data.some(v=>v))
     const other=fixture('?arte=rc2&avisos=rc2')
-    other.Image=s.Image
-    assert.ok(await other.Praderas16.load(false))
-    assert.equal(typeof other.AvisosDuelo.ground,'function')
+    assert.equal(await other.Praderas16.load(false),undefined)
+    assert.equal(other.AvisosDuelo,null)
 })
 test('Los avisos respetan ángulo, radio, carril cortado y perímetro de la onda',()=>{
     const api=fixture().AvisosDuelo

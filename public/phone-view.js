@@ -24,7 +24,7 @@ globalThis.PhoneView = (() => {
             en:['Rotate your phone', 'Play Titan Horde in portrait mode.'],
             pt:['Gire o celular', 'Jogue Titan Horde na vertical.'],
             fr:['Tourne ton téléphone', 'Titan Horde se joue en mode portrait.'],
-            ja:['スマホをたてにしてください', 'Titan Horde はたて画面でプレイします。']
+            ja:['スマホを縦にしてください', 'Titan Horde は縦画面でプレイします。']
         })[globalThis.I18n?.lang] || ['Girá el celular','Titan Horde se juega en vertical.']
         document.getElementById('rotate-title').textContent = t[0]
         document.getElementById('rotate-info').textContent = t[1]

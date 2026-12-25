@@ -475,3 +475,25 @@ body.in-game:not(.is-demo) #fps-meter:not([hidden]) {
     display: block !important;
     max-width: calc(100% - 125px);
 }
+
+/* La plaza reúne los destinos. Solo la entrada principal ocupa la fila. */
+body.lobby-bossfight #select-mode :is(#lobby-bossfight, .bers-config, .mode-card)[hidden] {display:none!important}
+body.lobby-bossfight:not(.duel-open) #select-mode > .modes {grid-template-columns:minmax(0,1fr)}
+body.lobby-bossfight #select-mode #lobby-stage {
+    width:100%;height:auto!important; min-height:clamp(106px,19dvh,164px);
+    display:grid!important;grid-template-columns:auto minmax(0,1fr);
+    grid-template-areas:"icon name" "icon desc";
+    align-content:center;justify-items:center;column-gap:clamp(6px,2vw,20px);row-gap:7px;
+    padding:10px clamp(8px,4vw,32px);
+    --icon-light:16% 50%;
+    background:radial-gradient(ellipse 25% 80% at 16% 50%,#9ab95485,transparent),linear-gradient(155deg,#376242,#173d32 58%,#11282b);
+}
+#select-mode #lobby-stage .mode-icon {grid-area:icon;align-self:center}
+#select-mode #lobby-stage .mode-art {width:clamp(44px,10vw,82px);height:auto;image-rendering:pixelated}
+#select-mode #lobby-stage .mode-name {grid-area:name;font-size:clamp(16px,4.8vw,31px);line-height:1.14;text-align:center;white-space:normal}
+#select-mode #lobby-stage .mode-desc {grid-area:desc;font-size:clamp(12px,3vw,16px);text-align:center;white-space:normal}
+@media(max-height:480px){
+  body.lobby-bossfight #select-mode #lobby-stage {min-height:78px;padding-block:3px;row-gap:2px}
+  #select-mode #lobby-stage .mode-art {width:44px}
+  #select-mode #lobby-stage .mode-name {font-size:18px}
+}

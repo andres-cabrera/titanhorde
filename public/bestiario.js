@@ -40,13 +40,24 @@
       'Each mark represents the height of the Paladin facing forward. All models in the scene share one scale. Thumbnails are sized to fit their cards.',
       '目盛りの単位は正面を向いたパラディンの身長です。画面上のモデルはすべて同じ縮尺です。サムネイルはカードの大きさに合わせています。')
   }
+  // Conservar los enlaces cortos de las tres ratas y de las demás especies comunes.
+  const creatures=[
+    ['rat',t('Rata','Rato','Rat','Rat','ネズミ'),'rat',null],
+    ['big',t('Rata grande','Rato grande','Grand rat','Large rat','大ネズミ'),'rat','big'],
+    ['elite',t('Rata élite','Rato de elite','Rat d’élite','Elite rat','エリートネズミ'),'rat','elite'],
+    ['bat',t('Murciélago','Morcego','Chauve-souris','Bat','コウモリ'),'bat',null],
+    ['bat-big',t('Murciélago grande','Morcego grande','Grande chauve-souris','Large bat','大コウモリ'),'bat','big'],
+    ['bat-elite',t('Murciélago élite','Morcego de elite','Chauve-souris d’élite','Elite bat','エリートコウモリ'),'bat','elite'],
+    ['slime',t('Slime','Slime','Slime','Slime','スライム'),'slime',null],
+    ['slime-big',t('Slime grande','Slime grande','Grand slime','Large slime','大スライム'),'slime','big'],
+    ['slime-elite',t('Slime élite','Slime de elite','Slime d’élite','Elite slime','エリートスライム'),'slime','elite'],
+    ['mimic',t('Mímico','Mímico','Mimique','Mimic','ミミック'),'mimic',null],
+    ['mimic-big',t('Mímico grande','Mímico grande','Grand mimique','Large mimic','大ミミック'),'mimic','big'],
+    ['mimic-elite',t('Mímico élite','Mímico de elite','Mimique d’élite','Elite mimic','エリートミミック'),'mimic','elite']
+  ]
+  const bossStart=creatures.length, invader=bossStart+3
   const data=[
-    ['rat',t('Rata','Rato','Rat','Rat','ネズミ')],
-    ['big',t('Rata grande','Rato grande','Grand rat','Large rat','大ネズミ')],
-    ['elite',t('Rata élite','Rato de elite','Rat d’élite','Elite rat','エリートネズミ')],
-    ['bat',t('Murciélago','Morcego','Chauve-souris','Bat','コウモリ')],
-    ['slime',t('Slime','Slime','Slime','Slime','スライム')],
-    ['mimic',t('Mímico','Mímico','Mimique','Mimic','ミミック')],
+    ...creatures,
     ['copy',t('Copia Oscura','Cópia Sombria','Double obscur','Dark Copy','闇の分身')],
     ['echo',t('Eco Caído','Eco Caído','Écho déchu','Fallen Echo','堕ちた残響')],
     ['king',t('Soberano del Abismo','Soberano do Abismo','Souverain de l’Abîme','Abyssal Sovereign','深淵の王')],
@@ -91,7 +102,7 @@
   document.querySelector('link[href*="styles.css"]').remove()
   const css = document.createElement('link')
   css.rel='stylesheet'
-  css.href='./bestiario.css?v=3991'
+  css.href='./bestiario.css?v=40837'
   document.head.append(css)
   document.body.removeAttribute('class')
   document.body.innerHTML = `
@@ -108,7 +119,7 @@
     </div>
     <section id="arena" aria-label="${t('Comparación a escala','Comparação em escala','Comparaison à l’échelle','Comparison to scale','同じ縮尺で比較')}">
       <div id="scene"></div>
-      <div id="group"><span>${data[6][1]}</span><span>${data[7][1]}</span><span>${ui.paladin}</span><span>${data[8][1]}</span><span>${data[9][1]}</span></div><div id="captions">
+      <div id="group"><span>${data[bossStart][1]}</span><span>${data[bossStart+1][1]}</span><span>${ui.paladin}</span><span>${data[bossStart+2][1]}</span><span>${data[invader][1]}</span></div><div id="captions">
         <div class="slot" id="a"></div>
         <div class="ref"><small>${t('REFERENCIA','REFERÊNCIA','RÉFÉRENCE','REFERENCE','基準')}</small><strong>${ui.paladin}</strong></div>
         <div class="slot" id="b"></div>
@@ -127,35 +138,65 @@
   canvas.setAttribute('aria-label',t('Modelos animados a escala','Modelos animados em escala','Modèles animés à l’échelle','Animated models to scale','同じ縮尺で動くモデル'))
   $('scene').append(canvas)
   const getIndex=(key,d)=>{const n=data.findIndex(x=>x[0]===query.get(key));return n<0?d:n}
-  const selected=[getIndex('a',6),getIndex('b',9)]
+  const selected=[getIndex('a',bossStart),getIndex('b',invader)]
   const elems=[PLAIN,...ELEMENT_IDS]
   const variants=selected.map((_,i)=>elems.find(e=>e===query.get('el'+i))||PLAIN)
   for(const el of elems) $('element').add(new Option(names[el],el))
   armorNames.forEach((name,i)=>$('armor').add(new Option(name,i)))
   $('armor').value=/^[0-5]$/.test(query.get('arm'))?query.get('arm'):'5'
-  let active=0,turn=0,paused=false,guide=true,sceneTime=1800,last=0,frame=0
+  let active=0,turn=0,paused=ringStill(),guide=true,sceneTime=1800,last=0,frame=0
   const spot={x:0,y:0}
   const hero=new Champion(KNIGHT.name,{...spot,level:1})
   const armor=Array.from({length:6},(_,i)=>{const im=new Image();im.src=sheetOf(i);return im})
   function build(index,el) {
-    if(index<6) return new Foe(index,1,index<3?el:PLAIN,spot,index===0?null:data[index][0])
-    const rank=index-6
-    const opts=rank<3?{...DARK.waves[rank],copy:true}:index===9?{invader:true,scale:DEMO.invasion.scale}:{}
+    if(index<bossStart){
+      const [,,kind,rank]=creatures[index]
+      const obj=new Foe(index,1,kind==='rat'?el:PLAIN,spot,{kind,rank})
+      obj.previewMeadow=true
+      obj.seed=0
+      return obj
+    }
+    const rank=index-bossStart
+    const opts=rank<3?{...DARK.waves[rank],copy:true}:index===invader?{invader:true,scale:DEMO.invasion.scale}:{}
     const boss=new Boss(spot,0,opts)
     boss.rank=rank
-    boss.eclipse=index===9 && eclipse
+    boss.eclipse=index===invader && eclipse
     return boss
   }
+  // Ambas comparaciones leen la regla del juego una sola vez, fuera del bucle de dibujo.
+  function mountEliteRule() {
+    const {hp,dmg}=globalThis.MeadowBalance.elite
+    const rule=document.createElement('div')
+    rule.className='elite-rule'
+    rule.hidden=true
+    rule.setAttribute('role','status')
+    const label=t('Élites de Praderas','Elites das Pradarias','Élites des Prairies','Meadows elites','草原のエリート')
+    const reference=t('Respecto a la variante común de la misma especie y nivel.',
+      'Em relação à variante comum da mesma espécie e nível.',
+      'Par rapport à la variante commune de même espèce et de même niveau.',
+      'Compared with a common enemy of the same species and level.',
+      '同じ種類・同じレベルの通常個体との比較です。')
+    rule.innerHTML=`<strong>${label}</strong>
+      <span>${t('Vida','Vida','PV','HP','HP')} <b>×${hp}</b></span>
+      <span>${t('Daño','Dano','Dégâts','Damage','ダメージ')} <b>×${dmg}</b></span>
+      <span class="elite-base">${reference}</span>`
+    $('arena').append(rule)
+    return models=>{
+      rule.hidden=!models.some(m=>m.elite && !m.boss && m.element===PLAIN)
+    }
+  }
+  const portraitBounds=creatures.map((_,i)=>bounds(build(i,PLAIN)))
   const heights={}
   if(query.get('vista')==='portada'){
     const module=document.createElement('script')
-    module.src='./bestiario-portada.js?v=3991'
-    module.onload=()=>window.coverGallery({t,ui,context,setupBack,data:data.slice(0,6),elems,names,hero,armor,canvas,build,draw,measure})
+    module.src='./bestiario-portada.js?v=40837'
+    module.onload=()=>window.coverGallery({t,ui,context,setupBack,mountEliteRule,data:creatures,elems,names,hero,armor,canvas,build,draw,measure,bounds,portraitUnit})
     module.onerror=()=>location.replace('?'+new URLSearchParams({bestiario:1,...context}))
     document.querySelector('main').hidden=true
     document.head.append(module)
     return
   }
+  const syncEliteRule=mountEliteRule()
   let models=[], group=[]
   const caption=(id,element)=>data[id][1]+(id<3&&element!==PLAIN?' · '+names[element]:'')
   const slots=[$('a'),$('b')]
@@ -167,6 +208,8 @@
   })
   const cards=data.map(([key,name],n)=>{
     const btn=document.createElement('button')
+    btn.dataset.enemy=key
+    if(n<bossStart)btn.classList.add('creature')
     btn.innerHTML='<canvas width="200" height="146"></canvas><span>'+name+'</span>'
     if(key==='boss')btn.appendChild(document.createElement('span')).textContent=ui.shelved
     btn.onclick=()=>{lineup=false;selected[active]=n;refresh()}
@@ -174,12 +217,13 @@
     return btn
   })
   function refresh(){
-    group=[6,7,8,9].map(n=>build(n,PLAIN))
+    group=[bossStart,bossStart+1,bossStart+2,invader].map(n=>build(n,PLAIN))
     document.body.classList.toggle('lineup',lineup)
     $('lineup').textContent=lineup?ui.two:ui.all
     $('skin').textContent=eclipse?t('Titán · Eclipse','Titã · Eclipse','Titan · Éclipse','Titan · Eclipse','タイタン・蝕'):t('Titán · Clásico','Titã · Clássico','Titan · Classique','Titan · Classic','タイタン・従来')
     $('skin').setAttribute('aria-pressed',eclipse)
     models=selected.map((n,i)=>build(n,variants[i]))
+    syncEliteRule(lineup?group:models)
     slots.forEach((node,i)=>{
       node.querySelector('small').textContent=(i?'B':'A')+(i===active?' · '+t('SELECCIÓN','SELEÇÃO','SÉLECTION','SELECTED','選択中'):'')
       node.querySelector('.choose').textContent=caption(selected[i],variants[i])
@@ -192,23 +236,24 @@
     const p=new URLSearchParams({bestiario:1,a:data[selected[0]][0],b:data[selected[1]][0],el0:variants[0],el1:variants[1],arm:$('armor').value,...context})
     if(lineup)p.set('vista','cuatro')
     p.set('titan',eclipse?'eclipse':'actual')
-    const cover=new URLSearchParams({bestiario:1,vista:'portada',a:selected[active]<6?data[selected[active]][0]:'rat',el0:variants[active],arm:$('armor').value,...context})
+    const cover=new URLSearchParams({bestiario:1,vista:'portada',a:selected[active]<bossStart?data[selected[active]][0]:'rat',el0:variants[active],arm:$('armor').value,...context})
     $('coverLink').href='?'+cover
     history.replaceState(null,'','?'+p)
     thumbs()
   }
   $('lineup').onclick=()=>{lineup=!lineup;refresh()}
-  $('skin').onclick=()=>{eclipse=!eclipse;if(!lineup&&!selected.includes(9))selected[active]=9;refresh()}
+  $('skin').onclick=()=>{eclipse=!eclipse;if(!lineup&&!selected.includes(invader))selected[active]=invader;refresh()}
   $('swap').onclick=()=>{selected.reverse();variants.reverse();refresh()}
   $('element').onchange=()=>{variants[active]=$('element').value;if(selected[active]>=3)selected[active]=0;refresh()}
   $('armor').onchange=refresh
+  if(paused)$('pause').textContent='▶ '+ui.play
   $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶ '+ui.play:'Ⅱ '+ui.pause}
   $('guide').onclick=()=>{guide=!guide;$('guide').setAttribute('aria-pressed',guide)}
   $('turn').onclick=()=>{turn=(turn+1)%8}
   $('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('share').textContent=ui.copied;setTimeout(()=>$('share').textContent=ui.share,1500)}catch{prompt(ui.link,location.href)}}
-  function draw(obj,x,feet,unit,time,dir,alternate){
+  function draw(obj,x,feet,unit,time,dir,coverArt=CreatureArt.useOfficial()){
     const world=unit/SIZE
-    const view={world,time,frame:++frame,camX:obj.size*world/2-x,camY:obj.size*world*.95-feet}
+    const view={world,time,coverArt,frame:++frame,camX:obj.size*world/2-x,camY:obj.size*world*.95-feet}
     ctx.save()
     ctx.imageSmoothingEnabled=false
     obj.face=Math.PI/2+dir*Math.PI/4
@@ -226,8 +271,8 @@
       try{
         foePass='shadow'
         obj.draw('',view)
-        if(alternate)alternate(obj,x,feet,unit,time)
-        else{foePass='body';obj.draw('',view)}
+        foePass='body'
+        obj.draw('',view)
       }finally{foePass='all'}
     }
     ctx.restore()
@@ -235,12 +280,33 @@
   // Reservar altura para la punta de cada halo. La escala es común a todos
   // en la escena, aunque el tamaño de las fichas del catálogo sea fijo.
   const haloHeight=[1.6,1.78,1.87]
+  // Dimensiones en unidades de juego, incluida la corona a ras del suelo.
+  function bounds(m){
+    const cfg=CreatureArt.kinds[m.kind], scale=m.meadowScale()
+    const shadow=m.kind==='rat'?scale:scale*m.size/SIZE
+    const lift=(MONSTER[m.kind]?.hover||0)*shadow*1.15
+    const width=cfg.width*scale
+    const span=Math.max(width,m.elite?3.12*shadow:0)
+    const height=Math.max(width*cfg.foot/cfg.w+lift,m.elite?1.39*shadow:0)
+    const below=Math.max(width*(cfg.h-cfg.foot)/cfg.w,.1*shadow,m.elite ? .8*shadow : 0)
+    return {span,height,below,shadow,scale}
+  }
+  // Las tres fichas de cada especie usan el mismo zoom para que el grande
+  // se distinga del común. También se reserva espacio para las brasas.
+  function portraitUnit(kind,w,h){
+    const fits=creatures.flatMap(([,,species],i)=>{
+      if(species!==kind)return []
+      const {span,height,below}=portraitBounds[i]
+      return [w/span,h/(height+below)]
+    })
+    return .96*Math.min(...fits)
+  }
   function factor(m){
     if(m.invader)return m.drawK*(m.eclipse ? 2.15 : 1.88)
     if(m.copy)return m.drawK*haloHeight[m.rank]
     if(m.boss)return m.drawK*1.52
-    if(m.kind==='rat')return m.size/SIZE*2.1
-    return m.kind==='mimic' ? 3.15 : 2.38
+    const {span,height,below}=bounds(m)
+    return Math.max(span,height+below)
   }
   let thumbDirty=true
   function thumbs(){thumbDirty=true}
@@ -249,7 +315,11 @@
     cards.forEach((btn,n)=>{
       ctx.clearRect(0,0,400,292)
       const obj=build(n,variants[active])
-      draw(obj,200,244,220/(n<3?1.6:n===3?1.55:n===4?1.65:factor(obj)),1900,0)
+      if(n<bossStart){
+        const {height,below}=bounds(obj)
+        const unit=portraitUnit(obj.kind,400,292)
+        draw(obj,200,146+(height-below)*unit/2,unit,1900,0)
+      }else draw(obj,200,244,220/factor(obj),1900,0)
       const small=btn.firstChild.getContext('2d')
       small.clearRect(0,0,200,146);small.drawImage(canvas,0,0,200,146)
     })
@@ -279,7 +349,7 @@
     ctx.clearRect(0,0,w,h)
     const size=Math.max(2.5,...(lineup?group:models).map(factor))
     const unit=Math.min(h*.85/size,w*(lineup ? (eclipse ? .27 : .25) : .385)/size)
-    const ground=h*.91
+    const ground=lineup?h*.91:Math.min(h*.91,...models.map(m=>m.elite?h-bounds(m).below*unit:h))
     if(guide){
       ctx.font=Math.round(11*d)+'px monospace'
       ctx.textBaseline='bottom'
@@ -305,6 +375,7 @@
   refresh()
   window.addEventListener('load',thumbs)
   const bosses=typeof BridgeTitan==='undefined'?[]:[BridgeTitan.sheet,...[0,1,2].map(BridgeTitan.guardSheet)]
-  Promise.allSettled([...armor,...elems.map(ratSheet),...Object.keys(FOE_KINDS).map(monsterSheet),...bosses].filter(Boolean).map(img=>img.decode())).then(thumbs)
+  CreatureArt.prepare().then(thumbs,thumbs)
+  Promise.allSettled([ashesSheet(),...armor,...elems.map(ratSheet),...Object.keys(FOE_KINDS).map(monsterSheet),...bosses].filter(Boolean).map(img=>img.decode())).then(thumbs)
   requestAnimationFrame(tick)
 })()

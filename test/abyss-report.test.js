@@ -123,3 +123,14 @@ test('ABYSS manual está identificado al copiar el diagnóstico en cinco idiomas
         assert.equal(head,['APK',t.manual,'DEMO · ABYSS',t.cover,'354×607'].join(' · '))
     }
 })
+
+test('ABYSS · el informe copiado identifica el momento, estado y reloj de cada incidencia sonora',()=>{
+    const api=load(), data=fixture()
+    data.duel.audio={wanted:'dark',audible:'boss',context:'running',dropped:0,
+        events:[{at:150.01,event:'request',track:'dark',position:45.72,detail:'after-invasion'},
+            {at:151.21,event:'clock-stall',track:'dark',position:45.72,detail:'ready=1 paused=false'}]}
+    const {text}=api.details(data,api.analyze(data.duel),api.language())
+    assert.match(text,/Audio · boss → dark · running/)
+    assert.match(text,/Audio @ 150\.01 s · request · dark 45\.72 s · after-invasion/)
+    assert.match(text,/Audio @ 151\.21 s · clock-stall · dark 45\.72 s · ready=1 paused=false/)
+})

@@ -162,3 +162,4 @@ function wikiMotion(lang,entry,paintHero,creatures){
     sync()
   }}
 }
+

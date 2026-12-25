@@ -6,6 +6,7 @@ const {Worker}=require('node:worker_threads')
 const fs=require('node:fs')
 const vm=require('node:vm')
 const art=require('../public/arena-art')
+const MapVisual=require('../public/map-visual')
 const terrain=require('../public/terrain')
 const game=fs.readFileSync(require.resolve('../public/titan-horde'),'utf8')
 const digest=data=>createHash('sha256').update(data).digest('hex')
@@ -62,8 +63,11 @@ function viaWorker(grid,enabled) {
         const path=require('node:path')
         globalThis.self=globalThis
         globalThis.postMessage=(value,transfer)=>parentPort.postMessage(value,transfer)
-        globalThis.importScripts=url=>{
-            globalThis.ArenaArt=require(path.resolve(path.dirname(script),url.split('?')[0]))
+        globalThis.importScripts=(...urls)=>{
+            for(const url of urls){
+                const file=url.split('?')[0]
+                globalThis[file.includes('map-visual')?'MapVisual':'ArenaArt']=require(path.resolve(path.dirname(script),file))
+            }
         }
         require(script)
         self.onmessage({data:input})
@@ -113,7 +117,7 @@ for(const enabled of [true,false]) test((enabled?'BOSSFIGHT':'ABYSS')+' coincide
     const result=await viaWorker(grid,enabled)
     assert.deepEqual(result.map(f=>f.phase),frames)
     for(const {phase,width,height,data} of result) {
-        const direct=paint(grid,phase,{...options,duel:enabled})
+        const direct=MapVisual.refine(paint(grid,phase,{...options,duel:enabled}),true)
         assert.equal(width,direct.width)
         assert.equal(height,direct.height)
         assert.equal(digest(new Uint8Array(data)),digest(direct.data))

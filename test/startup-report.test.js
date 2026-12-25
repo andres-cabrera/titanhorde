@@ -112,3 +112,12 @@ test('una revancha conserva la calidad inicial, separa el límite de 30 FPS y co
     assert.match(text,/Inicio mínima · Final mínima · sin cambios/)
     assert.doesNotMatch(text,/Dibujo #1|undefined|NaN/)
 })
+
+test('El informe separa frecuencia lógica, pasos de combate y cuadros visibles',()=>{
+    const {report}=harness()
+    const duel={mode:'berserker',titan:{abcModel:'c'},events:[],screenStats:{},samples:[],
+        tickRate:60,ticks:590,maxBatch:6,at:500,ending:{ticks:450,at:8000,won:true}}
+    const data={duel,canvas:{width:354,height:574},version:'0.40.8'}
+    const {text}=report.details(data,report.analyze(duel),report.language())
+    assert.match(text,/Lógica · 60 Hz · 450 pasos · Pico 6 por cuadro · Victoria @ 7.50 s/)
+})

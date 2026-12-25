@@ -66,13 +66,12 @@ globalThis.ControlesPC = (() => {
     }
     function lobby() {
         // En partida solo se lee desde gameStep, al mismo ritmo que la simulación.
-        if(!document.body.classList.contains('in-game') && window.TitanBoot?.shown && ready()) {
+        if(!globalThis.Town?.active && !document.body.classList.contains('in-game') && window.TitanBoot?.shown && ready()) {
             const open=document.querySelector('dialog[open]')
             const s=sample(!open)
             if(s.connected&&!open) {
-                const duel=document.body.classList.contains('duel-open')
-                if(duel)navigate(s,'duel','.bers-config [data-mode],#lobby-back')
-                else navigate(s,'lobby','#lobby-bossfight,#lobby-stage,#lobby-abyss')
+                navigate(s,'lobby','#lobby-stage')
+
             }
         }
         requestAnimationFrame(lobby)

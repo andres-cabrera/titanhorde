@@ -31,17 +31,20 @@ test('la alerta dispara la transición a los 1300 ms, incluso sin música o con 
   assert.equal(b.events.filter(x=>x.type==='reveal').length,1)
  }
 })
-test('el menú ofrece primero el duelo manual y no incluye controles de cámara',()=>{
+test('el portal ofrece primero el duelo manual y no incluye controles de cámara',()=>{
  const html=fs.readFileSync('public/index.html','utf8')
  const lobby=fs.readFileSync('public/lobby.js','utf8')
  const audio=fs.readFileSync('public/audio.js','utf8')
  assert.doesNotMatch(html+lobby+code+audio,/wave-rehearsal|00:48|seekDuel|rehearsal/i)
- const card=html.slice(html.indexOf('<div class="bers-config">'),html.indexOf('<div class="modes">',html.indexOf('<div class="bers-config">')))
- assert.doesNotMatch(card.replace(/<input type="radio" name="abc-model"[^>]*>/g,""),/<select|<input/)
+ const portal=fs.readFileSync('public/town.js','utf8')
  assert.doesNotMatch(html+src,/bers-camera|bers-zoom/)
- assert.deepEqual([...card.matchAll(/data-mode="([^"]+)"/g)].map(m=>m[1]),['berserker','berserker-auto'])
- assert.match(card,/btn-primary bers-play" data-mode="berserker"[^]*Jugar duelo/)
- assert.match(card,/bers-watch" data-mode="berserker-auto"[^]*Ver duelo/)
+ assert.match(html,/id="lobby-stage" class="mode-card" data-mode="single"/)
+ for(const id of ['lobby-bossfight','lobby-abyss']) assert.ok(html.includes('id="'+id+'" hidden inert'))
+ assert.match(html,/hidden inert data-mode="afk"/)
+ assert.doesNotMatch(lobby,/showDuel\(/)
+ assert.match(portal,/item\('espadas','BOSSFIGHT'[^]*item\('yelmo','DEMO · ABYSS'[^]*item\('afk',afk,maintenance\)/)
+ assert.match(portal,/play,manual,launch\(duel\?'berserker':'demoplay'[^]*watch,auto,launch\(duel\?'berserker-auto':'demo'/)
+ assert.doesNotMatch(portal,/<input|<select/)
 })
 test('tres fases dependen de vida, progresión y avisos mínimos',()=>{const {api,state}=fixture();api.step(1400,.05);const t=state.enemies[0];assert.equal(api.pace(),1);t.hp=650;api.step(1500,.05);assert.equal(state.berserker.phase,2);assert.equal(t.speed,1.38);t.hp=300;api.step(1600,.05);assert.equal(state.berserker.phase,3);assert.equal(api.pace(),.31);assert.equal(api.wind(),.71);t.hp=900;api.step(1700,.05);assert.equal(state.berserker.phase,3)})
 test('fase III · la persecución aumenta linealmente, sin alterar el carril ni la cadencia',()=>{
@@ -109,25 +112,122 @@ test('la velocidad adicional se aplica solo a la persecución normal del Berserk
  assert.equal(advance(t),0)
 })
 
-test('la marca del 15 % respeta el aviso del ataque y la esquiva en el HUD',()=>{
- const {api,state,s}=fixture(),labels=[],markers=[]
- const t=state.berserker.titan
- t.hp=150
- api.step(1500,.05)
- Object.assign(s,{drawInvasionWarning(){},drawDarkWarning(){},PIXEL_FONT:()=>'',L:(en,es)=>es,
-  ctx:{save(){},restore(){},fillRect(x){if(this.fillStyle==='#ffda6a')markers.push(x)},
-   createLinearGradient:()=>({addColorStop(){}}),strokeText(){},fillText(txt){labels.push(txt)}}})
+function barFixture(width=354,height=574,mode='berserker-auto',scale=1){
+ const f=fixture(),{api,s,dom,state}=f
+ let now=0
+ const labels=[],rects=[],colors=[]
+ Object.assign(dom.canvas,{width,height})
+ state.camFree=width===1600
+ state.cssScale=scale
+ Object.assign(s,{innerWidth:width*scale+30,innerHeight:height*scale+90,
+    clock:()=>now,drawInvasionWarning(){},drawDarkWarning(){},topClear:()=>75,
+    PIXEL_FONT:px=>'700 '+px+'px serif',L:(en,es)=>es,ringStill:()=>false,
+    ctx:{save(){},restore(){},fillRect(x,y,w,h){rects.push({x,y,w,h,color:this.fillStyle})},
+     createLinearGradient:()=>({addColorStop(pos,color){colors.push(color)}}),
+     strokeText(){},fillText(text,x,y,max){labels.push({text,x,y,max})}}})
  const draw=vm.runInNewContext(src.slice(src.indexOf('function drawBossBar()'),src.indexOf('// ================= TIEMPO DE LA PARTIDA'))+';drawBossBar',s)
- draw()
- assert.match(labels.pop(),/^FURIA MÁXIMA · FASE 3 · 15 %$/)
- assert.deepEqual(markers,[Math.round(112+576*.15)-1])
- t.evadeUntil=2000
- draw()
- assert.equal(labels.pop(),'¡ESQUIVA!')
- t.attack={kind:'charge'}
- draw()
- assert.match(labels.pop(),/^⚠ EMBESTIDA · FASE 3$/)
- assert.equal(labels.length,0)
+ api.start(0,mode)
+ return {...f,labels,rects,colors,draw(time){
+    now=time
+    labels.length=rects.length=colors.length=0
+    draw()
+    return labels.map(l=>l.text)
+ }}
+}
+
+test('La Última Campana · la vida exacta sigue visible con furia, esquiva o aviso de ataque',()=>{
+ for(const mode of ['berserker','berserker-auto']){
+  const {api,state,draw,rects,labels}=barFixture(354,574,mode)
+  const t=state.berserker.titan
+  t.maxHp=t.hp=2221818
+  assert.deepEqual(draw(0),['2.221.818 / 2.221.818','BERSERKER · PRESAGIO'])
+  t.hp=333272
+  api.step(1500,.05)
+  const hp='333.272 / 2.221.818'
+  assert.deepEqual(draw(1500),[hp,'FURIA MÁXIMA · FASE 3 · 15 %'])
+  const {x,y,w,h}=rects[4]
+  assert.equal(w,257)
+  assert.equal(labels[0].x,Math.round(x+w/2))
+  assert.ok(labels[0].y>y && labels[0].y<y+h)
+  for(const mark of [.15,.33,.66]){
+   const mx=Math.round(x+1+(w-2)*mark)
+   const ticks=rects.filter(r=>r.x===mx-1 && r.w===2)
+   assert.equal(ticks.length,2)
+   assert.ok(ticks.every(r=>r.y+r.h<=y+3 || r.y>=y+h-3))
+   if(mark===.15)assert.ok(ticks.every(r=>r.color==='#ffda6a'))
+  }
+  t.evadeUntil=2000
+  assert.deepEqual(draw(1550),[hp,'¡ESQUIVA!'])
+  for(const [kind,name] of [['slash','TAJO'],['wave','ONDA'],['charge','EMBESTIDA']]){
+   t.attack={kind}
+   assert.deepEqual(draw(1600),[hp,'⚠ '+name+' · FASE 3'])
+  }
+  t.attack=null
+  t.hp=1
+  assert.deepEqual(draw(2500),['1 / 2.221.818','FURIA MÁXIMA · FASE 3 · 1 %'])
+  assert.equal(rects[5].w,1)
+  t.dead=true
+  assert.deepEqual(draw(2600),[])
+  api.start(0,mode)
+  assert.equal(draw(0)[0],'1.000 / 1.000')
+  assert.ok(!rects.some(r=>r.color==='#ffe2a0'))
+ }
+})
+
+test('Barra · cambia al 66, 33 y 15 %, el daño acumulado se disipa sin retroceder',()=>{
+ const {s,api,state,draw,rects,colors}=barFixture()
+ const t=state.berserker.titan, palette=new Set()
+ const tail=()=>rects.find(r=>r.color==='#ffe2a0')
+ for(const hp of [1000,661,660,331,330,151,150,1]){
+  t.hp=hp
+  api.step(2500-hp,.016)
+  draw(2500-hp)
+  palette.add(colors.join(' '))
+  assert.equal(palette.size,hp>660?1:hp>330?2:hp>150?3:4)
+ }
+ t.hp=1000
+ draw(2600)
+ t.hp=800
+ draw(2700)
+ assert.equal(tail().w,51)
+ draw(2890)
+ const last=tail().x+tail().w
+ t.hp=600
+ assert.equal(draw(2890)[0],'600 / 1.000')
+ assert.equal(tail().x+tail().w,last)
+ draw(3270)
+ assert.equal(tail(),undefined)
+ s.ringStill=()=>true
+ t.hp=300
+ assert.equal(draw(3300)[0],'300 / 1.000')
+ assert.equal(tail(),undefined)
+})
+
+test('Barra · límites del HUD, distintas escalas de PC y formatos locales sin abreviar',()=>{
+ for(const [w,h,k,reserve] of [[354,574,1,58],[324,520,1,58],[240,320,1,42],[1600,800,.4,42],[1600,800,.55,58],[1600,800,1,134]]){
+  const {s,state,draw,labels,rects}=barFixture(w,h,'berserker',k)
+  const t=state.berserker.titan
+  t.maxHp=2221818
+  t.hp=1500000
+  for(const [lang,locale] of [['es','es-UY'],['en','en-US'],['fr','fr-FR'],['pt','pt-BR'],['ja','ja-JP']]){
+   s.I18n={lang,locale}
+   assert.equal(draw(0)[0],t.hp.toLocaleString(locale)+' / '+t.maxHp.toLocaleString(locale))
+   assert.ok((rects[0].y+rects[0].h)*k<=reserve)
+   assert.ok(labels[1].y<rects[0].y+1 && labels[1].y>0)
+   assert.ok(labels[0].max<rects[0].w)
+  }
+ }
+})
+
+test('La barra de HP del duelo no cambia el contador de invasión de Abyss',()=>{
+ const {s,state,draw}=barFixture()
+ const t=state.berserker.titan
+ t.invader=true
+ state.berserker=null
+ state.invasion={titans:[t,{hp:0,dead:true}]}
+ s.DEMO={invasion:{count:2}}
+ s.BOSS.icon='⚔️'
+ assert.deepEqual(draw(0),['⚔️ INVASIÓN DE TITANES · 1/2'])
 })
 
 test('el acercamiento después de una victoria recupera el encuadre original',()=>{
@@ -591,6 +691,44 @@ test('al terminar en pleno pulso vuelve a la cámara original y la revancha no h
  assert.equal(state.berserker.waves.introAt,null)
  assert.equal(state.berserker.zoom,1)
 })
+test('Atrio · el primer píxel del aura coincide con los murciélagos aunque se demore la música',()=>{
+ const {createCanvas}=require('@napi-rs/canvas')
+ for(const mode of ['berserker','berserker-auto']){
+  for(const [width,height,level] of [[800,400,0],[354,607,1]]){
+   const {s,api,dom,advance,mobs}=invasionFixture()
+   s.quality.level=level
+   dom.canvas=createCanvas(width,height)
+   const ctx=s.ctx=dom.canvas.getContext('2d')
+   const pixels=(time,position)=>{
+    advance(time,position)
+    ctx.clearRect(0,0,width,height)
+    api.drawWaveEdges({time})
+    assert.ok(ctx.getTransform().isIdentity)
+    assert.equal(ctx.globalAlpha,1)
+    return ctx.getImageData(0,0,width,height).data
+   }
+   api.start(0,mode)
+   advance(1300,1)
+   assert.ok(!pixels(53100,52.799).some(Boolean))
+   assert.equal(mobs().length,0)
+   const first=pixels(53117,52.8)
+   assert.equal(mobs().length,18)
+   assert.ok(mobs().every(e=>e.kind==='bat'))
+   const side=width>height
+   const alpha=(x,y)=>first[4*(y*width+x)+3]
+   const x=width>>1,y=height>>1
+   assert.ok(alpha(side?8:x,side?y:8)>100)
+   assert.ok(alpha(side?width-9:x,side?y:height-9)>100)
+   assert.ok(!ctx.getImageData(x-64,y-64,128,128).data.some(Boolean))
+   assert.deepEqual(pixels(53117,52.8),first)
+   assert.notDeepEqual(pixels(53749,53.432),first)
+   s.ringStill=()=>true
+   assert.deepEqual(pixels(53800,53.483),pixels(57000,56.683))
+   api.start(0,mode)
+   assert.ok(!pixels(1300,1).some(Boolean))
+  }
+ }
+})
 test('el aura conserva cuatro bordes hasta terminar el duelo, incluso sin bichos, y se disuelve al final',()=>{
  const {s,api,advance}=invasionFixture()
  let depth=0,sides=0
@@ -599,7 +737,7 @@ test('el aura conserva cuatro bordes hasta terminar el duelo, incluso sin bichos
   save(){depth++},restore(){depth--}
  },{get:(o,k)=>o[k]||(()=>{})})
  advance(1300,0)
- for(const [time,count] of [[50000,0],[52500,4],[52800,4],[53400,4],[56400,4],[62845,4],[68000,4]]){
+ for(const [time,count] of [[50000,0],[52500,0],[52799,0],[52800,4],[53400,4],[56400,4],[62845,4],[68000,4]]){
   advance(time,0)
   for (const e of s.state.enemies) if(e.duelMinion)e.dead=true
   sides=0

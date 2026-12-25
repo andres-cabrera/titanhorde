@@ -5,6 +5,13 @@
 ;(function (root) {
     'use strict'
 
+    // El limitador de efectos puede omitir sonidos en cuadros largos.
+    // Su variación local no debe consumir el azar reservado al combate.
+    let sfxSeed = (Date.now() ^ 0x57a91) >>> 0
+    function sfxRandom() {
+        sfxSeed = (Math.imul(1664525, sfxSeed) + 1013904223) >>> 0
+        return sfxSeed / 4294967296
+    }
     const KEY = 'titanhorde.sound' // 'on' | 'off'
     const VOL = { master: 0.6, music: 0.14, sfx: 0.75 } // efectos bien arriba: se tienen que oír encima de la música
     const AC = root.AudioContext || root.webkitAudioContext
@@ -16,12 +23,13 @@
     let sfxBus = null
     // volumen que elige la persona, por separado: música y efectos (0 a 1), guardados entre visitas
     const LEVELS_KEY = 'titanhorde.volume'
-    const levels = { music: 1, sfx: 0.8 }
+    const levels = { music: 1, sfx: 0.8, ambient: 0.8 }
     try {
         const saved = JSON.parse(root.localStorage?.getItem(LEVELS_KEY) || '{}')
-        for (const k of ['music', 'sfx']) if (Number.isFinite(saved[k])) levels[k] = Math.min(1, Math.max(0, saved[k]))
+        for (const k of ['music', 'sfx', 'ambient']) if (Number.isFinite(saved[k])) levels[k] = Math.min(1, Math.max(0, saved[k]))
     } catch (e) { /* sin localStorage: valores iniciales */ }
     let musicOut = null // toda la música (temas propios y de archivo) pasa por acá
+    let ambientOut = null
     let sfxOut = null // todos los efectos pasan por acá
     let noise = null
     let muted = false
@@ -53,6 +61,9 @@
             sfxOut = ac.createGain()
             sfxOut.gain.value = levels.sfx
             sfxOut.connect(master)
+            ambientOut = ac.createGain()
+            ambientOut.gain.value = levels.ambient
+            ambientOut.connect(master)
             // un eco suave para la música: le da aire sin hacerla más fuerte
             musicBus = ac.createGain()
             musicBus.gain.value = VOL.music
@@ -94,7 +105,7 @@
             // ruido blanco de 1 s, reutilizado por pasos, rodada y golpes
             noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate)
             const data = noise.getChannelData(0)
-            for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+            for (let i = 0; i < data.length; i++) data[i] = sfxRandom() * 2 - 1
             loadSamples()
         }
         if (ac.state !== 'running' && !root.document?.hidden) wake()
@@ -112,12 +123,12 @@
         music.start()
     }
 
-    /** Volumen de la música o de los efectos ('music' | 'sfx', de 0 a 1); se aplica al instante y se recuerda. */
+    /** Volumen de música, ambiente o efectos ( de 0 a 1); se aplica al instante y se recuerda. */
     function setLevel(kind, value) {
-        if (!(kind in levels)) return
+        if (!Object.hasOwn(levels, kind)) return
         levels[kind] = Math.min(1, Math.max(0, Number(value) || 0))
         try { root.localStorage?.setItem(LEVELS_KEY, JSON.stringify(levels)) } catch (e) { /* nada */ }
-        const out = kind === 'music' ? musicOut : sfxOut
+        const out = kind === 'music' ? musicOut : kind === 'ambient' ? ambientOut : sfxOut
         if (ac && out) {
             out.gain.cancelScheduledValues(ac.currentTime)
             out.gain.setTargetAtTime(levels[kind], ac.currentTime, 0.03)
@@ -183,7 +194,7 @@
         src.connect(f)
         f.connect(g)
         g.connect(bus)
-        src.start(at, Math.random() * 0.5)
+        src.start(at, sfxRandom() * 0.5)
         src.stop(at + dur + 0.02)
     }
 
@@ -527,7 +538,7 @@
         },
     }
 
-    const TRACKS = { menu: MENU_TRACK, level1: LEVEL1_TRACK, dark: LEVEL1_TRACK, boss: BOSS_TRACK, berserker: BOSS_TRACK, epic: MATCH_TRACK }
+    const TRACKS = { town: { fileOnly: true }, menu: MENU_TRACK, level1: LEVEL1_TRACK, dark: LEVEL1_TRACK, boss: BOSS_TRACK, berserker: BOSS_TRACK, epic: MATCH_TRACK }
 
     // Secuenciador: arma las notas un poquito antes de que suenen (cada 100 ms, 0,4 s hacia adelante).
     // Arranca con el tema del menú; la partida pasa al del nivel ('level1') y, cuando llega el jefe, al del jefe.
@@ -538,7 +549,10 @@
     // encima de cualquiera de ellos cuando al caballero le queda poca vida (music.crisis). Si un archivo no carga,
     // suena el tema propio hecho con Web Audio.
     // vol: un 35% más bajo que al principio (el del nivel, un poco menos, para que se escuchen los efectos).
+    const villageMusic = './assets/music/windmill-village.mp3'
     const SONGS = {
+        // Windmill_Village de PeriTune. Una vuelta continua, unos 9 dB por debajo del lobby.
+        town: { loop: villageMusic, src: villageMusic, vol: 0.16, fadeIn: 0.38 },
         menu: { src: './assets/music/epic.mp3', vol: 0.34 }, // Epic viene ~0,5 dB más baja que las otras
         level1: { loop: './assets/music/prairie3-loop.ogg', src: './assets/music/prairie3.mp3', vol: 0.31 }, // la versión loop oficial (sin intro); ~1 dB más baja que Epic Battle
         // el Paladín Titán del mapa 1: "Epic Battle", la versión loop oficial de PeriTune (se repite sin cortes, con
@@ -555,6 +569,75 @@
         crisis: { src: './assets/music/crisis.mp3', vol: 0.34 },
     }
     const SONG_FADE_S = 1.2
+
+    // Ambiente exclusivo del Pueblo. La música y estos dos bucles tienen
+    // controles distintos. Se decodifican una vez, al entrar por primera vez.
+    const townAir = (() => {
+        const leaves = { file: 'town-leaves.mp3', level: 0.11 }
+        const people = { file: 'town-people.mp3', level: 0.26 }
+        const layers = [leaves, people]
+        let active = false
+
+        function set(layer, value) {
+            if (Math.abs(value - layer.level) < 0.003) return
+            layer.level = value
+            layer.gain?.gain.setTargetAtTime(value, ac.currentTime, 0.32)
+        }
+        function mix(plaza, quiet) {
+            const k = Math.max(0, Math.min(1, plaza))
+            set(leaves, (0.23 - 0.12 * k) * (quiet ? 0.72 : 1))
+            set(people, (0.035 + 0.225 * k) * (quiet ? 0.50 : 1))
+        }
+        async function startLayer(layer) {
+            if (layer.loading || layer.source) return
+            layer.loading = true
+            try {
+                if (!layer.buffer) {
+                    const res = await root.fetch('./assets/sfx/' + layer.file)
+                    if (!res.ok) return
+                    const data = await res.arrayBuffer()
+                    layer.buffer = await new Promise((ok, bad) => {
+                        ac.decodeAudioData(data, ok, bad)?.catch?.(bad)
+                    })
+                }
+                // La descarga puede terminar después de abandonar la plaza.
+                if (!active || layer.source) return
+                const src = ac.createBufferSource(), gain = ac.createGain()
+                src.buffer = layer.buffer
+                src.loop = true
+                src.connect(gain)
+                gain.gain.value = 0
+                gain.connect(ambientOut)
+                gain.gain.setTargetAtTime(layer.level, ac.currentTime, 0.46)
+                src.onended = () => gain.disconnect()
+                src.start(ac.currentTime, layer.offset || 0)
+                layer.start = ac.currentTime - (layer.offset || 0)
+                layer.source = src
+                layer.gain = gain
+            } catch (_) { /* El fallo de una capa no afecta a la otra ni a la música. */ }
+            finally { layer.loading = false }
+        }
+        function enter() {
+            if (active || !ac?.decodeAudioData || !root.fetch) return
+            active = true
+            for (const layer of layers) startLayer(layer)
+        }
+        function leave(pause = false, quick = false) {
+            active = false
+            for (const layer of layers) {
+                if (!pause) layer.offset = 0
+                if (!layer.source) continue
+                const now = ac.currentTime
+                if (pause) layer.offset = (now - layer.start) % layer.buffer.duration
+                layer.gain.gain.cancelScheduledValues(now)
+                layer.gain.gain.setTargetAtTime(0, now, quick ? 0.012 : 0.085)
+                layer.source.stop(now + (pause ? 0 : quick ? 0.07 : 0.5))
+                layer.gain = layer.source = null
+            }
+            if (!pause) mix(1, false)
+        }
+        return { enter, leave, mix }
+    })()
 
     const music = (() => {
         let name = 'menu'
@@ -585,6 +668,8 @@
             }
             return {start: start / sr, end: (start + period) / sr}
         }
+        let invasionPending = false, invasionStarting = false
+        let abyssMix = null
         let crisisOn = false // poca vida: suena Crisis y el tema de siempre queda en pausa donde iba
         const songs = {} // nombre -> { el, gain, failed, pauseAt }
         const songOf = (n) => (SONGS[n] && songs[n] && !songs[n].failed ? songs[n] : null)
@@ -596,23 +681,39 @@
         const onSong = () => Boolean(songOf(name)) || (crisisOn && Boolean(songOf('crisis')))
 
         /** Tema en loop sin cortes (con o sin intro): baja los .ogg, los decodifica y los encadena. Si falla, usa el mp3. */
-        function loopSongReady(n) {
+        function loopSongReady(n, abyssCrisis = false) {
             const gain = ac.createGain()
             gain.gain.value = 0
             gain.connect(musicOut)
-            const song = { gain, failed: false, pauseAt: null, bufs: null, srcs: [], once: SONGS[n].once }
+            const song = { gain, failed: false, pauseAt: null, bufs: null, srcs: [], once: SONGS[n].once, abyssCrisis }
             songs[n] = song
-            const load = (url) => root.fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(url))))
-                .then((data) => new Promise((ok, bad) => { const p = ac.decodeAudioData(data, ok, bad); p?.catch?.(bad) }))
+            if (abyssCrisis && root.AbortController) song.abort = new root.AbortController()
+            const load = (url) => root.fetch(url, song.abort ? {signal: song.abort.signal} : undefined)
+                .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(url))))
+                .then((data) => {
+                    if (songs[n] !== song) throw new Error('carga cancelada')
+                    return new Promise((ok, bad) => { const p = ac.decodeAudioData(data, ok, bad); p?.catch?.(bad) })
+                })
             Promise.all([SONGS[n].intro ? load(SONGS[n].intro) : null, load(SONGS[n].loop || SONGS[n].src)]).then((bufs) => {
+                if (songs[n] !== song) return // la partida que pidió el búfer ya terminó
                 if (n === 'berserker') song.region = joinDuel(bufs[1])
                 song.bufs = bufs
-                if (n === current() && timer && !holds.size) songIn()
-            }).catch(() => {
+                if (abyssCrisis) audioEvent('buffer-ready',n)
+                if (abyssMix) reconcileAbyss()
+                else if (n === current() && timer && !holds.size) songIn()
+                if (n === 'boss') startPreparedInvasion()
+            }).catch(error => {
+                if (songs[n] !== song) return
                 gain.disconnect()
                 songs[n] = null
-                elementSongReady(n) // no se pudo (.ogg no soportado o sin archivo): el mp3 en loop
-                if (n === current() && timer && !holds.size) songIn()
+                elementSongReady(n) // no se pudo decodificar: el mp3 en loop
+                if (abyssCrisis) {
+                    songs[n].abyssCrisis = true // no volver a descargar en cada tick
+                    audioEvent('buffer-fallback',n,error?.name || 'Error')
+                }
+                if (abyssMix) reconcileAbyss()
+                else if (n === current() && timer && !holds.size) songIn()
+                if (n === 'boss') startPreparedInvasion()
             })
             return song
         }
@@ -655,6 +756,16 @@
             } else if (introLeft > 0) b.start(t + introLeft)
             else b.start(t, (pos - (intro ? intro.duration : 0)) % loop.duration)
             song.srcs.push(b)
+            if (!song.once) b.onended = () => {
+                if (!song.srcs.includes(b)) return
+                const position = loopPos(song)
+                song.srcs = []
+                if (abyssMix && songOf(abyssMix.audible) === song && !holds.size && timer) {
+                    song.resumeAt = position
+                    audioEvent('unexpected-end',abyssMix.audible)
+                    startLoopSong(song)
+                }
+            }
         }
 
         /** Por dónde va un tema en loop (segundos desde su principio), para reanudarlo después. */
@@ -685,10 +796,32 @@
         /** Prepara el archivo de un tema (una sola vez) y lo conecta al audio general, así respeta el silencio. */
         function songReady(n) {
             if (!SONGS[n]) return null
+            // Crisis en Abyss usa el AudioContext ya desbloqueado; no depende
+            // de que Android conceda play() a otro elemento durante el combate.
+            if (n === 'crisis' && abyssMix && ac?.decodeAudioData && root.fetch &&
+                !songs[n]?.abyssCrisis && abyssMix.audible !== n) {
+                if (songs[n]) discardCrisis(songs[n])
+                return loopSongReady(n, true)
+            }
             if (songs[n]) return songOf(n)
             if (n === 'berserker') songReady('duelFinale')
             if ((SONGS[n].loop || SONGS[n].once) && ac && ac.decodeAudioData && root.fetch) return loopSongReady(n)
             return elementSongReady(n)
+        }
+
+        function discardCrisis(song) {
+            if (!song || songs.crisis !== song) return
+            delete songs.crisis
+            song.abort?.abort()
+            clearTimeout(song.pauseAt)
+            if (song.srcs?.length) stopLoopSong(song)
+            if (song.el) {
+                song.el.pause()
+                song.el.removeAttribute?.('src')
+                song.el.load?.()
+            }
+            song.gain?.disconnect()
+            song.bufs = null
         }
 
         function elementSongReady(n) {
@@ -705,7 +838,9 @@
                 gain.connect(musicOut)
                 const song = { el, gain, failed: false, pauseAt: null }
                 songs[n] = song
-                el.addEventListener?.('error', () => { song.failed = true }) // sin archivo: vuelve el tema propio
+                el.addEventListener?.('error', () => { if (songs[n] === song) { song.failed = true; abyssMediaEvent(n,'error') } })
+                for (const type of ['playing','waiting','stalled','pause','ended','seeking','seeked'])
+                    el.addEventListener?.(type, () => { if (songs[n] === song) abyssMediaEvent(n,type) })
                 if (SONGS[n].once) el.addEventListener?.('ended', () => {
                     if (defeat && el.ended) defeat.done = true
                 })
@@ -714,20 +849,22 @@
         }
 
         /** Sube el tema en archivo que toca (fundido corto). */
-        function songIn(n = current()) {
+        function songIn(n = current(), mediaPlaying = false) {
             if (holds.size || defeat?.done) return
+            if (n === 'town' && !abyssMix) townAir.enter()
             const song = songReady(n)
-            if (!song) return
+            // El fundido empieza cuando se puede oír el primer cuadro de audio.
+            if (!song || (n === 'town' && song.bufs === null)) return
             clearTimeout(song.pauseAt)
             const t = ac.currentTime
             song.gain.gain.cancelScheduledValues(t)
-            song.gain.gain.setTargetAtTime(SONGS[n].vol * (n === 'berserker' ? duelLevel : 1), t, SONGS[n].once ? 0.006 : 0.2)
+            song.gain.gain.setTargetAtTime(SONGS[n].vol * (n === 'berserker' ? duelLevel : 1), t, SONGS[n].once ? 0.006 : (SONGS[n].fadeIn ?? 0.2))
             if (song.bufs !== undefined) return startLoopSong(song) // intro + loop (si todavía baja, arranca al llegar)
-            try { song.el.play()?.catch?.(() => {}) } catch (e) { /* nada */ }
+            if (!mediaPlaying) try { song.el.play()?.catch?.(() => {}) } catch (e) { /* nada */ }
         }
 
 
-        function songOut(n, fade = true, keep = false) {
+        function songOut(n, fade = true, keep = false, linger = 0) {
             const song = songOf(n)
             if (!song) return
             clearTimeout(song.pauseAt)
@@ -735,21 +872,27 @@
             song.gain.gain.cancelScheduledValues(t)
             song.gain.gain.setTargetAtTime(0, t, fade ? SONG_FADE_S / 3 : 0.02)
             song.pauseAt = setTimeout(() => {
-                if (n === current() && timer) return // volvió a sonar mientras bajaba
+                if (timer && (abyssMix ? n === abyssMix.audible || n === abyssMix.wanted : n === current())) return // volvió a sonar mientras bajaba
                 if (song.bufs !== undefined) {
                     song.resumeAt = keep ? loopPos(song) : 0
-                    return stopLoopSong(song) // sin keep, la próxima vez arranca de nuevo con la intro
+                    stopLoopSong(song) // sin keep, la próxima vez arranca de nuevo con la intro
+                } else {
+                    song.el.pause()
+                    if (!keep) song.el.currentTime = 0 // la próxima vez arranca del principio
                 }
-                song.el.pause()
-                if (!keep) song.el.currentTime = 0 // la próxima vez arranca del principio
-            }, fade ? SONG_FADE_S * 1000 + 200 : 80)
+                if (n === 'crisis' && song.abyssCrisis && !abyssMix) discardCrisis(song)
+            }, fade ? Math.max(linger, SONG_FADE_S * 1000 + 200) : 80)
         }
 
         /** Crisis (poca vida): entra desde su principio y el tema de siempre queda en pausa; al salir, se reanuda. */
         function setCrisis(on) {
-            on = Boolean(on) && name !== 'berserker' && Boolean(SONGS.crisis)
+            on = Boolean(on) && name !== 'berserker' && name !== 'town' && Boolean(SONGS.crisis)
             if (on === crisisOn) return
             crisisOn = on
+            if (abyssMix) {
+                routeAbyss(on ? 'crisis' : name, on ? 'low-hp' : 'hp-recovered')
+                return
+            }
             if (!ac || !timer) return
             if (on) {
                 songOut(name, true, true)
@@ -760,6 +903,247 @@
                 songOut('crisis')
                 songIn(name)
             }
+        }
+
+        // ABYSS: una única máquina de estados para las tres pistas. Separar
+        // selección musical de reproducción confirmada permite mantener el
+        // tema anterior incluso cuando el navegador demora un play().
+        const wall = () => root.performance?.now?.() ?? (ac?.currentTime || 0) * 1000
+        const mediaAt = n => {
+            const s = songOf(n)
+            return s?.el ? s.el.currentTime || 0 : s?.srcs?.length ? loopPos(s) : s?.resumeAt || 0
+        }
+        function audioEvent(event, n, detail = '') {
+            const a = abyssMix
+            if (!a) return
+            if (a.events.length >= 160) { a.events.shift(); a.dropped++ }
+            a.events.push({ at: Math.max(0, (wall()-a.at)/1000), event, track: n, position: mediaAt(n), detail })
+        }
+        function abyssMediaEvent(n,type) {
+            const a = abyssMix
+            if (!a || !a.touched.has(n)) return
+            const song = songOf(n), el = song?.el
+            if (['playing','waiting','stalled','pause','ended','error'].includes(type))
+                audioEvent(type,n,el ? 'ready='+el.readyState : '')
+            // Si el elemento se quedó esperando, no calificarlo como listo
+            // hasta que vuelva a tener cuadros de audio para reproducir.
+            if (type === 'playing' || type === 'seeked') {
+                if (type === 'playing') a.waiting.delete(n)
+                if (n === a.wanted && !a.attempt) reconcileAbyss()
+            }
+            if (type === 'waiting') a.waiting.add(n)
+        }
+        function quietPending(a,n) {
+            if (!n || n === a.audible) return
+            const song = songOf(n)
+            if (!song) return
+            clearTimeout(song.pauseAt)
+            song.gain.gain.cancelScheduledValues(ac.currentTime)
+            song.gain.gain.setTargetAtTime(0, ac.currentTime, .02)
+            if (song.el) song.el.pause()
+            else if (song.srcs?.length) stopLoopSong(song)
+        }
+        function routeAbyss(n, why) {
+            const a = abyssMix
+            if (!a || a.wanted === n) return
+            const prior = a.wanted
+            a.wanted = n
+            a.attempt = null
+            a.retryAt = 0
+            a.touched.add(n)
+            audioEvent('request',n,why)
+            if (prior && prior !== a.audible) quietPending(a,prior)
+            if (a.audible === n) { if (!holds.size) songIn(n, !!songOf(n)?.el && !songOf(n).el.paused) }
+            else reconcileAbyss()
+        }
+        function reconcileAbyss() {
+            const a = abyssMix
+            if (!a || !timer || holds.size || ac.state !== 'running' || a.attempt || a.wanted === a.audible || wall() < a.retryAt) return
+            const n = a.wanted, song = songReady(n)
+            if (!song) {
+                if (!a.failed.has(n)) { a.failed.add(n); audioEvent('unavailable',n) }
+                return
+            }
+            if (song.bufs === null) return
+            clearTimeout(song.pauseAt)
+            // Nunca apagar el que está sonando por una solicitud no confirmada.
+            const attempt = { n, at: wall() }
+            a.attempt = attempt
+            const commit = () => {
+                if (abyssMix !== a || a.attempt !== attempt || a.wanted !== n || holds.size || !timer) {
+                    if (abyssMix === a && holds.size) song.el?.pause()
+                    else if ((!abyssMix || ![abyssMix.wanted,abyssMix.audible].includes(n)) && current() !== n)
+                        quietPending(a,n)
+                    return
+                }
+                a.attempt = null
+                if (ac.state !== 'running' || song.el && (song.el.paused || (Number.isFinite(song.el.readyState) && song.el.readyState < 2))) {
+                    a.retryAt = wall()+600
+                    audioEvent('not-ready',n)
+                    return
+                }
+                const was = a.audible
+                a.audible = n
+                a.backup = was
+                a.probe = null
+                a.waiting.delete(n)
+                songIn(n, !!song.el)
+                if (was && was !== n) songOut(was,true,was === a.base,3500)
+                audioEvent('switch',n,'from='+was)
+            }
+            const failed = (error) => {
+                if (abyssMix !== a || a.attempt !== attempt) return
+                a.attempt = null
+                a.retryAt = wall()+1500
+                audioEvent('play-rejected',n,error?.name || 'Error')
+            }
+            if (!song.el) { commit(); return }
+            try {
+                const playing = song.el.play()
+                if (playing?.then) playing.then(commit,failed)
+                else commit()
+            } catch (error) { failed(error) }
+        }
+        function tickAbyss() {
+            const a = abyssMix
+            if (!a || holds.size) return
+            const now = wall()
+            if (a.context !== ac.state) {
+                a.context = ac.state
+                audioEvent('context',a.audible,ac.state)
+            }
+            if (ac.state === 'suspended' && !root.document?.hidden && now >= a.wakeAt) {
+                a.wakeAt = now+1500
+                wake()
+            }
+            // Preparar Crisis fuera de los primeros segundos de partida.
+            if (!a.crisisPrepared && now-a.at>=8000) {
+                a.crisisPrepared = true
+                songReady('crisis')
+            }
+            if (a.attempt && now-a.attempt.at>=6000) {
+                audioEvent('play-timeout',a.attempt.n)
+                quietPending(a,a.attempt.n)
+                a.attempt = null
+                a.retryAt = now+1500
+            }
+            const currentSong = songOf(a.audible), el = currentSong?.el
+            const buffer=currentSong?.bufs?.[1]
+            if (buffer && currentSong.srcs.length && buffer.duration>0) {
+                const index=Math.floor(loopPos(currentSong)/buffer.duration)
+                if (a.loopProbe?.song===currentSong && index>a.loopProbe.index)
+                    audioEvent('loop',a.audible,'#'+index)
+                a.loopProbe={song:currentSong,index}
+            } else a.loopProbe=null
+            if (!currentSong && a.backup && songOf(a.backup)?.bufs) {
+                const failed=a.audible
+                a.audible=a.backup
+                songIn(a.audible)
+                audioEvent('bridge',a.audible,'unavailable='+failed)
+            }
+            // Un play() confirmado puede volver a perder datos. Detectar
+            // reloj detenido (no un único frame) y mantener un bucle de
+            // respaldo si lo tenemos decodificado.
+            if (el && a.audible === a.wanted && ac.state === 'running') {
+                const pos = el.currentTime
+                if (!a.probe || Math.abs(pos-a.probe.pos)>.015) {
+                    a.probe = {pos,at:now,reported:false}
+                } else if (now-a.probe.at>=900 && !a.probe.reported) {
+                    a.probe.reported = true
+                    audioEvent('clock-stall',a.audible,'ready='+el.readyState+' paused='+el.paused)
+                    const backup = songOf(a.backup)
+                    if (backup?.bufs && a.backup !== a.audible) {
+                        const stalled = a.audible
+                        a.audible = a.backup
+                        songIn(a.audible)
+                        songOut(stalled,true,true)
+                        a.retryAt=now+1000
+                        audioEvent('bridge',a.audible,'waiting='+stalled)
+                    } else if (el.paused) {
+                        try { el.play()?.catch?.(()=>{}) } catch (_) {}
+                    }
+                }
+            } else a.probe = null
+            reconcileAbyss()
+        }
+        function enterAbyss(base) {
+            if (!TRACKS[base]) return
+            if (!ac) { api.play(base); return }
+            if (abyssMix) leaveAbyss()
+            const was = current()
+            if (name === 'town') townAir.leave()
+            if (defeat) { cutDuelSong('duelFinale'); defeat = null }
+            invasionPending = false
+            crisisOn = false
+            name=base; track=TRACKS[base]; step=0
+            abyssMix = { base, wanted:null, audible:was, backup:null, attempt:null, at:wall(), retryAt:0,
+                wakeAt:0, context:ac.state, crisisPrepared:false, probe:null, events:[], dropped:0,
+                touched:new Set([was]), failed:new Set(), waiting:new Set() }
+            audioEvent('start',was,ac.state)
+            routeAbyss(base,'map')
+        }
+        function pauseAbyss(a) {
+            a.attempt = null
+            a.probe = null
+            for (const n of a.touched) {
+                const s = songOf(n)
+                if (!s) continue
+                clearTimeout(s.pauseAt)
+                if (s.el) s.el.pause()
+                else if (s.srcs?.length) {
+                    s.resumeAt = n===a.audible || n===a.base ? loopPos(s) : 0
+                    stopLoopSong(s)
+                }
+                if (n !== a.audible) {
+                    s.gain.gain.cancelScheduledValues(ac.currentTime)
+                    s.gain.gain.setTargetAtTime(0,ac.currentTime,.02)
+                }
+            }
+        }
+        function leaveAbyss() {
+            const a = abyssMix
+            if (!a) return false
+            a.attempt = null
+            abyssMix = null
+            const audible = a.audible
+            for (const n of a.touched) if (n !== audible) {
+                quietPending(a,n)
+                const song=songOf(n)
+                if (song?.el) try { song.el.currentTime=0 } catch (_) {}
+                if (song) song.resumeAt=0
+            }
+            // Liberar la pista preparada al regreso. Si está sonando, songOut
+            // la libera al terminar su fundido, sin interrumpir la transición.
+            if (audible !== 'crisis' && songs.crisis?.abyssCrisis) discardCrisis(songs.crisis)
+            name = audible || a.base
+            track = TRACKS[name] || TRACKS[a.base]
+            crisisOn = false
+            return true
+        }
+
+        // La invasión tiene prioridad musical. Si el decodificador todavía
+        // trabaja, conservar el tema del mapa hasta tener el bucle listo.
+        function startPreparedInvasion() {
+            if (!invasionPending || invasionStarting || !timer || holds.size) return
+            const song = songReady('boss')
+            if (!song || song.bufs === null) return
+            if (!song.el) {
+                if (song.bufs) api.play('boss')
+                return
+            }
+            // Alternativa MP3: no quitar Abyss hasta que play() confirme
+            // reproducción, incluso con red lenta o política de autoplay.
+            invasionStarting = true
+            const finish = () => {
+                invasionStarting = false
+                if (invasionPending && timer && !holds.size) api.play('boss')
+                else if (current() !== 'boss' || holds.size) song.el.pause()
+            }
+            try {
+                const started = song.el.play()
+                if (started?.then) started.then(finish, () => { invasionStarting = false })
+                else finish()
+            } catch (_) { invasionStarting = false }
         }
 
         // Respaldo para navegadores sin decodificación Web Audio. El pequeño
@@ -778,12 +1162,13 @@
             song.lastAt = song.el.currentTime
         }
         function schedule() {
+            if (abyssMix) { tickAbyss(); return }
             if (defeat) return
             if (current() === 'berserker') {
                 if (!holds.size && songOf(name)?.el) checkDuelElement(songOf(name))
                 return // Sin pista disponible, el duelo usa su reloj sin música de sustitución.
             }
-            if (!ac || holds.size || onSong()) return // con un tema en archivo sonando, el secuenciador espera
+            if (!ac || holds.size || onSong() || track.fileOnly) return // con un tema en archivo sonando, el secuenciador espera
             if (next < ac.currentTime) next = ac.currentTime + 0.05
             const SIXTEENTH = 60 / track.bpm / 4
             while (next < ac.currentTime + 0.4) {
@@ -793,18 +1178,26 @@
             }
         }
 
-        return {
+        const api = {
 
             hold(reason, enabled) {
                 const wasHeld = holds.size > 0
                 if (enabled) holds.add(reason)
                 else holds.delete(reason)
                 if (!timer || wasHeld === Boolean(holds.size)) return
+                if (abyssMix) {
+                    audioEvent(holds.size?'hold':'resume',abyssMix.audible,reason)
+                    if (holds.size) pauseAbyss(abyssMix)
+                    else { songIn(abyssMix.audible); reconcileAbyss() }
+                    return
+                }
                 if (!holds.size) {
                     next = ac.currentTime + 0.05
                     songIn()
+                    startPreparedInvasion()
                     return
                 }
+                if (name === 'town') townAir.leave(true)
                 const song = songOf(current())
                 if (song?.el) song.el.pause()
                 if (song?.srcs?.length) {
@@ -820,6 +1213,9 @@
                 timer = setInterval(schedule, 100)
             },
             stop() {
+                leaveAbyss()
+                invasionPending = false
+                if (name === 'town') townAir.leave()
                 clearInterval(timer)
                 timer = null
                 if (defeat) {
@@ -827,11 +1223,20 @@
                     cutDuelSong('duelFinale')
                 } else songOut(current(), false)
             },
-            /** Cambia de tema ('menu', 'level1', 'dark', 'boss' o 'epic'); el nuevo arranca desde el principio. */
+            /** Cambia de tema ('menu', 'town', 'level1', 'dark', 'boss' o 'epic'); el nuevo arranca desde el principio. */
             play(to) {
+                invasionPending = false
                 const want = TRACKS[to]
-                if (!want || to === name) return
-                if (crisisOn && to !== 'menu') {
+                if (!want) return
+                if (abyssMix && (to === abyssMix.base || to === 'boss')) {
+                    name = to; track = want; step=0
+                    crisisOn = false
+                    routeAbyss(to,to === 'boss'?'invasion':'after-invasion')
+                    return
+                }
+                const leftAbyss = leaveAbyss()
+                if (to === name) { if (leftAbyss && timer) songIn(); return }
+                if (crisisOn && to !== 'menu' && to !== 'town') {
 
                     name = to
                     track = want
@@ -846,6 +1251,7 @@
                     if (old?.el) try { old.el.currentTime = 0 } catch (e) { /* nada */ }
                 }
                 const was = name
+                if (was === 'town') townAir.leave(false, to === 'berserker')
                 const leaving = onSong()
                 name = to
                 track = want
@@ -854,14 +1260,36 @@
                 if (defeat) {
                     cutDuelSong('duelFinale')
                     defeat = null
-                } else if (leaving) songOut(was)
+                } else if (leaving) {
+                    // El primer golpe del duelo no debe compartir música con la plaza.
+                    songOut(was, !(was === 'town' && to === 'berserker'))
+                }
                 if (timer) songIn()
             },
             intensity(k) { mood.intensity = Math.max(0, Math.min(1, k || 0)) },
             /** Poca vida: music.crisis(true) pone Crisis (desde el principio) y music.crisis(false) vuelve al tema de antes. */
             crisis: setCrisis,
             get inCrisis() { return crisisOn },
-            get crisisTime() { return crisisOn ? (songOf('crisis')?.el?.currentTime || 0) : 0 },
+            get crisisTime() { return crisisOn && (!abyssMix || abyssMix.audible === 'crisis') ? mediaAt('crisis') : 0 },
+            enterAbyss,
+            get abyssDiagnostics() {
+                const a=abyssMix
+                return a ? { wanted:a.wanted, audible:a.audible, context:ac.state, dropped:a.dropped, events:a.events.slice() } : null
+            },
+            prepareInvasion() {
+                if (ac) songReady('boss')
+            },
+            beginInvasion() {
+                if (!ac) return
+                if (abyssMix) {
+                    name='boss'; track=TRACKS.boss; step=0; crisisOn=false
+                    routeAbyss('boss','invasion')
+                    return
+                }
+                setCrisis(false)
+                invasionPending = true
+                startPreparedInvasion()
+            },
             prepareDuel() {
                 if (ac) songReady('berserker')
             },
@@ -910,6 +1338,7 @@
             get track() { return name },
             get playing() { return Boolean(timer) },
         }
+        return api
     })()
 
     // ---------- efectos ----------
@@ -935,6 +1364,9 @@
     // lo puede abrir) suena la versión sintetizada de siempre.
     const SFX = './assets/sfx/'
     const SAMPLES = {
+        // Compuerta ancestral: dos efectos cortos, precargados con el mezclador.
+        gateClose: { src: ['gate-stone-close.mp3'], vol: 0.52 },
+        gateOpen: { src: ['gate-stone-open.mp3'], vol: 0.48 },
         levelUp: { src: './assets/sfx/level-up.mp3', vol: 0.5 },
 
         ascension: { src: './assets/sfx/ascension.mp3?v=3818', vol: 1.20 },
@@ -993,7 +1425,7 @@
         const bufs = samples[n]?.bufs
         if (!bufs?.length) return false
         const src = ac.createBufferSource()
-        src.buffer = bufs[Math.floor(Math.random() * bufs.length)]
+        src.buffer = bufs[Math.floor(sfxRandom() * bufs.length)]
         if (src.playbackRate && rate !== 1) src.playbackRate.value = rate
         const g = ac.createGain()
         g.gain.value = SAMPLES[n].vol * vol
@@ -1005,7 +1437,35 @@
 
     /** Un efecto en archivo con un poco de variación de tono; si no está, fallback(t). */
     function sample(n, t, fallback, spread = 0.06) {
-        if (!playSample(n, t, { rate: 1 - spread + Math.random() * spread * 2 })) fallback(t)
+        if (!playSample(n, t, { rate: 1 - spread + sfxRandom() * spread * 2 })) fallback(t)
+    }
+
+    /** Una sola fuente por hoja animada (no por cada mitad). No difiere el cambio de escena. */
+    function gateMotion(closing, durationMs) {
+        if (!ac || muted || ac.state !== 'running' || !levels.sfx || root.document?.hidden || !sfxBus) return
+        const name = closing ? 'gateClose' : 'gateOpen'
+        const buf = samples[name]?.bufs?.[0]
+        if (!buf || !(durationMs > 0)) return // si falta el archivo, nunca retrasar la compuerta
+        const src = ac.createBufferSource(), gain = ac.createGain()
+        src.buffer = buf
+        src.playbackRate.value = buf.duration / (durationMs / 1000)
+        gain.gain.value = SAMPLES[name].vol
+        src.connect(gain)
+        gain.connect(sfxBus)
+        let ended = false
+        const cleanup = () => {
+            if (ended) return
+            ended = true
+            src.disconnect()
+            gain.disconnect()
+        }
+        src.onended = cleanup
+        try { src.start(ac.currentTime) } catch (_) { cleanup(); return }
+        return () => {
+            if (ended) return
+            try { src.stop() } catch (_) {}
+            cleanup()
+        }
     }
 
     // ---------- muerte de los bichos ----------
@@ -1089,7 +1549,7 @@
         if (!boss && (deathEnds.length >= DEATH.voices || (t - lastDeath) * 1000 < DEATH.gapMs)) return false
         lastDeath = t
         const v = DEATH.vol * (boss ? 1 : 1 / Math.sqrt(1 + deathEnds.length)) // con varias sonando, cada una más bajito
-        const k = boss ? 1 : 0.9 + Math.random() * 0.22 // variación de tono
+        const k = boss ? 1 : 0.9 + sfxRandom() * 0.22 // variación de tono
         // primero el sonido en archivo (con más cuerpo); si no bajó todavía, el sintetizado
         const big = kind === 'rat' && opts.big
         const file = { rat: big ? 'deathRatBig' : 'deathRat', bat: 'deathBat', slime: 'deathSlime', mimic: 'deathMimic', boss: 'deathBoss' }[kind] || 'deathRat'
@@ -1226,7 +1686,7 @@
          */
         swing() {
             return play('swing', 90, (t) => sample('swing', t, (t) => {
-                const k = 0.9 + Math.random() * 0.2 // cada espadazo suena un poco distinto
+                const k = 0.9 + sfxRandom() * 0.2 // cada espadazo suena un poco distinto
                 hiss(sfxBus, { at: t, dur: 0.09, vol: 0.34, freq: 500 * k, freqTo: 3800 * k, q: 2.2 })
                 hiss(sfxBus, { at: t + 0.07, dur: 0.13, vol: 0.22, freq: 3800 * k, freqTo: 700 * k, q: 1.6 })
                 ring(t + 0.01, [2350 * k, 3720 * k, 5180 * k], 0.32, 0.05)
@@ -1246,7 +1706,7 @@
         /** Espadas de luz que cortan: un "tsing" cristalino corto (bajito, porque suenan seguido). */
         blade() {
             return play('blade', 120, (t) => {
-                const k = 0.95 + Math.random() * 0.1
+                const k = 0.95 + sfxRandom() * 0.1
                 ring(t, [2960 * k, 4440 * k], 0.22, 0.05)
                 hiss(sfxBus, { at: t, dur: 0.05, vol: 0.12, type: 'highpass', freq: 4000 })
             })
@@ -1303,7 +1763,7 @@
         /** Rata eliminada: un chillido cortito que cae y un golpecito. */
         pop() {
             return play('pop', 80, (t) => {
-                const k = 0.9 + Math.random() * 0.25
+                const k = 0.9 + sfxRandom() * 0.25
                 tone(sfxBus, { type: 'triangle', freq: 1500 * k, slideTo: 700 * k, at: t, dur: 0.08, vol: 0.09, filter: 4000 })
                 hiss(sfxBus, { at: t + 0.02, dur: 0.06, vol: 0.16, type: 'lowpass', freq: 1500, freqTo: 300 })
             })
@@ -1312,7 +1772,7 @@
         /** Rata golpeada que sigue viva: un chillido agudo y cortito (cada una con su tono). */
         squeak() {
             return play('squeak', 110, (t) => {
-                const f = 2000 + Math.random() * 900
+                const f = 2000 + sfxRandom() * 900
                 tone(sfxBus, { type: 'triangle', freq: f, slideTo: f * 1.35, at: t, dur: 0.05, vol: 0.09, attack: 0.004, filter: 6000 })
                 tone(sfxBus, { type: 'triangle', freq: f * 1.2, slideTo: f * 0.9, at: t + 0.045, dur: 0.06, vol: 0.07, attack: 0.004, filter: 6000 })
             })
@@ -1359,9 +1819,9 @@
             return play('chitter', 500, (t) => {
                 const n = 2 + Math.round(k * 3)
                 for (let i = 0; i < n; i++) {
-                    const at = t + Math.random() * 0.35
-                    const f = 2600 + Math.random() * 1600
-                    tone(sfxBus, { type: 'triangle', freq: f, slideTo: f * (0.8 + Math.random() * 0.5), at, dur: 0.03 + Math.random() * 0.03, vol: 0.025 + 0.04 * k, attack: 0.003, filter: 7000 })
+                    const at = t + sfxRandom() * 0.35
+                    const f = 2600 + sfxRandom() * 1600
+                    tone(sfxBus, { type: 'triangle', freq: f, slideTo: f * (0.8 + sfxRandom() * 0.5), at, dur: 0.03 + sfxRandom() * 0.03, vol: 0.025 + 0.04 * k, attack: 0.003, filter: 7000 })
                 }
                 hiss(sfxBus, { at: t, dur: 0.25, vol: 0.04 + 0.06 * k, type: 'highpass', freq: 3500 }) // patitas sobre el piso
             })
@@ -1439,6 +1899,8 @@
 
     root.Sound = {
         ...sfx,
+        townMix: townAir.mix,
+        gateMotion,
         heartHit(strength, second) {
             if (!ac || muted || ac.state !== 'running' || !sfxBus || !levels.sfx || root.document?.hidden) return
             const at = ac.currentTime
@@ -1456,7 +1918,7 @@
         setLevel,
         get levels() { return { ...levels } },
         toggle: () => setMuted(!muted),
-        onChange: (fn) => listeners.add(fn),
+        onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn) },
         get ready() { return Boolean(ac) && ac.state === 'running' },
         music,
         VOL,

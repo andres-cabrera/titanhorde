@@ -1,0 +1,80 @@
+/* Fundidos solo de presentación. El cambio de foco y el inicio del combate son inmediatos. */
+@keyframes th-reveal { from { opacity: 0 } to { opacity: 1 } }
+@keyframes th-lift { from { translate: 0 5px } to { translate: 0 0 } }
+@keyframes th-curtain { from { opacity: .45 } to { opacity: 0 } }
+
+@media (prefers-reduced-motion: no-preference) {
+    /* El diálogo del Pueblo ocupa la pantalla entera. El lobby permanece debajo. */
+    #town[open] { animation: th-reveal 340ms ease-in-out }
+    #town[open]::backdrop { animation: th-reveal 340ms ease-in-out }
+    #town .v-veil:not([hidden]), #town .v-say:not([hidden]) {
+        animation: th-reveal 150ms ease-out;
+    }
+
+    /* Evitar transform en el lobby, que contiene ventanas de posición fija. */
+    #select-mode.is-active { animation: th-reveal 245ms ease-out }
+    .howto[open] > .howto-panel, .nick-dialog:not([hidden]),
+    .lang-list:not([hidden]), :is(#options, #match-end):not([hidden]),
+    :is(#maintenance-modal, #demo-picker, #abc-viewer, #duel-report)[open],
+    :is(#maintenance-modal, #demo-picker, #abc-viewer, #duel-report)[open]::backdrop {
+        animation: th-reveal 155ms ease-out;
+    }
+    .howto[open] .howto-box, .nick-dialog:not([hidden]) > .nick-box,
+    :is(#options, #match-end):not([hidden]) > .gear-pick-box {
+        animation: th-lift 155ms ease-out;
+    }
+
+    /* Se ve el mapa desde el primer cuadro. La cortina no captura toques. */
+    body.in-game #see-map.is-active::after {
+        content: "";
+        pointer-events: none;
+        position: fixed;
+        inset: 0;
+        z-index: 35;
+        background: #170f20;
+        opacity: 0;
+        animation: th-curtain 150ms ease-out;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .screen.is-active { animation: none }
+}
+
+/* Dos hojas verticales de la compuerta. Cada mitad lleva la misma insignia
+   (recortada por su propia hoja), de modo que el logo se ensambla al cerrar. */
+.th-gate {
+    position:fixed;inset:0;z-index:2147483646;overflow:hidden;pointer-events:none;
+    --seal-size:clamp(132px,36vmin,224px)
+}
+.th-gate-closing {pointer-events:auto;touch-action:none}
+.th-gate-leaf {
+    position:absolute;inset-inline:0;height:50.1%;overflow:hidden;box-sizing:border-box;
+    background:
+      linear-gradient(90deg,#100b17 0%,transparent 13%,transparent 87%,#100b17 100%),
+      repeating-linear-gradient(90deg,#211a29 0 2px,#4d3438 2px 5px,#39262f 5px 37px,#291d28 37px 42px);
+    box-shadow:inset 0 0 0 2px #b18050,inset 0 0 0 6px #211523,inset 0 0 0 8px #75503c;
+    will-change:transform
+}
+.th-gate-top {top:0;transform:translateY(-101%)}
+.th-gate-bottom {bottom:0;transform:translateY(101%)}
+.th-gate-leaf::before,.th-gate-leaf::after {
+    content:'';position:absolute;left:0;right:0;height:10px;border-block:2px solid #ad8052;
+    background:repeating-linear-gradient(90deg,#2a202d 0 22px,#d4a85f 22px 25px,#281d28 25px 50px)
+}
+.th-gate-leaf::before {top:20%}
+.th-gate-leaf::after {bottom:20%}
+.th-gate-top::after {bottom:1px}
+.th-gate-bottom::before {top:1px}
+.th-gate-seal {
+    position:absolute;left:50%;width:var(--seal-size);height:var(--seal-size);
+    transform:translate(-50%,-50%);border-radius:50%;
+    background:#100717 url('./assets/ui/titan-gate.webp') center/100% no-repeat;
+    box-shadow:0 0 0 3px #201520,0 0 0 5px #93613f;z-index:2;
+}
+.th-gate-top .th-gate-seal {top:calc(100% - .1vh)}
+.th-gate-bottom .th-gate-seal {top:.1vh}
+html.th-has-gate #town[open],html.th-has-gate #town[open]::backdrop {
+    animation:none;
+}
+@media (prefers-reduced-motion: reduce) {.th-gate {display:none}}

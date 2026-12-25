@@ -648,11 +648,11 @@ test('sound: an original epic theme and effects made with Web Audio, starting on
   assert.match(audio, /elementSongReady\(n\) \/\/ no se pudo/, 'falls back to the mp3');
   assert.match(audio, /dark: \{ src: '\.\/assets\/music\/battlefield4\.mp3'/, 'darkness map song: BattleField4 by PeriTune');
   assert.match(audio, /crisis: \{ src: '\.\/assets\/music\/crisis\.mp3'/, 'low-HP song: Crisis by PeriTune');
-  assert.deepEqual(fs.readdirSync(path.join(__dirname, '../public/assets/music')).sort(), ['battlefield4.mp3', 'crisis.mp3', 'epic-battle-loop.ogg', 'epic-battle.mp3', 'epic.mp3', 'gothic-dark-intro.ogg', 'gothic-dark-loop.ogg', 'gothic-dark.mp3', 'just-a-little-longer-finale.mp3', 'just-a-little-longer.mp3', 'prairie3-loop.ogg', 'prairie3.mp3'], 'only the licensed songs');
+  assert.deepEqual(fs.readdirSync(path.join(__dirname, '../public/assets/music')).sort(), ['battlefield4.mp3', 'crisis.mp3', 'epic-battle-loop.ogg', 'epic-battle.mp3', 'epic.mp3', 'gothic-dark-intro.ogg', 'gothic-dark-loop.ogg', 'gothic-dark.mp3', 'just-a-little-longer-finale.mp3', 'just-a-little-longer.mp3', 'prairie3-loop.ogg', 'prairie3.mp3', 'windmill-village.mp3'], 'only the licensed songs');
   // efectos: level-up (Universfield, Pixabay), los del 400 Sounds Pack (CC0) y los propios de scripts/build-sfx.py
-  const sfxFiles = ['ascension.mp3', 'bite.mp3', 'clone-death.mp3', 'curse.mp3', 'dash.mp3', 'death-bat.mp3', 'death-boss.mp3', 'death-mimic.mp3', 'death-rat-1.mp3', 'death-rat-2.mp3', 'death-rat-3.mp3', 'death-rat-big-1.mp3', 'death-rat-big-2.mp3', 'death-slime.mp3', 'gem-soft.mp3', 'gem.mp3', 'harsh-thud.mp3', 'hit-1.mp3', 'hit-2.mp3', 'hit-3.mp3', 'level-up-sting.mp3', 'level-up.mp3', 'roll.mp3', 'sword-clash-1.mp3', 'sword-clash-2.mp3', 'sword-light.mp3', 'sword-slice.mp3', 'sword-unsheath.mp3', 'titan-charge.mp3', 'titan-cry.mp3', 'titan-slash.mp3', 'titan-voice.mp3', 'titan-warning.mp3', 'titan-wave.mp3', 'ult-spin.mp3', 'ultimate.mp3', 'weapon-equip.mp3', 'weapon-upgrade.mp3'];
-  const songFiles = ['battlefield4.mp3', 'crisis.mp3', 'epic-battle-loop.ogg', 'epic-battle.mp3', 'epic.mp3', 'gothic-dark-intro.ogg', 'gothic-dark-loop.ogg', 'gothic-dark.mp3', 'just-a-little-longer-finale.mp3', 'just-a-little-longer.mp3', 'prairie3-loop.ogg', 'prairie3.mp3', ...sfxFiles];
-  assert.deepEqual(fs.readdirSync(path.join(__dirname, '../public/assets/sfx')).sort(), sfxFiles, 'only the licensed or self-made sound effects');
+  const sfxFiles = ['gate-stone-close.mp3', 'gate-stone-open.mp3', 'town-leaves.mp3', 'town-people.mp3', 'ascension.mp3', 'bite.mp3', 'clone-death.mp3', 'curse.mp3', 'dash.mp3', 'death-bat.mp3', 'death-boss.mp3', 'death-mimic.mp3', 'death-rat-1.mp3', 'death-rat-2.mp3', 'death-rat-3.mp3', 'death-rat-big-1.mp3', 'death-rat-big-2.mp3', 'death-slime.mp3', 'gem-soft.mp3', 'gem.mp3', 'harsh-thud.mp3', 'hit-1.mp3', 'hit-2.mp3', 'hit-3.mp3', 'level-up-sting.mp3', 'level-up.mp3', 'roll.mp3', 'sword-clash-1.mp3', 'sword-clash-2.mp3', 'sword-light.mp3', 'sword-slice.mp3', 'sword-unsheath.mp3', 'titan-charge.mp3', 'titan-cry.mp3', 'titan-slash.mp3', 'titan-voice.mp3', 'titan-warning.mp3', 'titan-wave.mp3', 'ult-spin.mp3', 'ultimate.mp3', 'weapon-equip.mp3', 'weapon-upgrade.mp3'];
+  const songFiles = ['battlefield4.mp3', 'crisis.mp3', 'epic-battle-loop.ogg', 'epic-battle.mp3', 'epic.mp3', 'gothic-dark-intro.ogg', 'gothic-dark-loop.ogg', 'gothic-dark.mp3', 'just-a-little-longer-finale.mp3', 'just-a-little-longer.mp3', 'prairie3-loop.ogg', 'prairie3.mp3', 'windmill-village.mp3', ...sfxFiles];
+  assert.deepEqual(fs.readdirSync(path.join(__dirname, '../public/assets/sfx')).sort(), sfxFiles.sort(), 'only the licensed or self-made sound effects');
   for (const [, file] of audio.matchAll(/'[^']*?([\w-]+\.(?:mp3|ogg|wav|m4a))(?:\?v=\d+)?'/g)) assert.ok(songFiles.includes(file), `no other audio files (${file})`);
   for (const fx of ['swing', 'slash', 'blade', 'thunder', 'squeak', 'bite', 'chitter', 'ratHiss']) assert.match(audio, new RegExp(`\\b${fx}\\([^)]*\\) \\{`), `sound effect: ${fx}`);
   assert.match(CLIENT, /sound\?\.slash\?\.\(Boolean\(e\.boss\)\)/, 'the sword sounds when it lands (steel on steel against the Titan)');
@@ -685,12 +685,12 @@ test('sound: an original epic theme and effects made with Web Audio, starting on
   assert.match(audio, /const MENU_TRACK = /, 'an original rock theme for the menu');
   assert.match(audio, /const BPM = 152/, 'the menu theme is faster');
   assert.match(audio, /createWaveShaper/, 'distorted guitar');
-  assert.match(audio, /const TRACKS = \{ menu: MENU_TRACK, level1: LEVEL1_TRACK, dark: LEVEL1_TRACK, boss: BOSS_TRACK, berserker: BOSS_TRACK, epic: MATCH_TRACK \}/);
+  assert.match(audio, /const TRACKS = \{ town: \{ fileOnly: true \}, menu: MENU_TRACK, level1: LEVEL1_TRACK, dark: LEVEL1_TRACK, boss: BOSS_TRACK, berserker: BOSS_TRACK, epic: MATCH_TRACK \}/);
   assert.match(audio, /berserker: \{ src: '\.\/assets\/music\/just-a-little-longer\.mp3\?v=\d+'/);
   assert.match(audio, /duelFinale: \{ src: '\.\/assets\/music\/just-a-little-longer-finale\.mp3', vol: [\d.]+, once: true \}/);
   assert.match(CLIENT, /music\?\.play\?\.\('berserker'\)/);
   assert.match(audio, /const BPM = 144/, 'an original level 1 theme');
-  assert.match(CLIENT, /sound\?\.music\?\.play\?\.\(themeOf\(demo \? DEMO\.map : LEVEL_1\.map\) === 'SHADOW' \? 'dark' : 'level1'\)/, 'the match switches to the map theme');
+  assert.match(CLIENT, /const musicTheme=themeOf\(demo \? DEMO\.map : LEVEL_1\.map\) === 'SHADOW' \? 'dark' : 'level1'/, 'the match selects the map theme');
   assert.match(CLIENT, /sound\?\.music\?\.play\?\.\('boss'\)/, 'the boss has its own theme');
   assert.match(CLIENT, /sound\?\.music\?\.intensity\?\.\(elapsed \/ MATCH\.bossAt\)/, 'the level theme builds up with the minutes');
   for (const fx of ['step', 'shot', 'ultimate', 'roll', 'hurt', 'parry']) assert.match(audio, new RegExp(`\\n        ${fx}\\(`), fx);
@@ -703,7 +703,7 @@ test('controls: Space is the ultimate and there is no parry anymore', () => {
   assert.doesNotMatch(html, /id="parry-button"/);
   // Controles y explosión del clon en la preparación del duelo.
   assert.match(html, /Espacio.*[\s\S]*?clon pelea 4,5.*explosión/);
-  assert.match(CLIENT, /if \(isSpace\(e\) && inArena\(\) && !state\.choice\) \{\n\s+e\.preventDefault\(\)\n\s+if \(!e\.repeat\) useUltimate\(\)/);
+  assert.match(CLIENT, /if \(isSpace\(e\) && inArena\(\) && !state\.choice\) \{\n\s+e\.preventDefault\(\)\n\s+if \(!e\.repeat\) controlAt\(e, useUltimate\)/);
   assert.doesNotMatch(CLIENT, /const PARRY = /);
 });
 
@@ -881,7 +881,7 @@ test('Praderas se inicia desde el lobby y el antiguo selector de niveles permane
   for (const card of cards.slice(1)) assert.doesNotMatch(card, /data-level-start/);
   assert.match(cards[4], /data-level-thumb="DARK"[\s\S]*level\.final\.name/);
   assert.match(html, /id="lobby-stage" class="mode-card" data-mode="single" type="button">/);
-  assert.match(js, /btn\.id === 'lobby-stage' \|\| \['berserker','berserker-auto','demoplay','demo'\]\.includes\(btn\.dataset\.mode\)\) \{\s+btn\.addEventListener\('click',\(\)=>startGame\(btn\.dataset\.mode\)\)/);
+  assert.match(js, /btn\.id === 'lobby-stage'\) \{[\s\S]*?GateTransition\.run\(\(\) => visitTown\(\)\)/);
   assert.doesNotMatch(js, /(?:runSelect|levelSelect)\.init\(/);
   assert.doesNotMatch(js, /btn\.dataset\.mode === 'single' \? runSelect\.open/);
   assert.match(js, /\[data-level-start\]'\)\.forEach\(\(btn\) => btn\.addEventListener\('click', \(\) => startGame\('single'\)\)\)/);
@@ -896,7 +896,7 @@ test('Praderas se inicia desde el lobby y el antiguo selector de niveles permane
 
 test('your knight has a golden ring on the ground, in Play and in the demo', () => {
   const js = fs.readFileSync(path.join(__dirname, '../public/titan-horde.js'), 'utf8');
-  assert.match(js, /function drawHeroRing\(cx, feet, s, time, t = 1, boost = 0\)[\s\S]*?AURA_COLORS\.HOLY[\s\S]*?ctx\.ellipse\(cx, feet/);
+  assert.match(js, /function drawHeroRing\(cx, feet, s, time, t = 1, boost = 0, ctx2 = ctx\)[\s\S]*?AURA_COLORS\.HOLY[\s\S]*?ctx2\.ellipse\(cx, feet/);
   assert.match(js, /const HERO_RING = \{ fromLevel: 20, appearMs: 900 \}/);
   assert.match(js, /const RING = \{ spikes: 14, turnS: 14, rippleS: 1\.8, flat: 0\.3, tilt: 0\.6 \}/, 'floor ring: spikes, slow spin and ripples (Andres)');
   assert.match(js, /const ringStill = /, 'floor ring stays still with reduced motion');
@@ -1331,7 +1331,7 @@ test('el cartel de entrada del mapa va en su propio lienzo, encima de nombres y 
 test('daño recibido: número rojo chiquito sobre el caballero, en el lienzo de arriba, golpes seguidos sumados', () => {
   assert.match(CLIENT, /if \(target === state\.player\) return addHurtNumber\(target, damage\)/);
   assert.match(CLIENT, /const HURT = \{ mergeMs: 260, ms: 750, size: 0\.72, rise: 0\.035, max: 6 \}/);
-  assert.match(CLIENT, /overlayBegin\(\)[^\n]*\n    drawBossBar\(\)\n    drawBossIntro\(\)\n    drawHurtNumbers\(view\)\n    drawMapIntro\(\)/);
+  assert.match(CLIENT, /overlayBegin\(\)[^\n]*\n    drawBossBar\(\)\n    if \(state\.waves\?\.notice\) drawMeadowNotice\(view\)\n    drawBossIntro\(\)\n    drawHurtNumbers\(view\)\n    drawMapIntro\(\)/);
 });
 
 test('gemas de experiencia: caen al morir, vuelan como imán y un imán las junta todas', () => {
@@ -1412,7 +1412,7 @@ test('AFK queda en mantenimiento y conserva las reglas de XP y los bloqueos de c
   assert.ok(!/afkTakeOver|afk\.manual/.test(CLIENT), 'no way to take control');
   assert.match(CLIENT, /if \(\(afkOn\(\) \|\| \(state\.abyssReport && !state\.abyssReport\.manual\)\) && inArena\(\) && \(KEY_DIRS\[e\.key\] \|\| isSpace\(e\) \|\| e\.key === 'Shift' \|\| \/\^\[1-3\]\$\/\.test\(e\.key\)\)\) \{\s*e\.preventDefault\(\)\s*return/, 'game keys do nothing in AFK');
   assert.match(CLIENT, /if \(afkOn\(\) \|\| \(state\.demo && !state\.demo\.manual\)\) return \/\/ AFK y Demo automática: tocar el mapa no mueve al caballero/, 'touch does nothing');
-  assert.match(CLIENT, /dom\.ultimateButton\.addEventListener\('pointerdown',[^]*?if \(afkOn\(\) \|\| \(state\.abyssReport && !state\.abyssReport\.manual\)\) return[^\n]*\s+useUltimate\(\)/, 'ultimate button does nothing in observer modes');
+  assert.match(CLIENT, /dom\.ultimateButton\.addEventListener\('pointerdown',[^]*?if \(afkOn\(\) \|\| \(state\.abyssReport && !state\.abyssReport\.manual\)\) return[^\n]*\s+controlAt\(e, useUltimate\)/, 'ultimate button does nothing in observer modes');
 });
 
 test('cartel de entrada del mapa: Praderas, Mapa 1', () => {
@@ -1967,7 +1967,7 @@ test('avisos de titanes y copia oscura: el texto va en la capa de arriba, sobre 
   }
   const bar = js.slice(js.indexOf('function drawBossBar('), js.indexOf('\n}\n', js.indexOf('function drawBossBar(')));
   assert.doesNotMatch(bar, /bossIntroAt/, 'the big intro left the boss bar');
-  assert.match(js, /overlayBegin\(\)[^\n]*\n    drawBossBar\(\)\n    drawBossIntro\(\)\n    drawHurtNumbers\(view\)/, 'the top layer is cleared before the warnings draw on it');
+  assert.match(js, /overlayBegin\(\)[^\n]*\n    drawBossBar\(\)\n    if \(state\.waves\?\.notice\) drawMeadowNotice\(view\)\n    drawBossIntro\(\)\n    drawHurtNumbers\(view\)/, 'the top layer is cleared before the warnings draw on it');
   assert.match(js, /everyMs: 90000,/, 'demo invasions repeat every 90 s after the first');
   assert.match(js, /firstMs: 45000,/, 'the first one comes at 0:30');
 });
@@ -2330,8 +2330,8 @@ test('pueblo del lobby: los vecinos con bandera alientan a su país con un globi
   assert.match(village, /uy: \['¡Vamo arriba la celeste!'/)
   for (const code of ['uy', 'ar', 'br', 'cl', 'mx', 'co', 'py']) assert.match(village, new RegExp(`\\n        ${code}: \\['`), code)
   assert.match(village, /FLAGS, CHANTS, draw \}/)
-  assert.match(js, /if \(order\[index\] === 'VILLAGE' && !switching\) drawChant\(view, now, still\)/)
-  assert.match(js, /const CHANT_MS = 2800/)
+  assert.match(js, /menuBackground\.showVillage\(\)/)
+  assert.match(village, /FOLKS.*FLAGS.*CHANTS/)
 })
 
 test('partida: contador de DPS promedio desde el principio, daño total y experiencia ganada bajo el reloj (Andres, v0.27)', () => {
@@ -2408,8 +2408,8 @@ test('Nueva partida entra directamente en Praderas y Nueva partida+ conserva su 
   const stage = lobby.match(/<button id="lobby-stage"[^>]*data-mode="single"[^>]*>/);
   assert.ok(stage, 'tarjeta de Praderas');
   assert.doesNotMatch(stage[0], /disabled|hidden|maintenance-modal/);
-  assert.match(lobby, /id="lobby-stage"[\s\S]*?Stage 1 · Praderas/);
-  assert.match(CLIENT, /btn\.id === 'lobby-stage'[^{}]+\{\s*btn\.addEventListener\('click',\(\)=>startGame\(btn\.dataset\.mode\)\)/);
+  assert.match(lobby, /id="lobby-stage"[\s\S]*?Entrar al Pueblo/);
+  assert.match(CLIENT, /btn\.id === 'lobby-stage'\) \{[\s\S]*?GateTransition\.run\(\(\) => visitTown\(\)\)/);
   assert.match(CLIENT, /if \(meadow && ng != null && ng !== 0\) return/);
   assert.doesNotMatch(CLIENT, /\b(?:runSelect|levelSelect|afkSelect)\.init\(\)/, 'los selectores antiguos no se activan al cargar');
   assert.doesNotMatch(CLIENT, /btn\.dataset\.mode === 'single'[^\n]*runSelect\.open\(/);
@@ -2631,20 +2631,12 @@ test('BOSSFIGHT y Abyss abren sus controles, solo AFK muestra el aviso de manten
   assert.deepEqual(locked.map(m => m[1]), ['afk']);
   assert.match(html, /id="lobby-bossfight"[\s\S]*?class="btn btn-primary bers-play" data-mode="berserker"[\s\S]*?class="btn bers-watch" data-mode="berserker-auto"/);
   assert.match(html, /<script src="\.\/lobby\.js\?v=\d+" defer>/);
-  assert.match(CLIENT, /\['berserker',\s*'berserker-auto',\s*'demoplay',\s*'demo'\]\.includes\(btn\.dataset\.mode\)/);
-  const modes = [...html.matchAll(/<button\b([^>]*?)data-mode="([^"]+)"[^>]*>/g)].map(([, attrs, mode]) => ({
-    id: attrs.match(/\bid="([^"]+)"/)?.[1], dataset: { mode },
-    addEventListener(event, fn) { this[event] = fn; },
-  }));
-  const launches = [];
-  const start = CLIENT.indexOf('for (const btn of dom.modeButtons)');
-  const end = CLIENT.indexOf('dom.leaveButton.addEventListener', start);
-  assert.ok(start >= 0 && end > start);
-  require('node:vm').runInNewContext(CLIENT.slice(start, end), {
-    dom: { modeButtons: modes }, startGame: mode => launches.push(mode),
-  });
-  for (const button of modes) button.click?.();
-  assert.deepEqual(launches.sort(), ['berserker', 'berserker-auto', 'demo', 'demoplay', 'single']);
+  assert.match(CLIENT, /Town\.enter\(\{/);
+  const town = fs.readFileSync(path.join(__dirname, '../public/town.js'), 'utf8');
+  assert.match(town, /panel\('portal'\)/);
+  for(const mode of ['berserker','berserker-auto','demo','demoplay']) assert.ok(town.includes(mode),mode);
+  assert.match(html, /id="lobby-bossfight" hidden inert/);
+  assert.match(html, /id="lobby-abyss" hidden inert/);
   const models = html.match(/<input type="radio" name="abc-model"[^>]*>/g);
   assert.equal(models.length, 2);
   assert.match(models[0], /value="c" checked/);
@@ -2694,22 +2686,9 @@ test('BOSSFIGHT y Abyss abren sus controles, solo AFK muestra el aviso de manten
     ids['maintenance-close'].click();
     assert.equal(modal.open, false);
   }
-  for (const [button, target, panel] of [[boss, play, config], [abyss, abyssPlay, abyssConfig]]) {
-    button.click();
-    assert.ok(classes.has('duel-open'));
-    assert.equal(classes.has('abyss-open'), button === abyss);
-    assert.equal(focus, target);
-    assert.equal(controls.parentElement, panel);
-    assert.equal(controls['aria-label'], button === abyss ? 'Controles de Abyss' : 'Controles del duelo');
-    assert.equal(modal.open, false);
-    ids['lobby-back'].click();
-    assert.equal(classes.size, 0);
-    assert.equal(focus, button);
-    button.click();
-    document.keydown({ key: 'Escape', preventDefault() {}, stopImmediatePropagation() {} });
-    assert.equal(classes.size, 0);
-    assert.equal(focus, button);
-  }
+  for(const button of [boss,abyss]) assert.equal(button.click,undefined,'los accesos antiguos no son interactivos');
+  assert.equal(classes.size,0);
+
 });
 
 test('la entrada al lobby respeta el perfil local y no fuerza el selector de clase', () => {
@@ -2736,10 +2715,10 @@ test('v0.31 rendimiento: arenas en segundo plano, precarga durante la barra, nú
   assert.match(js, /imgs\.push\(ashesSheet\(\)\)/);
   assert.match(js, /ashAtlas\.src = '\.\/assets\/foes\/elite-ashes\.webp\?v=\d+'/);
   assert.match(js, /imgs\.push\(BridgeTitan\.sheet\)/);
-  assert.match(js, /return Promise\.all\(\[art\.catch\(\(\)=>\{\}\), pics, creatures, lobby, wings\]\)\s*\.then\(prepareDuelSurface\)/);
+  assert.match(js, /return Promise\.all\(\[art\.catch\(\(\)=>\{\}\), pics, creatures, lobby, wings, village\]\)\s*\.then\(prepareDuelSurface\)/);
   assert.match(html, /if \(r && typeof r\.then === 'function'\) r\.then\(ready, ready\); else ready\(\)/, 'la barra espera la promesa');
   assert.match(js, /b = damageBitmap\(f, style, size\)/, 'cada número se dibuja una vez');
-  assert.match(js, /pixelSprite\(GEM_ART/, 'gemas pegadas como imagen');
+  assert.match(js, /const crystals = Object\.fromEntries\(Object\.keys\(GEM_ART\)/, 'gemas pegadas como imagen');
   assert.match(js, /for \(const o of crowdNear\(crowd, cx, cy, this\.size\)\)/, 'separación solo con los vecinos');
   assert.match(js, /const pointer = [^\n]+window\.matchMedia\?\.\('\(pointer: coarse\)'\)\s+const touch = \(\) => Boolean\(pointer\?\.matches\)/, 'la calidad automática reutiliza la consulta de entrada táctil');
   assert.match(js, /quality\.frame\(ts - state\.lastFrame, ts\)/);
@@ -2798,7 +2777,7 @@ test('v0.33 (Andres, celular): ritmo parejo, calidad por escalones y menos traba
   const start = js.indexOf('    drawRat(');
   const drawRat = js.slice(start, js.indexOf('        if (fade <= 0) return', start));
   assert.match(drawRat, /let r = this\.rd\s+if \(pass === 'shadow' \|\| pass === 'all' \|\| !r \|\| r\.f !== view\.frame\)/, 'las pasadas posteriores reutilizan la caché');
-  assert.match(drawRat, /if \(view\.coverArt && CreatureArt\.kinds\[this\.kind\]\) \{\s+r = CreatureArt\.pose\(/);
+  assert.match(drawRat, /if \(view\.coverArt && CreatureArt\.kinds\[this\.kind\]\) \{\s+const unit = [^\n]+\s+r = CreatureArt\.pose\(/);
   assert.match(drawRat, /r = \{ img, row, frame,[^}]*\}\s+\}\s+r\.f = view\.frame/, 'el identificador de cuadro se asigna después de ambas ramas');
   assert.match(drawRat, /r\.f = view\.frame\s+r\.angry = angry\s+r\.fade = fade\s+r\.lift = lift\s+this\.rd = r/, 'Retro y Oficial comparten la caché por cuadro');
   assert.match(js, /const n = quality\.low \? 24 : 48/);

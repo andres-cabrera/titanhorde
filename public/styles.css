@@ -4743,3 +4743,118 @@ body.berserker-site #match-end .gear-pick-box {padding:18px 12px}
 .bers-hero[data-size="short"] .skill-bars { height: 18px; padding-block: 1px; }
 .bers-hero .tag-name.long-name { font-family: var(--font-sub); font-weight: 700; font-size: 16px; }
 .bers-hero:not([data-size="normal"]) .tag-name.long-name { font-size: 14px; }
+
+/* Nivel y Nivel Dios · kit medieval del portal. Un único panel compuesto,
+   sin máscaras, mezcla de capas ni brillo que vuelva a pintarse cada frame. */
+#gear-pick,#gear-pick:not(.is-god) {
+    background:#090615b8;isolation:isolate;overflow:hidden;padding:10px;
+}
+#gear-pick:not(.is-god)::before,#gear-pick::after {display:none;animation:none}
+#gear-pick .gear-pulse {
+    z-index:0;pointer-events:none;will-change:opacity,transform;
+    background:radial-gradient(ellipse,transparent var(--clear,45%),#9b000f 83%,#43000a);
+}
+#gear-pick .gear-pick-box,#gear-pick.is-god .gear-pick-box {
+    position:relative;z-index:1;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;isolation:auto;
+    width:min(560px,96%);max-height:96%;min-height:0;
+    padding:clamp(10px,2.3vh,22px) clamp(10px,3vw,25px);
+    background:linear-gradient(145deg,#423034,#211929 43%,#171221) padding-box;
+    border:12px solid transparent;border-image:url('./assets/ui/marco-9slice.png?v=1800001600') 61 / 23px / 0 stretch;
+    outline:none;box-shadow:0 4px 0 #140c17;animation:none;
+}
+#gear-pick .gear-pick-box::before,#gear-pick .gear-pick-box::after,
+#gear-pick.is-god .gear-pick-box::before,#gear-pick.is-god .gear-pick-box::after {display:none;animation:none}
+#gear-pick .ascend-crest,#gear-pick.is-god .ascend-crest {margin:0;gap:8px;isolation:auto}
+#gear-pick .ascend-crest::before,#gear-pick .ascend-crest::after {
+    height:clamp(27px,6vh,49px);width:clamp(25px,6vw,50px);filter:none;
+}
+#gear-pick .gear-pick-title,#gear-pick.is-god .gear-pick-title {
+    color:#ffe3a1;background:none;-webkit-text-fill-color:currentColor;-webkit-text-stroke:0;
+    filter:none;text-shadow:0 2px #48262b;font:700 clamp(19px,4.7vw,30px)/1.18 var(--font-banner);
+    margin:0;animation:none;letter-spacing:.035em;
+}
+#gear-pick .ascend-seal {display:none}
+#gear-pick .ascension-hint {
+    color:#d5c5ac;letter-spacing:.035em;text-transform:none;
+    margin:6px 0 11px;font:600 14px/1.25 var(--font-sub);
+}
+#gear-pick .gear-pick-cards {gap:8px;padding:1px;overflow:visible}
+#gear-pick .gear-pick-cards .gear-card,#gear-pick .gear-pick-cards .gear-card--god {
+    --gem:#f0cf88;
+    grid-template-columns:25px clamp(58px,16vw,82px) minmax(0,1fr);
+    grid-template-areas:"key icon name" "key icon note";
+    padding:7px 10px;column-gap:11px;row-gap:3px;min-height:79px;
+    background:linear-gradient(100deg,#3a3532,#292333 55%,#1b1625) padding-box;
+    border:6px solid transparent;border-image:url('./assets/ui/marco-9slice.png?v=1800001600') 61 / 13px / 0 stretch;
+    box-shadow:none;filter:none;animation:none;transition:none;isolation:auto;transform:none;
+}
+#gear-pick .gear-pick-cards .gear-card:nth-child(2) {--gem:#f2bb8a}
+#gear-pick .gear-pick-cards .gear-card:nth-child(3) {--gem:#d6b9e8}
+#gear-pick .gear-pick-cards .gear-card[hidden] {display:none}
+#gear-pick .gear-pick-cards .gear-card:before,#gear-pick .gear-pick-cards .gear-card:after {display:none;filter:none}
+#gear-pick .gear-pick-cards .gear-card .gear-icon {
+    grid-area:icon;width:100%;height:auto;aspect-ratio:1;border:1px solid #8b6641;border-radius:2px;
+    box-shadow:none;filter:none;overflow:hidden;
+    background:#160f1b url('./assets/ui/gear.jpg') var(--col,0%) var(--row,0%)/300% 300% no-repeat;
+}
+#gear-pick .gear-card[data-art=bolt] .gear-icon {filter:hue-rotate(165deg)}
+#gear-pick .gear-pick-cards .gear-card--god .gear-icon {
+    background-image:url('./assets/ui/divine.jpg');background-size:auto 300%;
+    background-position:77% var(--row,0%);
+}
+#gear-pick .gear-pick-cards .gear-card .gear-key {
+    position:static;width:23px;height:27px;display:grid;place-items:center;
+    color:#ffe7a8;background:#251c2b;border:1px solid #94754d;border-radius:2px;font:700 14px var(--font-banner)
+}
+#gear-pick .gear-pick-cards .gear-card .gear-name {
+    align-self:end;color:var(--gem);font:700 clamp(15px,3.8vw,19px)/1.22 var(--font-banner);
+    text-shadow:none;overflow-wrap:anywhere;
+}
+#gear-pick .gear-pick-cards .gear-card .gear-note {
+    position:static;align-self:start;color:#e7dcc8;font:500 14px/1.3 var(--font-sub);
+    text-shadow:none;overflow-wrap:anywhere;
+}
+#gear-pick .gear-pick-cards .gear-card:is(:hover,:focus-visible,.pad-selected) {
+    background:linear-gradient(95deg,#4f4334,#372b37 64%,#231a2b) padding-box;
+    outline:2px solid #ffe6a3;outline-offset:-4px;box-shadow:none;filter:none;transform:none
+}
+#gear-pick .gear-pick-legend {margin:9px 0 0;color:#dcc9ad;font:12px/1.3 var(--font-sub)}
+@keyframes gear-panel-slide {
+    from{opacity:0;transform:translate3d(0,36px,0)}
+    to{opacity:1;transform:none}
+}
+@media (prefers-reduced-motion:no-preference) {
+    #gear-pick:not(.is-god) .gear-pick-box,#gear-pick.is-god .gear-pick-box {
+        animation:gear-panel-slide 290ms cubic-bezier(.2,.7,.3,1) both;
+    }
+}
+@media(max-width:540px){
+    #gear-pick .gear-pick-box,#gear-pick.is-god .gear-pick-box {width:98%;padding:12px 7px}
+    #gear-pick .gear-pick-cards .gear-card {grid-template-columns:19px 53px minmax(0,1fr);column-gap:7px;padding:5px 6px;min-height:68px}
+    #gear-pick .gear-pick-cards .gear-card .gear-key {width:18px;height:24px;font-size:12px}
+    #gear-pick .gear-pick-cards .gear-card .gear-note {font-size:13px}
+}
+@media(max-height:520px){
+    #gear-pick .gear-pick-box,#gear-pick.is-god .gear-pick-box {padding-block:6px}
+    #gear-pick .ascension-hint {margin:3px 0 6px;font-size:12px}
+    #gear-pick .gear-pick-cards {gap:4px}
+    #gear-pick .gear-pick-cards .gear-card {grid-template-columns:19px 44px minmax(0,1fr);min-height:54px;padding:4px 6px}
+    #gear-pick .gear-pick-cards .gear-card .gear-note {font-size:12px}
+    #gear-pick .gear-pick-legend {display:none}
+}
+/* Evitar que el escalador CSS vuelva a cuadrar los escenarios refinados. */
+#map,#bg-arena,#town .v-ground {image-rendering:auto}
+@media(max-width:540px){
+    #gear-pick .gear-pick-cards .gear-card:not(.gear-card--god) {padding:5px 6px}
+}
+@media(max-height:520px){
+    #gear-pick .gear-pick-cards .gear-card:not(.gear-card--god) {padding:4px 6px}
+}
+
+/* Logo · reflejo metálico aprobado por 05, recortado al alfa de TITAN y HORDE. */
+.game-logo .crest-letter-glint {
+    position:absolute;left:25.41%;top:26.57%;width:50.28%;height:auto;
+    pointer-events:none;display:block;mix-blend-mode:screen;
+    mix-blend-mode:plus-lighter;
+}
+@media(prefers-reduced-motion:reduce){.game-logo .crest-letter-glint{display:none}}

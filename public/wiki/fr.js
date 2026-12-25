@@ -19,8 +19,11 @@ window.codexText = {
   unavailable:"Indisponible · Archives",
   guide:"La Última Campana est le modèle disponible dans BOSSFIGHT. Jouez ou regardez le duel automatique. Fauces est conservé dans les archives et ne peut pas être sélectionné. Le titan connaît des phases de rage.",
   element:"Variante élémentaire",
-  waveTitle:"Test 6 · Progression des Prairies",
-  waveNote:"Ces temps, proportions et valeurs correspondent au test de développement 6 et ne sont pas encore publiés dans tous les modes. Les variantes apparaissent lorsque la horde a de la place. Les élites portent une couronne de braises animée.",
+  waveTitle:'Premières apparitions dans les Prairies',
+  waveNote:'Les espèces sont classées par PV et dégâts de base croissants. Chaque variante arrive dès qu’une place se libère dans la horde. Une couronne de braises ambrées marque le sol sous chaque créature d’élite.',
+  eliteBase:'Par rapport à la variante ordinaire de la même espèce et du même niveau.',
+  vsRat:'Par rapport au rat ordinaire du même niveau · {power}',
+  town:'Explore le village en 16 bits depuis la place. Au sud, rejoins les Prairies. Au nord, le portail des expéditions donne accès à Bossfight et à la démo Abyss. Le mode AFK est en maintenance.',
   entries:[
     ['Rat','Ordinaire','Il fonce sur le Paladin. Traverse la meute en faisant une roulade. Le rat de la nature est de la même taille et sa morsure peut t’empoisonner.'],
     ['Grand rat','Grand','Il est un peu plus grand et plus lent que le rat ordinaire. Garde une issue libre avant que les autres ne t’encerclent.'],
@@ -51,3 +54,4 @@ window.codexText = {
   sets:['Tunique de l’aube','Cuirasse de l’aurore','Armure du serment','Gloire du soleil éternel','Armure du soleil écarlate'],
   credit:'Musique de', original:'Titre original', home:'Retour au jeu'
 }
+

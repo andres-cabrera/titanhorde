@@ -1,6 +1,7 @@
 // Solo dibujo. El rumbo, el alcance y el instante del impacto pertenecen al combate.
 // Usamos las formas del suelo además del color para distinguir los tres ataques.
 globalThis.AvisosDuelo = (() => {
+    if(new URLSearchParams(location.search).get('avisos')==='rc2') return null
     const PI=Math.PI, TAU=2*PI, start=-PI/2
     const limit=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
     const ink='#2b091af5', danger='#ff4d46', light='#fff0ac'

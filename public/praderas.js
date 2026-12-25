@@ -2,11 +2,14 @@
 // Se agrupan por franja para no visitar el bosque entero al dibujar la cámara.
 globalThis.Praderas16 = (() => {
     const m = globalThis.PraderasLuces
-    const enabled = m && !window.TITAN_ANDROID
-        && !globalThis.PhoneView?.isPhone?.(window)
+    const params = new URLSearchParams(location.search)
+    const enabled = m && params.get('arte') !== 'rc2'
+    // El escenario HD es una sola textura (la RAM de cuatro cuadros antiguos).
+    // En móvil se omiten las motas decorativas, no el nuevo suelo.
+    const particles = enabled && !window.TITAN_ANDROID && !globalThis.PhoneView?.isPhone?.(window)
     const colors = ['#ffb19b','#7ffcff','#ffdf84','#baa6ff']
     const bins = Array.from({length:12},()=>[])
-    if (enabled) {
+    if (particles) {
         for (const [index,key] of ['pollen','gems','leaves','lanterns'].entries()) {
             m[key].forEach(([x,y],i)=>{
                 if ((index===2 && i%3) || (index===3 && i%2)) return
@@ -27,7 +30,7 @@ globalThis.Praderas16 = (() => {
         return img
     }
     function draw(c, frame, tx, ty, w, h, ms) {
-        if (!ground || frame !== ground) return
+        if (!particles || !ground || frame !== ground) return
         const {width,height} = c.canvas
         const sx=w/m.width, sy=h/m.height
         const a=Math.max(0,Math.floor((-ty/sy-10)/100))

@@ -15,7 +15,7 @@ function governor(search='') {
     const api = vm.runInNewContext(source.slice(source.indexOf('const QUALITY ='),source.indexOf('// ================= FPS ================='))+';quality',env)
     return {api,css,env}
 }
-test('Una invasión en mínima no condiciona a La Última Campana. Una revancha sí conserva el nivel',()=>{
+test('Una invasión en mínima no condiciona a Fauces. Una revancha sí conserva el nivel',()=>{
     const {api,css,env}=governor()
     api.begin('abyss',0)
     for(let i=0;i<100;i++) api.frame(30,2500+i*30)

@@ -9,16 +9,13 @@
   if(!['es','pt','fr','en','ja'].includes(lang))lang='es'
   // Los minutos indican cuándo se habilita cada aparición. El daño y la
   // vida son multiplicadores base de Praderas con respecto a la rata común.
-  const creatures=[
-    ['rat',   [0,5,10], 1,   1],
-    ['bat',   [1,6,11], 1.2, 1.15],
-    ['slime', [2,7,12], 1.6, 1.4],
-    ['mimic', [4,8,13], 1.9, 1.75]
-  ].flatMap(([kind,minutes,hp,dmg],species)=>minutes.map((minute,rank)=>{
-    const suffix=['','big','elite'][rank]
-    const key=kind==='rat'?(suffix||kind):[kind,suffix].filter(Boolean).join('-')
-    return {key,kind,rank,species,minute,hp:hp+rank,dmg:dmg+rank}
-  }))
+  const creatures=Object.entries(MeadowBalance.species).flatMap(([kind,base],species)=>
+    base.minutes.map((minute,rank)=>{
+      const suffix=['','big','elite'][rank]
+      const key=kind==='rat'?(suffix||kind):[kind,suffix].filter(Boolean).join('-')
+      return {key,kind,rank,species,minute,...MeadowBalance.stats(kind,suffix)}
+    })
+  )
   const rankCount=creatures.length
   for(const element of ['FIRE','WATER','NATURE','LIGHTNING','SHADOW']){
     creatures.push({key:'rat-'+element.toLowerCase(),kind:'rat',rank:0,species:0,element})
@@ -85,6 +82,17 @@
       $('milestones').append(li)
     }
   }
+  function formatPower(t,profile){
+    const value=n=>n.toLocaleString(lang,{maximumFractionDigits:2})
+    return t.power.replace('{hp}',value(profile.hp)).replace('{dmg}',value(profile.dmg))
+  }
+  function statLines(t,m){
+    const vsRat=formatPower(t,m)
+    if(m.rank!==2)return [make('strong','',vsRat),make('small','',t.base)]
+    const lines=[make('strong','elite-value',formatPower(t,MeadowBalance.elite)),make('small','',t.eliteBase)]
+    if(m.kind!=='rat')lines.push(make('small','rat-value',t.vsRat.replace('{power}',vsRat)))
+    return lines
+  }
   function start(){
     const t=window.codexText
     document.documentElement.lang=lang==='pt'?'pt-BR':lang
@@ -92,6 +100,7 @@
     language.setAttribute('aria-label',t.language)
     $('code').textContent=lang.toUpperCase()
     arrivals(t)
+    $('elite-rule').append(make('strong','elite-value',t.entries[2][1]+' · '+formatPower(t,MeadowBalance.elite)),make('span','',t.eliteBase))
     language.onchange=()=>{
       try{localStorage.setItem('titanhorde.wiki.language',language.value)}catch{}
       url.searchParams.set('lang',language.value)
@@ -187,7 +196,7 @@
         card.href='#'+keys[i]
         card.dataset.id=keys[i]
         const label=make('span','',name)
-        if(i<rankCount)label.append(make('small','',time(i)+' · '+t.testLabel))
+        if(i<rankCount)label.append(make('small','',time(i)))
         else if(creatures[i]?.element)label.append(make('small','',t.entries[i][1]))
         if(keys[i]==='boss')label.append(make('small','',t.discarded))
         card.append(sprite(i),label)
@@ -216,18 +225,14 @@
       setSprite($('figure'),i)
       $('name').textContent=name
       $('family').textContent=t.filters[group(i)]
-      $('type').textContent=i<rankCount?[t.map,time(i),type,t.testLabel].join(' · '):type
+      $('type').textContent=i<rankCount?[t.map,time(i),type].join(' · '):type
       $('stats').hidden=i>=rankCount
       if(i<rankCount){
-        const value=n=>n.toLocaleString(lang,{maximumFractionDigits:2})
-        const {hp,dmg}=creatures[i]
-        const stats=t.power.replace('{hp}',value(hp)).replace('{dmg}',value(dmg))
-        $('stats').replaceChildren(make('strong','',stats),make('small','',t.base+' · '+t.testLabel))
+        $('stats').replaceChildren(...statLines(t,creatures[i]))
       }
       $('bio').textContent=bio
-      // The public viewer cannot select experimental non-rat ranks yet.
       const m=creatures[i]
-      $('inspect').hidden=!!(m&&m.species>0&&m.rank>0)
+      $('inspect').hidden=false
       $('inspect').href=m?.element?viewer({vista:'portada',a:'rat',el0:m.element,modo:'escala'},keys[i]):creature?compareCreature(keys[i],'escala',keys[i]):viewer({a:keys[i],b:keys[i]==='bridge'?'king':'bridge',arm:5},keys[i])
       $('inspect').textContent=creature?t.compareStyles:t.inspect
       entry.showModal()
@@ -322,9 +327,10 @@
   if(lang==='es')start()
   else{
     const pack=make('script')
-    pack.src='./'+lang+'.js?v=40818'
+    pack.src='./'+lang+'.js?v=40837'
     pack.onload=start
     pack.onerror=()=>{lang='es';start()}
     document.head.append(pack)
   }
 })()
+
