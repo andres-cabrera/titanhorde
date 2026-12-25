@@ -187,7 +187,7 @@
         card.href='#'+keys[i]
         card.dataset.id=keys[i]
         const label=make('span','',name)
-        if(i<rankCount)label.append(make('small','',time(i)+' · '+t.trial))
+        if(i<rankCount)label.append(make('small','',time(i)+' · '+t.testLabel))
         else if(creatures[i]?.element)label.append(make('small','',t.entries[i][1]))
         if(keys[i]==='boss')label.append(make('small','',t.discarded))
         card.append(sprite(i),label)
@@ -216,13 +216,13 @@
       setSprite($('figure'),i)
       $('name').textContent=name
       $('family').textContent=t.filters[group(i)]
-      $('type').textContent=i<rankCount?[t.map,time(i),type,t.trial].join(' · '):type
+      $('type').textContent=i<rankCount?[t.map,time(i),type,t.testLabel].join(' · '):type
       $('stats').hidden=i>=rankCount
       if(i<rankCount){
         const value=n=>n.toLocaleString(lang,{maximumFractionDigits:2})
         const {hp,dmg}=creatures[i]
         const stats=t.power.replace('{hp}',value(hp)).replace('{dmg}',value(dmg))
-        $('stats').replaceChildren(make('strong','',stats),make('small','',t.base+' · '+t.trial))
+        $('stats').replaceChildren(make('strong','',stats),make('small','',t.base+' · '+t.testLabel))
       }
       $('bio').textContent=bio
       // The public viewer cannot select experimental non-rat ranks yet.
@@ -322,7 +322,7 @@
   if(lang==='es')start()
   else{
     const pack=make('script')
-    pack.src='./'+lang+'.js?v=40817'
+    pack.src='./'+lang+'.js?v=40818'
     pack.onload=start
     pack.onerror=()=>{lang='es';start()}
     document.head.append(pack)

@@ -62,6 +62,32 @@ blockquote{margin:6px 0 25px;padding-left:16px;font:bold 19px/1.5 Arvo;border-le
 .switch [aria-pressed=true]{background:#533133;border-color:#cd8a57;color:#ffe2ad}
 .styles .action{margin-left:auto;white-space:nowrap;min-width:164px}
 .play-icon{display:inline-block;width:0;height:0;border-left:10px solid;border-block:6px solid transparent}
+.wave-guide{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:4%;margin:24px 0}
+.wave-guide h3{font:bold clamp(18px,2vw,23px)/1.3 Arvo,serif;margin:0}
+.wave-guide p,.town-note,#stats small{color:var(--muted);font:16px/1.45 Jost,sans-serif}
+.wave-guide p{margin:8px 0 13px}
+#milestones{padding:0;margin:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 13px;font-size:15px}
+#milestones li{display:flex;gap:9px;align-items:baseline}
+#milestones strong{color:var(--gold);font:13px monospace}
+#arrivals{width:100%;border-collapse:collapse;font-size:16px;text-align:left}
+#arrivals th,#arrivals td{border-bottom:1px solid var(--line);padding:0 8px}
+#arrivals thead th{font:bold 15px/1.3 Arvo,serif;color:var(--gold);padding-block:8px}
+#arrivals th[scope=row]{font-weight:400}
+#arrivals th:not(:first-child),#arrivals td{text-align:center}
+#arrivals td a{display:block;padding:8px 0;font:15px monospace}
+#arrivals td:last-child{color:#ffb06c;background:#d2692614}
+.wave-guide a:hover,.wave-guide a:focus-visible{color:#ffe1a0;text-decoration:underline;text-underline-offset:3px}
+.town-note{border-left:2px solid var(--gold);padding-left:16px}
+#stats{border-top:1px solid var(--line);padding-top:12px}
+#stats small{display:block;margin-top:3px}
+@media(max-width:900px){.wave-guide{grid-template-columns:1fr;gap:16px}#milestones{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:530px){
+  #milestones{grid-template-columns:1fr;gap:4px}
+  #arrivals{font-size:14px}
+  #arrivals th,#arrivals td{padding-inline:3px}
+  #arrivals thead th{font-size:12px}
+  #arrivals td a{font-size:13px;padding-block:11px}
+}
 .toolbar{margin:21px auto 20px;border-bottom:1px solid var(--line);gap:10px}
 #filters{gap:25px}
 #filters button{color:var(--muted);padding:12px 2px 14px;position:relative}

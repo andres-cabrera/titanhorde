@@ -13,7 +13,7 @@ window.codexText = {
   mixed:'Horde mixte',
   power:'PV ×{hp} · Dégâts ×{dmg}',
   base:'Valeurs de base par rapport à un rat ordinaire de même niveau dans les Prairies.',
-  trial:"En test",
+  testLabel:"En test",
   bossElite:"Élite en Bossfight · Rang testé dans les Prairies",
   active:"Disponible",
   unavailable:"Indisponible · Archives",

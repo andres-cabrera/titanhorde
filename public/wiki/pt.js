@@ -13,7 +13,7 @@ window.codexText = {
   mixed:'Horda mista',
   power:'Vida ×{hp} · Dano ×{dmg}',
   base:'Valores base em relação a um rato comum do mesmo nível nas Pradarias.',
-  trial:"Em teste",
+  testLabel:"Em teste",
   bossElite:"Elite no Bossfight · Grau em teste nas Pradarias",
   active:"Disponível",
   unavailable:"Indisponível · Arquivo de design",

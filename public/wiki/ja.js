@@ -13,7 +13,7 @@ window.codexText = {
   mixed:'混成の群れ',
   power:'HP ×{hp} · ダメージ ×{dmg}',
   base:'草原の同レベルの通常ネズミと比較した基本値。',
-  trial:"テスト中",
+  testLabel:"テスト中",
   bossElite:"Bossfightのエリート · 草原ではテスト中",
   active:"利用可能",
   unavailable:"利用不可 · デザイン資料",

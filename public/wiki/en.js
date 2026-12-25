@@ -13,7 +13,7 @@ window.codexText = {
   mixed:'Mixed horde',
   power:'Health ×{hp} · Damage ×{dmg}',
   base:'Base values relative to a common rat of the same level in the Meadows.',
-  trial:"In testing",
+  testLabel:"In testing",
   bossElite:"Elite in Bossfight · Rank in Meadows testing",
   active:"Available",
   unavailable:"Unavailable · Design archive",
