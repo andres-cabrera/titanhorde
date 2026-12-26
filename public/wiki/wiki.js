@@ -175,14 +175,19 @@
     Object.assign(lineup.style,{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:'13px',maxWidth:'730px'})
     const variants=[['Fauces',ring,'b'],['La Última Campana',bell,'c']]
     for(const [name,feature,id] of variants){
-      const card=make('button','card duelCard'),img=make('img'),wrap=make('span','duelPose')
-      card.type='button'
-      wrap.append(img)
-      img.alt=''
-      img.loading='lazy'
-      img.src='../assets/berserker/'+id+'-portrait.png?v=40501'
-      Object.assign(img.style,{width:'100%',maxWidth:'224px',aspectRatio:'1',objectFit:'contain',imageRendering:'pixelated'})
-      card.append(wrap,make('strong','',name),make('small','',feature),make('small','',id==='b'?t.unavailable:t.active))
+      const card=make(id==='b'?'div':'button',id==='b'?'card duelCard legacy-card':'card duelCard')
+      if(id==='c')card.type='button'
+      if(id==='c'){
+        const img=make('img'),wrap=make('span','duelPose')
+        wrap.dataset.duelIndex='1'
+        wrap.append(img)
+        img.alt=''
+        img.loading='lazy'
+        img.src='../assets/berserker/'+id+'-portrait.png?v=40501'
+        Object.assign(img.style,{width:'100%',maxWidth:'224px',aspectRatio:'1',objectFit:'contain',imageRendering:'pixelated'})
+        card.append(wrap)
+      }
+      card.append(make('strong','',name),make('small','',feature),make('small','',id==='b'?t.unavailable:t.active))
       lineup.append(card)
     }
     duel.append(make('div','kicker','BOSSFIGHT · v0.40.8 Alpha'),make('h3','','Berserker'),make('p','',t.guide),lineup,make('p','by',archive))
@@ -194,14 +199,17 @@
       buttons.forEach((b,i)=>b.setAttribute('aria-pressed',filter===i))
       t.entries.forEach(([name],i)=>{
         if((filter&&group(i)!==filter)||!norm(name+' '+t.entries[i][1]).includes(needle))return
-        const card=make('a','card')
+        const legacy=i>=bossStart
+        const card=make('a',legacy?'card legacy-card':'card')
         card.href='#'+keys[i]
         card.dataset.id=keys[i]
         const label=make('span','',name)
         if(i<rankCount)label.append(make('small','',time(i)))
         else if(creatures[i]?.element)label.append(make('small','',t.entries[i][1]))
         if(keys[i]==='boss')label.append(make('small','',t.discarded))
-        card.append(sprite(i),label)
+        else if(legacy)label.append(make('small','',t.entries[i][1]),make('small','edition-note',t.publicVersion))
+        if(!legacy)card.append(sprite(i))
+        card.append(label)
         $('cards').append(card)
       })
       duel.hidden=(filter!==0&&filter!==3)||!duelTerms.includes(needle)
@@ -224,7 +232,9 @@
       if(i===-1){entry.close();return}
       const [name,type,bio]=t.entries[i]
       const creature=i<bossStart
-      setSprite($('figure'),i)
+      const legacy=i>=bossStart
+      $('figure').parentElement.hidden=legacy
+      if(!legacy)setSprite($('figure'),i)
       $('name').textContent=name
       $('family').textContent=t.filters[group(i)]
       $('type').textContent=i<rankCount?[t.map,time(i),type].join(' · '):type
@@ -234,7 +244,7 @@
       }
       $('bio').textContent=bio
       const m=creatures[i]
-      $('inspect').hidden=false
+      $('inspect').hidden=legacy
       $('inspect').href=m?.element?viewer({vista:'portada',a:'rat',el0:m.element,modo:'escala'},keys[i]):creature?compareCreature(keys[i],'escala',keys[i]):viewer({a:keys[i],b:keys[i]==='bridge'?'king':'bridge',arm:5},keys[i])
       $('inspect').textContent=creature?t.compareStyles:t.inspect
       entry.showModal()
@@ -252,38 +262,17 @@
       const a=make('a'), label=make('strong')
       a.href='#'+keys[i]
       label.append(make('small','',t.entries[i][1]),t.entries[i][0])
-      a.append(sprite(i),label)
+      a.append(label)
       $('trio').append(a)
     }
-    const stages=[0,2,3,4,5], levels=[1,50,150,350,800]
+    const levels=[1,50,150,350,800]
     $('armor').setAttribute('aria-label',t.armory)
-    const ctx=$('hero').getContext('2d')
-    const imgs=stages.map(()=>new Image())
-    let active=0, frame=0
-    function paint(){
-      const img=imgs[active]
-      if(!img.naturalWidth)return
-      ctx.clearRect(0,0,84,78)
-      ctx.drawImage(img,frame*84,156,84,78,0,0,84,78)
-    }
-    const armor=levels.map((level,i)=>{
-      const b=make('button','','Lv. '+level)
-      b.setAttribute('aria-label',t.sets[i]+' · '+t.level+' '+level)
-      b.title=t.sets[i]
-      b.onclick=()=>{
-        active=i
-        if(!imgs[i].src)imgs[i].src='../assets/champions/paladin-'+stages[i]+'.png'
-        paint()
-        $('set').textContent=t.sets[i]
-        $('ml').textContent=t.level+' '+level
-        armor.forEach((a,k)=>a.setAttribute('aria-pressed',k===i))
-      }
-      imgs[i].onload=paint
-      $('armor').append(b)
-      return b
+    levels.forEach((level,i)=>{
+      const row=make('li'),name=make('span','',t.sets[i]),value=make('small','',t.level+' '+level)
+      row.append(name,value)
+      $('armor').append(row)
     })
-    armor[0].click()
-    if(typeof wikiMotion==='function'&&'IntersectionObserver' in window)motion=wikiMotion(lang,entry,n=>{frame=n;paint()},creatures)
+    if(typeof wikiMotion==='function'&&'IntersectionObserver' in window)motion=wikiMotion(lang,entry,()=>{},creatures)
     // En el orden de la lista oficial de Andresoft Games. Cada tema enlaza también a la obra de PeriTune.
     const playlist=new URL($('playlist').href).searchParams.get('list')
     const songs=[
@@ -329,10 +318,17 @@
   if(lang==='es')start()
   else{
     const pack=make('script')
-    pack.src='./'+lang+'.js?v=40840-lore'
+    switch(lang){
+      case 'en':pack.src='./en.js?v=40840-preview1';break
+      case 'pt':pack.src='./pt.js?v=40840-preview1';break
+      case 'fr':pack.src='./fr.js?v=40840-preview1';break
+      case 'ja':pack.src='./ja.js?v=40840-preview1';break
+      default:lang='es';start();return
+    }
     pack.onload=start
     pack.onerror=()=>{lang='es';start()}
     document.head.append(pack)
   }
 })()
+
 

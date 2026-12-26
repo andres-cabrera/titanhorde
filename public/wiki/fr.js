@@ -1,4 +1,5 @@
 window.codexText = {
+  inDevelopment:"En développement", holyPreview:"Le nouveau design du protagoniste n’est pas encore disponible dans la version publique.", publicClass:"Version publique · Paladin", publicVersion:"Version publique", northernPreview:"Une nouvelle invasion est en préparation et n’est pas encore disponible dans la version publique.",
   language:'Langue', play:'Jouer', lore:'Histoire', bestiary:'Bestiaire', paladin:'Paladin', map:'Prairies', music:'Bande originale', top:'Haut de page',
   characters:'Personnages', playable:'Disponible', necro:'Nécromancien', soon:'Bientôt disponible', summon:'Relève les morts pour qu’ils combattent à ses côtés.',
   official:'Officiel', retro:'Rétro', styles:'Par défaut, la horde reprend le style officiel de la pochette. Pour retrouver le pixel art d’origine, choisis Rétro dans Options → Style des créatures.',
@@ -50,8 +51,9 @@ window.codexText = {
   ],
   trial:'Les trois reflets', intro:'Dans les Prairies, le premier reflet revêt une armure violette. Son nom est le tien. Un avertissement apparaît cinq secondes avant chaque rencontre.', finale:'Au bout de quinze minutes, le duel final commence. La chute du Souverain de l’Abîme te donne la victoire.',
   skill:'L’épée attaque automatiquement l’ennemi le plus proche. Traverse la horde en faisant une roulade. Quand tu déclenches la Salve de lumière, un Gardien divin combat à tes côtés pendant quelques secondes.',
-  armory:'Armures', mastery:'Tu conserves ta maîtrise d’une partie à l’autre. Choisis une armure pour voir comment elle transforme l’apparence du Paladin.', wings:'Les Ailes du paladin se débloquent au niveau de maîtrise 400.', level:'Niveau de maîtrise',
+  armory:'Armures', mastery:"Tu conserves ta maîtrise d’une partie à l’autre.", wings:'Les Ailes du paladin se débloquent au niveau de maîtrise 400.', level:'Niveau de maîtrise',
   sets:['Tunique de l’aube','Cuirasse de l’aurore','Armure du serment','Gloire du soleil éternel','Armure du soleil écarlate'],
   credit:'Musique de', original:'Titre original', home:'Retour au jeu'
 }
+
 

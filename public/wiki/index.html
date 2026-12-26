@@ -5,21 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#140f18">
   <title>Wiki · Titan Horde</title>
-  <meta name="description" content="Conocé al Paladín y al Nigromante, compará las criaturas de Titan Horde y escuchá la banda sonora de PeriTune en YouTube.">
+  <meta name="description" content="Conocé los personajes de Titan Horde, compará las criaturas y descubrí las novedades en desarrollo.">
   <meta property="og:title" content="Titan Horde · Wiki">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://titanhorde.com/wiki/portada-paladin.jpg">
   <link rel="icon" href="../assets/ui/icono-yelmo.png">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/fonts/arvo-700-latin.woff2">
-  <link rel="stylesheet" href="./wiki.css?v=40840-zones">
-  <script src="./es.js?v=40840-lore" defer></script>
+  <link rel="stylesheet" href="./wiki.css?v=40840-preview1">
+  <script src="./es.js?v=40840-preview1" defer></script>
   <script src="../creature-art.js?v=8" defer></script>
   <script src="../bridge-titan.js?v=8" data-wiki="1" defer></script>
   <script src="../abc-sheets.js?v=8" defer></script>
   <script src="../abc-rig.js?v=8" defer></script>
-  <script src="./motion.js?v=40837" defer></script>
+  <script src="./motion.js?v=40840-preview1" defer></script>
   <script src="../meadow-balance.js?v=40837" defer></script>
-  <script src="./wiki.js?v=40840-lore" defer></script>
+  <script src="./wiki.js?v=40840-preview1" defer></script>
 </head>
 <body id="inicio">
   <header><div class="wrap bar">
@@ -89,16 +89,20 @@
       <h2 data-t="characters">Personajes</h2>
       <div class="classes">
         <article id="paladin">
-          <div class="model">
-            <canvas id="hero" width="84" height="78" aria-hidden="true"></canvas>
-            <div aria-live="polite"><strong id="set"></strong><span id="ml"></span></div>
-          </div>
+          <figure class="model holy-model">
+            <img class="holy-art" src="./holy-fighter-preview.webp" alt="Holy Fighter" width="122" height="179" loading="lazy" decoding="async">
+            <figcaption>Elie Studio · elie automata</figcaption>
+          </figure>
           <div class="gear">
-            <div class="kicker" data-t="playable"></div>
-            <h3 data-t="paladin">Paladín</h3>
-            <p data-t="skill"></p><p data-t="mastery"></p>
-            <div id="armor" role="group"></div>
-            <p class="wingText"><img alt="" src="../assets/ui/logo-ala-der.png"><span data-t="wings"></span></p>
+            <div class="kicker" data-t="inDevelopment">En desarrollo</div>
+            <h3 lang="en">Holy Fighter</h3>
+            <p data-t="holyPreview">Nuevo diseño del protagonista, aún no disponible en la versión pública.</p>
+            <details class="published-class">
+              <summary data-t="publicClass">Versión pública · Paladín</summary>
+              <p data-t="skill"></p><p data-t="mastery"></p>
+              <ul id="armor" class="armor-text"></ul>
+              <p class="wingText" data-t="wings"></p>
+            </details>
           </div>
         </article>
         <article id="nigromante">
@@ -129,8 +133,10 @@
     <section class="wrap chapter" id="praderas">
       <div class="kicker" data-t="map">Praderas</div>
       <h2 data-t="trial">Los tres reflejos</h2>
+      <p class="edition-note" data-t="publicVersion">Versión pública</p>
       <p data-t="intro"></p><div id="trio"></div>
       <p data-t="finale"></p>
+      <aside class="development-note" aria-labelledby="northern-title"><div class="kicker" data-t="inDevelopment">En desarrollo</div><h3 id="northern-title" lang="en">Northern</h3><p data-t="northernPreview">Nueva invasión en preparación; aún no disponible en la versión pública.</p></aside>
       <p class="town-note" data-t="town"></p>
     </section>
     <section class="wrap chapter" id="musica">
@@ -173,4 +179,5 @@
   </dialog>
 </body>
 </html>
+
 

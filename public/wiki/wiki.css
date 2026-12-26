@@ -319,3 +319,26 @@ body:not(.paused):not(:has(dialog[open])) :is(#nigromante,.card.compare).lit:bef
 .world-zones a:focus-visible,.world-zones a:hover{color:var(--gold)}
 @media(max-width:850px){.world-zones{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.world-zones{grid-template-columns:1fr;gap:8px}.world-zones li{min-height:52px;padding:12px 15px;font-size:16px}}
+
+/* Visual preview: no old character models, current game data remains textual. */
+.holy-model{margin:0;min-height:276px;padding:20px 12px 15px;gap:12px;background:radial-gradient(ellipse at top,#263952,#171d28 76%);border-color:#6b5960}
+.holy-model:after{background:radial-gradient(ellipse at top,#eacd8840,transparent 65%);opacity:.3}
+.holy-art{display:block;max-width:100%;width:122px;height:auto;border-radius:3px;box-shadow:0 5px 24px #06070e85}
+.holy-model figcaption{color:var(--muted);font:13px/1.35 Jost,sans-serif}
+.published-class{margin-top:18px;padding:13px 0 0;border-top:1px solid #614451}
+.published-class summary{color:#f4c999;cursor:pointer;font:600 16px/1.5 Jost,sans-serif;overflow-wrap:anywhere}
+.published-class p{margin:12px 0}
+#armor.armor-text{list-style:none;padding:0;display:grid;gap:5px;margin:12px 0}
+.armor-text li{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;border-bottom:1px solid #49343f;padding:6px 0;color:#e6d3d4;font-size:14px}
+.armor-text small{color:var(--muted);font-size:13px}
+.legacy-card{justify-content:center;min-height:126px;padding:12px 7px}
+.legacy-card:after,#trio a:after{background:linear-gradient(145deg,#412b3a80,#21182500)}
+.edition-note{font:600 14px/1.4 Jost,sans-serif;color:var(--muted)}
+#trio a{justify-content:center;text-align:center;min-height:88px;padding:15px 12px}
+#trio strong{overflow-wrap:anywhere}
+.development-note{margin:20px 0 24px;padding:16px 18px;border:1px solid #6b5960;border-left:3px solid var(--gold);border-radius:4px;background:#211b2b}
+.development-note h3{margin:.35rem 0;color:var(--ivory);font-size:20px}
+.development-note p{margin:6px 0 0}
+.portrait[hidden]{display:none}
+@media(max-width:720px){#paladin{flex-direction:column;align-items:stretch}.holy-model{min-height:232px;flex-direction:column;padding:16px;align-self:stretch}.legacy-card{min-height:116px}}
+

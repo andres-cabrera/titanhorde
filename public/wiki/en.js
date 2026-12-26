@@ -1,4 +1,5 @@
 window.codexText = {
+  inDevelopment:"In development", holyPreview:"The protagonist’s new design is not yet available in the public version.", publicClass:"Public version · Paladin", publicVersion:"Public version", northernPreview:"A new invasion is in development and not yet available in the public version.",
   language:'Language', play:'Play', lore:'Lore', bestiary:'Bestiary', paladin:'Paladin', map:'Meadows', music:'Soundtrack', top:'Back to top',
   characters:'Characters', playable:'Available', necro:'Necromancer', soon:'Coming soon', summon:'Raises the dead to fight for him.',
   official:'Official', retro:'Retro', styles:'The horde uses the official cover art style by default. For the original pixel art, choose Retro under Options → Creature style.',
@@ -50,8 +51,9 @@ window.codexText = {
   ],
   trial:'The three reflections', intro:'In the Meadows, the first reflection wears violet armor. Its name is yours. A warning appears five seconds before each encounter.', finale:'The final duel begins at the fifteen-minute mark. Victory is yours when the Abyssal Sovereign falls.',
   skill:'Your sword automatically strikes the nearest enemy. Roll to break through the horde. Activate Burst of Light to call a Divine Guardian to your side for a few seconds.',
-  armory:'Armor sets', mastery:'Your Master level carries over between runs. Choose an armor set to see how it changes the Paladin’s appearance.', wings:'The Wings of Paladin unlock at Master level 400.', level:'Master level',
+  armory:'Armor sets', mastery:"Your Master level carries over between runs.", wings:'The Wings of Paladin unlock at Master level 400.', level:'Master level',
   sets:['Dawn Vestment','Aurora Plate','Oathbound Armor','Eternal Sun Glory','Crimson Sun Armor'],
   credit:'Music by', original:'Original title', home:'Back to the game'
 }
+
 
