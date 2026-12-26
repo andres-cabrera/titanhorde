@@ -318,7 +318,13 @@
   if(lang==='es')start()
   else{
     const pack=make('script')
-    pack.src='./'+lang+'.js?v=40840-preview1'
+    switch(lang){
+      case 'en':pack.src='./en.js?v=40840-preview1';break
+      case 'pt':pack.src='./pt.js?v=40840-preview1';break
+      case 'fr':pack.src='./fr.js?v=40840-preview1';break
+      case 'ja':pack.src='./ja.js?v=40840-preview1';break
+      default:lang='es';start();return
+    }
     pack.onload=start
     pack.onerror=()=>{lang='es';start()}
     document.head.append(pack)
