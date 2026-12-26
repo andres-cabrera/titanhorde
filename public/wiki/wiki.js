@@ -197,31 +197,27 @@
       const needle=norm(search.value)
       $('cards').replaceChildren()
       buttons.forEach((b,i)=>b.setAttribute('aria-pressed',filter===i))
-      t.entries.forEach(([name],i)=>{
+      // Las claves de las fichas retiradas se conservan solo como compatibilidad
+      // para enlaces antiguos. Las invasiones se presentan en una ficha de concepto.
+      t.entries.slice(0,bossStart).forEach(([name],i)=>{
         if((filter&&group(i)!==filter)||!norm(name+' '+t.entries[i][1]).includes(needle))return
-        const legacy=i>=bossStart
-        const card=make('a',legacy?'card legacy-card':'card')
+        const card=make('a','card')
         card.href='#'+keys[i]
         card.dataset.id=keys[i]
         const label=make('span','',name)
         if(i<rankCount)label.append(make('small','',time(i)))
         else if(creatures[i]?.element)label.append(make('small','',t.entries[i][1]))
-        if(keys[i]==='boss')label.append(make('small','',t.discarded))
-        else if(legacy)label.append(make('small','',t.entries[i][1]),make('small','edition-note',t.publicVersion))
-        if(!legacy)card.append(sprite(i))
-        card.append(label)
+        card.append(sprite(i),label)
         $('cards').append(card)
       })
+      if((filter===0||filter===2)&&norm('Northern '+t.filters[2]).includes(needle)){
+        const card=make('a','card legacy-card')
+        card.href='#praderas'
+        card.append(make('span','','Northern'),make('small','edition-note',t.inDevelopment))
+        $('cards').append(card)
+      }
       duel.hidden=(filter!==0&&filter!==3)||!duelTerms.includes(needle)
       $('empty').hidden=!duel.hidden||!!$('cards').childElementCount
-      if(!needle&&!filter){
-        const a=make('a','card compare')
-        a.href=viewer({vista:'cuatro'})
-        const icon=make('img')
-        icon.alt='';icon.src='../assets/ui/icono-yelmo.png'
-        a.append(icon,make('span','',t.lineup))
-        $('cards').append(a)
-      }
       motion?.refresh()
     }
     $('reset').onclick=()=>{search.value='';filter=0;results();search.focus()}
@@ -229,12 +225,17 @@
     results()
     function showEntry(){
       const i=keys.indexOf(location.hash.slice(1))
+      if(i>=bossStart){
+        const target=['invasion-1','invasion-2','invasion-3','praderas','praderas'][i-bossStart]
+        history.replaceState(null,'',location.pathname+location.search+'#'+target)
+        entry.close()
+        $(target)?.scrollIntoView({block:'start'})
+        return
+      }
       if(i===-1){entry.close();return}
       const [name,type,bio]=t.entries[i]
-      const creature=i<bossStart
-      const legacy=i>=bossStart
-      $('figure').parentElement.hidden=legacy
-      if(!legacy)setSprite($('figure'),i)
+      $('figure').parentElement.hidden=false
+      setSprite($('figure'),i)
       $('name').textContent=name
       $('family').textContent=t.filters[group(i)]
       $('type').textContent=i<rankCount?[t.map,time(i),type].join(' · '):type
@@ -244,9 +245,9 @@
       }
       $('bio').textContent=bio
       const m=creatures[i]
-      $('inspect').hidden=legacy
-      $('inspect').href=m?.element?viewer({vista:'portada',a:'rat',el0:m.element,modo:'escala'},keys[i]):creature?compareCreature(keys[i],'escala',keys[i]):viewer({a:keys[i],b:keys[i]==='bridge'?'king':'bridge',arm:5},keys[i])
-      $('inspect').textContent=creature?t.compareStyles:t.inspect
+      $('inspect').hidden=false
+      $('inspect').href=m?.element?viewer({vista:'portada',a:'rat',el0:m.element,modo:'escala'},keys[i]):compareCreature(keys[i],'escala',keys[i])
+      $('inspect').textContent=t.compareStyles
       entry.showModal()
       motion?.detail(i)
     }
@@ -258,12 +259,12 @@
       }
     }
     entry.onclick=e=>{if(e.target===entry)entry.close()}
+    $('trio').replaceChildren()
     for(let i=bossStart;i<bossStart+3;i++){
-      const a=make('a'), label=make('strong')
-      a.href='#'+keys[i]
-      label.append(make('small','',t.entries[i][1]),t.entries[i][0])
-      a.append(label)
-      $('trio').append(a)
+      const phase=make('li','invasion-phase')
+      phase.id='invasion-'+(i-bossStart+1)
+      phase.append(make('small','',t.entries[i][1]),make('strong','',t.entries[i][0]))
+      $('trio').append(phase)
     }
     const levels=[1,50,150,350,800]
     $('armor').setAttribute('aria-label',t.armory)
@@ -319,10 +320,10 @@
   else{
     const pack=make('script')
     switch(lang){
-      case 'en':pack.src='./en.js?v=40840-preview1';break
-      case 'pt':pack.src='./pt.js?v=40840-preview1';break
-      case 'fr':pack.src='./fr.js?v=40840-preview1';break
-      case 'ja':pack.src='./ja.js?v=40840-preview1';break
+      case 'en':pack.src='./en.js?v=40840-invasions1';break
+      case 'pt':pack.src='./pt.js?v=40840-invasions1';break
+      case 'fr':pack.src='./fr.js?v=40840-invasions1';break
+      case 'ja':pack.src='./ja.js?v=40840-invasions1';break
       default:lang='es';start();return
     }
     pack.onload=start
