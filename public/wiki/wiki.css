@@ -342,3 +342,9 @@ body:not(.paused):not(:has(dialog[open])) :is(#nigromante,.card.compare).lit:bef
 .portrait[hidden]{display:none}
 @media(max-width:720px){#paladin{flex-direction:column;align-items:stretch}.holy-model{min-height:232px;flex-direction:column;padding:16px;align-self:stretch}.legacy-card{min-height:116px}}
 
+
+/* Invasiones previstas: fichas informativas, sin modelos ni enlaces a encuentros retirados. */
+#trio{list-style:none;padding:0;margin:12px 0 0}
+#trio .invasion-phase{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:88px;padding:15px 12px;text-align:center;background:linear-gradient(145deg,#412b3a80,#211825);border:1px solid #614451;border-radius:5px;scroll-margin-top:100px}
+#trio .invasion-phase:target{border-color:var(--gold)}
+#invasion-times{margin-top:18px}
