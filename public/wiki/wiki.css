@@ -311,3 +311,11 @@ body:not(.paused):not(:has(dialog[open])) :is(#nigromante,.card.compare).lit:bef
 #inspect[hidden]{display:none}
 #filters{flex-wrap:wrap}
 
+
+/* World zones: canonical names, alphabetical to keep exploration spoiler-free. */
+.world-zones{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.world-zones li{display:flex;align-items:center;min-width:0;min-height:66px;padding:15px 18px;border:1px solid var(--line);border-left:2px solid var(--gold);border-radius:5px;background:linear-gradient(115deg,#49335355,#211825);color:var(--ivory);font:700 17px/1.4 Arvo,serif;overflow-wrap:break-word}
+.world-zones a{color:inherit;text-decoration:underline;text-underline-offset:4px}
+.world-zones a:focus-visible,.world-zones a:hover{color:var(--gold)}
+@media(max-width:850px){.world-zones{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.world-zones{grid-template-columns:1fr;gap:8px}.world-zones li{min-height:52px;padding:12px 15px;font-size:16px}}

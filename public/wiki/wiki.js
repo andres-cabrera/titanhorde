@@ -95,6 +95,8 @@
   }
   function start(){
     const t=window.codexText
+    const zoneCopy={"es":["Zonas","Algunas zonas están en desarrollo. Esta lista alfabética no indica el orden de la aventura ni su disponibilidad actual."],"en":["Zones","Some zones are in development. This alphabetical list does not indicate the order of the adventure or current availability."],"pt":["Zonas","Algumas zonas estão em desenvolvimento. Esta lista alfabética não indica a ordem da aventura nem a disponibilidade atual."],"fr":["Zones","Certaines zones sont en cours de développement. Cette liste alphabétique n’indique ni l’ordre de l’aventure ni leur disponibilité actuelle."],"ja":["エリア","一部のエリアは開発中です。このアルファベット順の一覧は、冒険の進行順や現在の利用可否を示すものではありません。"]}
+    ;[t.zones,t.zonesNote]=zoneCopy[lang]||zoneCopy.es
     document.documentElement.lang=lang==='pt'?'pt-BR':lang
     language.value=lang
     language.setAttribute('aria-label',t.language)
@@ -108,7 +110,7 @@
       location.href=url.href
     }
     document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t[el.dataset.t])
-    document.querySelector('meta[name=description]').content=[t.bestiary,t.characters,t.map,t.music].join(' · ')+' — Titan Horde'
+    document.querySelector('meta[name=description]').content=[t.bestiary,t.characters,t.zones,t.music].join(' · ')+' — Titan Horde'
     document.querySelectorAll('#chapter p').forEach((el,i)=>el.textContent=t.chronicle[i])
     $('read').onclick=()=>{
       const expanded=$('chapter').hidden
