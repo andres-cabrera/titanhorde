@@ -5,7 +5,7 @@ window.codexText = {
   demoCover:'Demo oficial', demoRetro:'Demo Retrô', compareStyles:'Comparar estilos', discarded:'Descartado',
   night:"Quando a última luz se apaga nas Pradarias, o vento ainda se lembra dos caminhos que percorremos.", waters:"O castelo se lembrou do nosso rosto. As águas guardam lembranças ainda mais profundas.", count:'{n} faixas', playlist:'Playlist oficial no YouTube', listen:'Ouvir no YouTube',
   eyebrow:'Crônicas de Titan Horde', title:'O Primeiro Titã',
-  lead:'O Primeiro Titã é o mais antigo de que se tem registro. Sua presença atrai pessoas e animais. Os ratos são especialmente sensíveis ao seu chamado.',
+  lead:'O Primeiro Titã é o mais antigo de que se tem registro. Sua presença atrai pessoas.',
   more:'Continuar lendo', less:'Fechar crônica',
   chronicle:['O chamado pode hipnotizar quem o ouve. Sob sua influência, até o sofrimento parece mais fácil de entender. Os relatos de quem sentiu sua influência falam de uma paz inexplicável.','Ainda assim, essa mesma entidade quer pôr fim ao mundo. Ninguém sabe por quê.',"Sua verdadeira forma e seu paradeiro continuam sendo um mistério. Conhecemos apenas os vestígios de seu poder."],
   question:'Por que uma criatura capaz de transmitir tanta paz quer que tudo acabe?',

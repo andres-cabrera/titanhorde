@@ -5,7 +5,7 @@ window.codexText = {
   demoCover:'Demo oficial', demoRetro:'Demo Retro', compareStyles:'Comparar estilos', discarded:'Descartado',
   night:"Cuando la última luz se apaga en Praderas, el viento todavía recuerda los caminos que recorrimos.", waters:"El castillo recordó nuestro rostro. Las aguas guardan recuerdos aún más profundos.", count:'{n} canciones', playlist:'Playlist oficial en YouTube', listen:'Escuchar en YouTube',
   eyebrow:'Crónicas de Titan Horde', title:'El Primer Titán',
-  lead:'Es la entidad titánica más antigua de la que hay registro. Su presencia atrae a las personas y a los animales. Las ratas son especialmente sensibles a su llamado.',
+  lead:'Es la entidad titánica más antigua de la que hay registro. Su presencia atrae a las personas.',
   more:'Seguir leyendo', less:'Cerrar la crónica',
   chronicle:['El llamado puede llegar a hipnotizar a quien lo escucha. Bajo su influencia, hasta el sufrimiento parece más fácil de entender. Los relatos de quienes sintieron su influencia hablan de una paz inexplicable.','Esa misma entidad busca poner fin al mundo. Aún se desconoce el motivo.',"Su verdadero aspecto y su paradero permanecen envueltos en misterio. Hasta donde alcanza nuestra memoria, solo conocemos las huellas de su poder."],
   question:'¿Por qué una criatura capaz de transmitir tanta calma quiere que todo termine?',

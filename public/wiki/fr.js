@@ -5,7 +5,7 @@ window.codexText = {
   demoCover:'Démo officielle', demoRetro:'Démo rétro', compareStyles:'Comparer les styles', discarded:'Écarté',
   night:"Quand la dernière lumière s’éteint sur les Prairies, le vent se souvient encore des chemins que nous avons parcourus.", waters:"Le château a reconnu notre visage. Les eaux gardent des souvenirs encore plus profonds.", count:'{n} morceaux', playlist:'Playlist officielle sur YouTube', listen:'Écouter sur YouTube',
   eyebrow:'Chroniques de Titan Horde', title:'Le Premier Titan',
-  lead:'C’est le plus ancien Titan dont les chroniques gardent la trace. Sa présence attire les humains comme les animaux. Les rats sont particulièrement sensibles à son appel.',
+  lead:'C’est le plus ancien Titan dont les chroniques gardent la trace. Sa présence attire les humains.',
   more:'Lire la suite', less:'Fermer la chronique',
   chronicle:['Son appel peut aller jusqu’à hypnotiser ceux qui l’entendent. Sous son emprise, même la souffrance semble plus facile à comprendre. Les récits de ceux qui ont ressenti son influence évoquent une paix inexplicable.','Ce même Titan cherche à mettre fin au monde. On ignore encore pourquoi.',"Sa véritable apparence et le lieu où il se trouve demeurent mystérieux. Seules les traces de son pouvoir nous sont connues."],
   question:'Pourquoi une créature capable d’inspirer une telle sérénité veut-elle que tout prenne fin ?',

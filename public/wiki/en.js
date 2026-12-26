@@ -5,7 +5,7 @@ window.codexText = {
   demoCover:'Official demo', demoRetro:'Retro demo', compareStyles:'Compare styles', discarded:'Shelved',
   night:"As the last light fades over the Meadows, the wind still remembers the paths we once walked.", waters:"The castle remembered our face. The waters hold memories that run even deeper.", count:'{n} tracks', playlist:'Official YouTube playlist', listen:'Listen on YouTube',
   eyebrow:'Chronicles of Titan Horde', title:'The First Titan',
-  lead:'The First Titan is the oldest of its kind on record. Its presence draws people and animals alike. Rats are especially sensitive to its call.',
+  lead:'The First Titan is the oldest of its kind on record. Its presence draws people to it.',
   more:'Read on', less:'Close chronicle',
   chronicle:['The call can entrance those who hear it. Under its spell, even suffering seems easier to understand. Accounts from those who felt its influence speak of an inexplicable peace.','Yet this very being seeks to end the world. No one knows why.',"Its true form and whereabouts remain a mystery. We know only the traces of its power."],
   question:'Why would a creature that brings such peace want it all to end?',
