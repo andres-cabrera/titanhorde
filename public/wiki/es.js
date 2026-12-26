@@ -1,4 +1,5 @@
 window.codexText = {
+  inDevelopment:"En desarrollo", holyPreview:"Nuevo diseño del protagonista, aún no disponible en la versión pública.", publicClass:"Versión pública · Paladín", publicVersion:"Versión pública", northernPreview:"Nueva invasión en preparación; aún no disponible en la versión pública.",
   language:'Idioma', play:'Jugar', lore:'Historia', bestiary:'Bestiario', paladin:'Paladín', map:'Praderas', music:'Banda sonora', top:'Volver arriba',
   characters:'Personajes', playable:'Disponible', necro:'Nigromante', soon:'Próximamente', summon:'Levanta a los muertos para que peleen por él.',
   official:'Oficial', retro:'Retro', styles:'La horda usa por defecto el estilo oficial inspirado en la portada. Para volver al pixel art original, elegí Retro en Opciones → Estilo de criaturas.',
@@ -50,8 +51,9 @@ window.codexText = {
   ],
   trial:'Los tres reflejos', intro:'En Praderas, el primer reflejo viste una armadura violeta. Su nombre es el tuyo. El aviso llega cinco segundos antes de cada encuentro.', finale:'A los quince minutos empieza el duelo final. La victoria llega cuando cae el Soberano del Abismo.',
   skill:'La espada ataca sola al enemigo más cercano. Usá la rodada para atravesar la horda. Al activar la Ráfaga de luz, un Guardián divino pelea junto a vos por unos segundos.',
-  armory:'Armaduras', mastery:'La maestría se conserva entre partidas. Elegí una armadura para ver cómo cambia el Paladín.', wings:'Al nivel 400 de maestría se desbloquean las Alas del Paladín.', level:'Nivel de maestría',
+  armory:'Armaduras', mastery:"La maestría se conserva entre partidas.", wings:'Al nivel 400 de maestría se desbloquean las Alas del Paladín.', level:'Nivel de maestría',
   sets:['Vestidura del Alba','Placas de la Aurora','Armadura del Juramento','Gloria del Sol Eterno','Armadura del Sol Carmesí'],
   credit:'Música de', original:'Título original', home:'Volver al juego'
 }
+
 

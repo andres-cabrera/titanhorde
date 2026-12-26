@@ -1,4 +1,5 @@
 window.codexText = {
+  inDevelopment:"Em desenvolvimento", holyPreview:"O novo design do protagonista ainda não está disponível na versão pública.", publicClass:"Versão pública · Paladino", publicVersion:"Versão pública", northernPreview:"Uma nova invasão está em desenvolvimento e ainda não está disponível na versão pública.",
   language:'Idioma', play:'Jogar', lore:'História', bestiary:'Bestiário', paladin:'Paladino', map:'Pradarias', music:'Trilha sonora', top:'Voltar ao topo',
   characters:'Personagens', playable:'Disponível', necro:'Necromante', soon:'Em breve', summon:'Ressuscita os mortos para lutar ao seu lado.',
   official:'Oficial', retro:'Retrô', styles:'Por padrão, a horda usa o estilo oficial inspirado na capa. Para voltar à pixel art original, escolha Retrô em Opções → Estilo das criaturas.',
@@ -50,8 +51,9 @@ window.codexText = {
   ],
   trial:'Os três reflexos', intro:'Nas Pradarias, o primeiro reflexo veste uma armadura violeta. O nome dele é o seu. O aviso chega cinco segundos antes de cada encontro.', finale:'Aos quinze minutos, começa o duelo final. A vitória é sua quando o Soberano do Abismo cai.',
   skill:'A espada ataca sozinha o inimigo mais próximo. Use o rolamento para atravessar a horda. Ao ativar a Rajada de Luz, você invoca um Guardião Divino que luta ao seu lado por alguns segundos.',
-  armory:'Armaduras', mastery:'Seu Master Lv. se mantém entre as partidas. Escolha uma armadura para ver como muda a aparência do Paladino.', wings:'No Master Lv. 400, você desbloqueia as Asas do Paladino.', level:'Master Lv.',
+  armory:'Armaduras', mastery:"Seu Master Lv. se mantém entre as partidas.", wings:'No Master Lv. 400, você desbloqueia as Asas do Paladino.', level:'Master Lv.',
   sets:['Vestes da Alvorada','Peitoral da Aurora','Armadura do Juramento','Glória do Sol Eterno','Armadura do Sol Carmesim'],
   credit:'Música de', original:'Título original', home:'Voltar ao jogo'
 }
+
 

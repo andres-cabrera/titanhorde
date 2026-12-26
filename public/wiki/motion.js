@@ -151,15 +151,25 @@ function wikiMotion(lang,entry,paintHero,creatures){
   media.addEventListener?.('change',()=>{enabled=!media.matches&&!navigator.connection?.saveData;update()})
   document.addEventListener('visibilitychange',sync)
   entry.addEventListener('close',sync)
-  observer.observe(video);observer.observe(document.getElementById('hero'))
-  document.querySelectorAll('.duelPose').forEach((el,index)=>bind(el,duelStart+index))
+  observer.observe(video)
+  const hero=document.getElementById('hero')
+  if(hero)observer.observe(hero)
+  document.querySelectorAll('.duelPose').forEach((el,index)=>bind(el,duelStart+Number(el.dataset.duelIndex??index)))
   update();refresh()
   return {refresh,detail(i){
     const el=document.getElementById('figure')
+    if(i>=bossStart&&i<duelStart){
+      if(nodes.has(el)){
+        observer.unobserve(el);visible.delete(el)
+        nodes.get(el).canvas.remove();nodes.delete(el)
+      }
+      el.classList.remove('live');sync();return
+    }
     if(!nodes.has(el))bind(el,i)
     const state=nodes.get(el)
     if(state){el.classList.remove("live");state.i=i;state.failed=false;state.canvas.hidden=true;state.hit=performance.now()}
     sync()
   }}
 }
+
 
